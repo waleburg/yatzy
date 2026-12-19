@@ -71,10 +71,22 @@ button{font:inherit;color:inherit}
 .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:20px;letter-spacing:.02em}
 .brand svg{width:22px;height:22px;flex:none}
 .series{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--felt-muted);font-variant-numeric:tabular-nums;text-align:right}
-.top-right{display:flex;align-items:center;gap:10px;min-width:0}
+.top-right{display:flex;align-items:center;gap:8px;min-width:0}
 .series{white-space:nowrap}
 .menu-btn{position:relative;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid rgba(255,255,255,.3);background:transparent;color:var(--felt-fg);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
 .menu-btn svg{width:16px;height:16px;flex:none}
+#tblBtn{padding:0 10px}
+#tblBtn svg{width:20px;height:20px}
+#tblBtn[aria-expanded="true"]{background:var(--felt-fg);border-color:var(--felt-fg);color:var(--felt-deep)}
+#tblDot{width:9px;height:9px;border-radius:50%;background:var(--gold)}
+/* the list of tables under the button */
+.tables-pop{position:absolute;z-index:6;top:54px;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));max-height:min(64vh,460px);overflow:auto;overscroll-behavior:contain;
+  padding:8px;border-radius:16px;background:var(--bg);color:var(--fg);box-shadow:0 0 0 1px rgba(0,0,0,.25),0 14px 34px rgba(0,0,0,.4)}
+.tables-pop .tables{margin:0}
+.tables .tbl.call{border:2px solid var(--gold);padding:9.5px 11.5px}
+.tbl.call .meta{font-weight:700;color:color-mix(in srgb, var(--gold) 42%, var(--fg))}
+@media (max-width:374px){.many .series{display:none}}
+@media (max-width:345px){.many .net:not([hidden]) ~ #menuBtn span{display:none}}
 /* something waits for you in the menu (notifications not decided yet) */
 .menu-dot{position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:#ff6b5e;box-shadow:0 0 0 2px var(--felt)}
 .players{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
@@ -111,8 +123,8 @@ button{font:inherit;color:inherit}
 .die.held{transform:translateY(-6px);box-shadow:inset 0 -4px 0 var(--die-edge),0 0 0 3px var(--gold),0 8px 14px rgba(0,0,0,.35)}
 .die .tag{position:absolute;left:50%;bottom:-19px;transform:translateX(-50%);font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--gold);visibility:hidden}
 .die.held .tag{visibility:visible}
-.die.rolling{animation:tumble .5s cubic-bezier(.3,.7,.4,1)}
-@keyframes tumble{0%{transform:translateY(-14px) rotate(-30deg) scale(.9)}40%{transform:translateY(3px) rotate(18deg)}70%{transform:translateY(-3px) rotate(-6deg)}100%{transform:none}}
+.die.rolling{animation:tumble .75s ease-out}
+@keyframes tumble{0%{transform:translateY(-16px) rotate(-38deg) scale(.9)}22%{transform:translateY(3px) rotate(26deg)}42%{transform:translateY(-9px) rotate(-17deg)}62%{transform:translateY(2px) rotate(10deg)}80%{transform:translateY(-3px) rotate(-4deg)}100%{transform:none}}
 @media (prefers-reduced-motion: reduce){.die.rolling{animation:none}.die,.chip{transition:none}.chip .live{animation:none}}
 
 .controls{display:flex;align-items:center;gap:10px;margin-top:22px}
@@ -283,6 +295,7 @@ tr.selected .opt .box{border-style:solid;border-color:var(--seat);background:var
 tr.clickable td.name{cursor:pointer}
 td.cell.tap{cursor:pointer}
 .opt.empty .box{min-height:28px}
+#rows.wait .opt{visibility:hidden}
 
 /* ---------- value picker for the paper sheet ---------- */
 .sheet{position:fixed;left:0;right:0;top:var(--vv-top,0px);height:var(--vv-height,100%);z-index:22;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,20,30,.45);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
@@ -396,12 +409,17 @@ details li{margin:3px 0}
       <div class="top-right">
         <span class="net" id="netBadge" hidden>Offline</span>
         <div class="series" id="series"></div>
-        <button class="menu-btn" id="menuBtn" type="button" aria-haspopup="dialog" aria-controls="menuSheet">
+        <button class="menu-btn" id="tblBtn" type="button" aria-expanded="false" aria-controls="tablesPop" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 10.5h9M12 10.5V19M3 6v7.5h3.5V19M21 6v7.5h-3.5V19"/></svg>
+          <i id="tblDot" hidden></i>
+        </button>
+        <button class="menu-btn" id="menuBtn" type="button" aria-label="Menü" aria-haspopup="dialog" aria-controls="menuSheet">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
           <span>Menü</span><i class="menu-dot" id="menuDot" hidden></i>
         </button>
       </div>
     </div>
+    <div class="tables-pop" id="tablesPop" hidden><ul class="tables" id="popList"></ul></div>
     <div class="players" id="players"></div>
     <div class="handover" id="handover" hidden></div>
     <div class="status" id="status" role="status" aria-live="polite"><strong id="statusMain">Der Tisch wird vorbereitet…</strong><span id="statusSub"></span></div>
@@ -413,6 +431,8 @@ details li{margin:3px 0}
       <div class="qr" id="codeQr"></div>
       <div class="controls" id="codeRow"><button class="btn" id="codeMain" type="button"></button></div>
       <div class="felt-links" id="codeLinks">
+        <button class="felt-lnk" id="codeJoin" type="button">Stattdessen Code scannen</button>
+        <button class="felt-lnk" id="codeHome" type="button">Zurück zum Online-Tisch</button>
         <button class="felt-lnk" id="codeUndo" type="button">↶ Rückgängig</button>
         <button class="felt-lnk" id="codeType" type="button">Kamera geht nicht? Punkte eintippen</button>
       </div>
@@ -641,7 +661,7 @@ import { encode as qrEncode, decode as qrDecode } from './qr.js?r=1';
 // The own server on Cloudflare (server/). Without it the page runs on one phone only.
 const SERVER_URL = 'https://yatzy.marcel-waelti.workers.dev';
 // Shown at the bottom of the page. Raise it with every change, so each phone shows which one it has.
-const VERSION = '18 · 19.12.2026';
+const VERSION = '19 · 19.12.2026';
 
 (() => {
   const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
@@ -750,13 +770,13 @@ const VERSION = '18 · 19.12.2026';
   const rand = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return (a[0] % 6) + 1; };
 
   function roll(){
-    if (!isMyTurn() || S.rollsLeft <= 0) return;
+    if (!isMyTurn() || S.rollsLeft <= 0 || isTumbling()) return;
     selected = null;
     const fresh = [0,1,2,3,4].map(rand);
     commit(s => rollDice(s, fresh));
   }
   function toggleHold(i){
-    if (!isMyTurn() || !S.dice || S.rollsLeft <= 0) return;
+    if (!isMyTurn() || !S.dice || S.rollsLeft <= 0 || tumbling[i]) return;   // not before its number is there
     commit(s => toggleHeld(s, i));
   }
   // ---------- love notes ----------
@@ -942,6 +962,18 @@ const VERSION = '18 · 19.12.2026';
     learnTables();
     syncOutbox();
   }
+  // A game worth coming back to. One that was only opened (no roll, no entry, nobody has scanned
+  // the code) is not: whoever comes from the menu is then asked again who plays.
+  const begun = game => !!game && game.s.status === 'playing'
+    && (!!game.s.dice || SEATS.some(x => filled(game.s.scores[x]) > 0) || (!!game.off.sec && !game.off.wait));
+  // … or over, but the other phone still needs the last boxes from this one.
+  const worthIt = game => begun(game) || (!!game && game.s.status === 'over' && !!game.off.sec && game.off.known < 15 && game.off.typed == null);
+  // the online table this phone showed last
+  function lastTable(){
+    let r = '';
+    try { r = localStorage.getItem('yatzy-room') || ''; } catch(_) {}
+    return net && ROOM_RE.test(r) ? r : '';
+  }
   // Which game this phone shows for this way of playing; none: it asks who plays.
   function setNow(k, at){ const now = loadJSON('yatzy-off-now', {}); if (at) now[k] = at; else delete now[k]; saveJSON('yatzy-off-now', now); }
   const pairing = seat => { const sec = Math.floor(Date.now() / 1000); return {sec, n: 0, seat, at: gameAt(sec, 0), wait: true, paired: false, known: 0, typed: null}; };
@@ -987,13 +1019,148 @@ const VERSION = '18 · 19.12.2026';
     return t;
   }
   const bothSeated = t => !!t && !!t.seats.p1 && !!t.seats.p2;
-  // While there is a connection, get the tables this phone hasn't seen yet.
-  async function learnTables(){
-    if (!net || !navigator.onLine) return;
-    const list = myRooms().filter(x => kind ? x.id !== room : x.id !== room && !cachedTable(x.id));
-    await Promise.all(list.map(x => net.read(x.id).catch(() => {})));
-    if (kind && !S) render();
+  // ---------- my tables: which one needs me, and changing quickly ----------
+  // While Yatzy is on the screen it looks at the other tables about once a minute. That also
+  // keeps their names on the phone, for playing without internet.
+  const here = () => kind ? '' : room;
+  const emptyTables = new Set();
+  let learning = null;
+  function learnTables(){
+    if (!net || !navigator.onLine) return Promise.resolve();
+    const now = () => JSON.stringify([...emptyTables, ...myRooms().map(x => localStorage.getItem('yatzy-table:' + x.id))]), before = now();
+    learning = learning || Promise.all(myRooms().filter(x => x.id !== here()).map(x =>
+      net.read(x.id).then(d => { emptyTables[d ? 'delete' : 'add'](x.id); }).catch(() => {})
+    )).then(() => { learning = null; if (now() !== before) render(); });
+    return learning;
   }
+  setInterval(() => { if (document.visibilityState === 'visible') learnTables(); }, 60000);
+  addEventListener('online', () => learnTables());
+
+  // How far the game was when this phone last showed a table. If it has begun anew since,
+  // the other person has asked for a Revanche.
+  const boxesOf = t => filled(t.scores.p1) + filled(t.scores.p2);
+  let seenText = '';
+  function keepSeen(){
+    if (mode !== 'remote' || !S || document.visibilityState !== 'visible') return;
+    const now = {over: S.status === 'over', n: boxesOf(S)}, text = room + JSON.stringify(now);
+    if (text !== seenText){ seenText = text; saveJSON('yatzy-seen', {...loadJSON('yatzy-seen', {}), [room]: now}); }
+  }
+  function begunAnew(id, t){
+    const v = loadJSON('yatzy-seen', {})[id];
+    return !!v && t.status === 'playing' && (v.over || boxesOf(t) < v.n);
+  }
+  const needsMe = (id, t) => { const me = ownSeat(t); return !!me && bothSeated(t) && t.status === 'playing' && (t.turn === me || begunAnew(id, t)); };
+
+  // One table as a card: the other person's name, then what is going on (my points first).
+  function tableCard(id){
+    const at = id === here(), t = at ? S : cachedTable(id);
+    if (!t || emptyTables.has(id)) return {id, at, name: emptyTables.has(id) ? 'Leerer Tisch' : 'Tisch ' + id.replace('raum-', ''), text: emptyTables.has(id) ? 'Noch niemand am Tisch' : navigator.onLine ? 'Lädt…' : 'Ohne Internet keine Details', rank: 3};
+    const me = ownSeat(t), seated = SEATS.filter(x => t.seats[x]), a = me || 'p1', b = other(a), w = winsOf(t.history);
+    const name = me && t.seats[b] ? seatLabel(b, t) : bothSeated(t) ? vsText(t) : seated.length && !me ? seatLabel(seated[0], t) : me ? 'Noch allein' : 'Noch niemand am Tisch';
+    const wins = t.history.length ? ` · Siege ${w[a]} – ${w[b]}` : '';
+    if (t.status !== 'playing' || !bothSeated(t)) return {id, at, name, text: seated.length === 1 ? 'Wartet auf eine zweite Person' : 'Kein Spiel' + wins, rank: 2};
+    const call = needsMe(id, t), anew = !at && !boxesOf(t) && begunAnew(id, t);
+    const text = anew ? `Revanche! ${t.turn === me ? 'Du beginnst' : seatName(t.turn, t) + ' beginnt'}`
+      : `${t.turn === me ? 'Du bist dran' : seatName(t.turn, t) + ' ist dran'} · ${totals(t.scores[a]).total} : ${totals(t.scores[b]).total}`;
+    return {id, at, name, text, call, rank: call ? 0 : 1};
+  }
+  // The order is fixed while the list is open, so nothing jumps away under the finger.
+  let cardOrder = null;
+  function drawCards(ul, fn){
+    const cards = myRooms().map(x => tableCard(x.id));
+    if (!cardOrder) cardOrder = cards.slice().sort((x, y) => x.rank - y.rank).map(x => x.id);
+    const place = x => { const i = cardOrder.indexOf(x.id); return i < 0 ? 99 : i; };
+    cards.sort((x, y) => place(x) - place(y));
+    const text = JSON.stringify(cards);
+    if (ul.dataset.cards === text && ul.childElementCount) return;
+    ul.dataset.cards = text; ul.textContent = '';
+    for (const c of cards){
+      const li = document.createElement('li'), b = tableButton([document.createTextNode(c.name)], c.text, c.at, () => fn(c.id));
+      if (c.call) b.classList.add('call');
+      li.appendChild(b); ul.appendChild(li);
+    }
+  }
+  let popOpen = false;
+  function openPop(on){
+    popOpen = on; cardOrder = null;
+    render();
+    if (on) learnTables();
+  }
+  function renderTables(){
+    const rooms = net ? myRooms() : [], many = rooms.length > 1 && !arriving;
+    if (!many) popOpen = false;
+    const dot = many && rooms.some(x => x.id !== here() && needsMe(x.id, cachedTable(x.id)));
+    $('tblBtn').hidden = !many; $('tblDot').hidden = !dot;
+    $('tblBtn').closest('.top').classList.toggle('many', many);
+    $('tblBtn').setAttribute('aria-expanded', String(popOpen));
+    $('tblBtn').setAttribute('aria-label', 'Tisch wechseln' + (dot ? ', ein anderer Tisch wartet auf dich' : ''));
+    $('tablesPop').hidden = !popOpen;
+    if (popOpen) drawCards($('popList'), id => { openPop(false); if (id !== here()) goTo(id); });
+  }
+  $('tblBtn').addEventListener('click', () => openPop(!popOpen));
+  addEventListener('pointerdown', e => { if (popOpen && !e.target.closest('#tablesPop, #tblBtn')) openPop(false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && popOpen){ openPop(false); $('tblBtn').focus(); } });
+
+  // ---------- opening Yatzy: at which table? ----------
+  // With several tables, and no game running at the last one, the phone asks.
+  let arriving = null;   // {go(id), ready}
+  function pickTable(){
+    return new Promise(done => {
+      cardOrder = null;
+      arriving = {ready: false, go: id => { arriving = null; history.replaceState(null, '', '#' + id); done(); }};
+      render();
+      // the newest state first, but never wait long for it
+      Promise.race([learnTables(), new Promise(ok => setTimeout(ok, 1500))]).then(() => { if (arriving){ arriving.ready = true; cardOrder = null; render(); } });
+    });
+  }
+  function drawPicking(){
+    const box = $('chooser');
+    if (!box.querySelector('#pickList')){
+      box.textContent = '';
+      const ul = document.createElement('ul'); ul.className = 'tables'; ul.id = 'pickList';
+      const links = document.createElement('div'); links.className = 'felt-links';
+      for (const [text, fn] of [['Ohne Internet spielen', () => { openMenu(); $('secOff').scrollIntoView(); }], ['Neuer Tisch', () => $('tablesNew').click()]]){
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'felt-lnk'; b.textContent = text; b.addEventListener('click', fn); links.appendChild(b);
+      }
+      box.append(ul, links);
+    }
+    if (arriving.ready) drawCards($('pickList'), id => arriving && arriving.go(id));
+  }
+  // Opened afresh, or only loaded again? The Home Screen icon of an iPhone always opens the
+  // address it was added at, so for a fresh start that address says nothing about the last table.
+  const LONG = 60 * 60 * 1000;
+  const session = (k, v) => { try { const old = sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else if (v) sessionStorage.setItem(k, v); return old; } catch(_) { return null; } };
+  const stillHere = () => saveJSON('yatzy-last', Date.now());
+  const longAway = () => Date.now() - loadJSON('yatzy-last', 0) > LONG;
+  function openedFresh(){
+    const url = new URL(location.href), note = url.searchParams.has('n');   // from a notification: straight to its table
+    if (note){ url.searchParams.delete('n'); history.replaceState(null, '', url); }
+    const go = session('yatzy-go', null), open = session('yatzy-open', '1'), away = longAway();
+    stillHere();
+    return !note && !go && (!open || away);
+  }
+  const bareAddress = () => history.replaceState(null, '', location.pathname + location.search);
+  const running = id => { const t = id && cachedTable(id); return !!t && t.status === 'playing'; };
+  // Back after a longer break, and no game is running here: ask as well.
+  let calledAt = 0;   // a notification for this table was tapped
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.t === 'called') calledAt = Date.now(); });
+  async function cameBack(){
+    const away = longAway(), since = Date.now();
+    stillHere();
+    if (!away || mode !== 'remote' || myRooms().length < 2 || !navigator.onLine) return;
+    let t;
+    try { t = await Promise.race([net.read(room), new Promise((_, no) => setTimeout(no, 4000))]); } catch(_) { return; }
+    const busy = popOpen || calledAt > since - 5000 || document.querySelector('.sheet:not([hidden])') || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '');
+    if (busy || document.visibilityState !== 'visible' || (t && clean(t).status === 'playing')) return;
+    session('yatzy-ask', '1');
+    bareAddress(); location.reload();
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return stillHere();
+    cameBack(); learnTables();
+  });
+  addEventListener('pagehide', stillHere);
+  setInterval(() => { if (document.visibilityState === 'visible') stillHere(); }, 60000);
 
   const outbox = () => loadJSON('yatzy-outbox', []).filter(x => x && ROOM_RE.test(x.room) && x.h);
   const vsText = t => bothSeated(t) ? `${seatName('p1', t)} gegen ${seatName('p2', t)}` : 'eures Tisches';
@@ -1018,7 +1185,7 @@ const VERSION = '18 · 19.12.2026';
       setTimeout(syncOutbox, 60000);
     } finally { syncing = false; }
   }
-  addEventListener('online', () => { syncOutbox(); if (kind && !S) learnTables(); });
+  addEventListener('online', syncOutbox);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncOutbox(); });
   // The games the statistics show: those of the table, with the ones still waiting here.
   function historyOf(st){
@@ -1068,7 +1235,7 @@ const VERSION = '18 · 19.12.2026';
     const ul = add('ul', 'tables');
     const rooms = myRooms(), known = rooms.filter(x => bothSeated(cachedTable(x.id)));
     const row = (vs, at, meta, fn) => {
-      const game = savedGame(kind, at), on = game && game.s.status === 'playing';
+      const game = savedGame(kind, at), on = begun(game);
       const li = document.createElement('li');
       li.appendChild(tableButton(vs, on ? `Läuft ${totals(game.s.scores.p1).total} : ${totals(game.s.scores.p2).total} · weiterspielen` : meta, false, fn));
       ul.appendChild(li);
@@ -1082,6 +1249,12 @@ const VERSION = '18 · 19.12.2026';
       });
     }
     row([document.createTextNode('Andere Namen …')], FREE, 'Bleibt nur auf ' + (kind === 'two' ? 'diesen Handys' : 'diesem Handy'), () => openOffline(FREE));
+    const home = lastTable();
+    if (home){
+      const links = add('div', 'felt-links'), b = document.createElement('button');
+      b.type = 'button'; b.className = 'felt-lnk'; b.textContent = 'Zurück zum Online-Tisch'; b.addEventListener('click', () => goTo(home));
+      links.appendChild(b);
+    }
     const missing = rooms.filter(x => !cachedTable(x.id)).length;
     if (missing && !navigator.onLine) add('p', 'note', `${missing === 1 ? 'Ein Tisch fehlt' : missing + ' Tische fehlen'} hier, weil dieses Handy die Namen noch nicht kennt. Öffne Yatzy einmal mit Internet.`);
   }
@@ -1141,7 +1314,10 @@ const VERSION = '18 · 19.12.2026';
     $('codeQr').hidden = typed && !show;
     $('codeRow').hidden = show || typed;
     $('codeMain').textContent = wait ? 'Los geht’s' : `Code von ${name} scannen`;
-    $('codeLinks').hidden = !done && !typed;
+    $('codeLinks').hidden = !wait && !done && !typed;
+    $('codeJoin').hidden = !wait;
+    $('codeHome').hidden = !wait || !lastTable();
+    $('codeType').hidden = wait;
     $('codeUndo').hidden = !done || !canUndo();
     $('codeType').textContent = typed ? `Punkte von ${name} korrigieren` : 'Kamera geht nicht? Punkte eintippen';
     if (!done && !typed) typing = false;
@@ -1167,6 +1343,8 @@ const VERSION = '18 · 19.12.2026';
     off.wait = false; keepOffline(); render();
   });
   $('codeUndo').addEventListener('click', undo);
+  $('codeJoin').addEventListener('click', () => openScan());
+  $('codeHome').addEventListener('click', () => goTo(lastTable()));
   $('codeType').addEventListener('click', () => { typing = !typing; $('typeInput').value = typing && off.typed != null ? off.typed : ''; render(); if (typing) $('typeInput').focus(); });
   $('typeForm').addEventListener('submit', e => {
     e.preventDefault();
@@ -1184,7 +1362,7 @@ const VERSION = '18 · 19.12.2026';
   async function openScan(){
     const mine = scanning = Date.now();
     $('scan').hidden = false;
-    $('scanText').textContent = S && off ? `Halte das Handy auf den Code von ${seatLabel(other(off.seat))}.` : 'Halte das Handy auf den Code auf dem anderen Handy.';
+    $('scanText').textContent = S && off && !off.wait ? `Halte das Handy auf den Code von ${seatLabel(other(off.seat))}.` : 'Halte das Handy auf den Code auf dem anderen Handy.';
     $('scanClose').focus({preventScroll: true});
     try {
       if (!navigator.mediaDevices) throw {};
@@ -1251,8 +1429,8 @@ const VERSION = '18 · 19.12.2026';
     let game = savedGame('two', at);
     if (!same(off) && game && same(game.off)){ S = game.s; off = game.off; asking = null; setNow('two', at); }   // it was put aside here
     // Both phones opened a game at this table and nobody scanned before playing: they become one game.
-    const begun = game && game.s.status === 'playing' && filled(game.s.scores[game.off.seat]) > 0;
-    if (!same(off) && begun && !game.off.paired && c.seat === other(game.off.seat)){
+    const mineBegun = game && game.s.status === 'playing' && filled(game.s.scores[game.off.seat]) > 0;
+    if (!same(off) && mineBegun && !game.off.paired && c.seat === other(game.off.seat)){
       S = game.s; off = game.off; asking = null; setNow('two', at);
       if (c.sec + c.n < off.sec + off.n) off = {...off, sec: c.sec, n: c.n, at: gameAt(c.sec, c.n)};   // the older one names it, on both
       c.sec = off.sec; c.n = off.n;
@@ -1277,7 +1455,7 @@ const VERSION = '18 · 19.12.2026';
     }
     // another game: join it, but ask first if one here has begun
     closeScan();
-    if (begun) askFirst(`Neues Spiel gegen ${label} beginnen? Dein angefangenes Spiel (${roundText(filled(game.s.scores[game.off.seat]))}) geht verloren.`, 'Neues Spiel', () => joinGame(c, at));
+    if (mineBegun) askFirst(`Neues Spiel gegen ${label} beginnen? Dein angefangenes Spiel (${roundText(filled(game.s.scores[game.off.seat]))}) geht verloren.`, 'Neues Spiel', () => joinGame(c, at));
     else joinGame(c, at);
     return true;
   }
@@ -1425,29 +1603,36 @@ const VERSION = '18 · 19.12.2026';
   // A rolling die shows quickly changing numbers before its result. Otherwise a die that lands on
   // the same number again looks as if it had not been rolled. Only the picture: the result is
   // already fixed. With "reduce motion" the die is empty for a moment instead.
-  const TUMBLE_MS = 420, FACE_MS = 70;
+  // The numbers change more and more slowly, and the dice come to rest one after the other.
+  const ROLL_MS = 750, NEXT_MS = 110, FACE_MS = 75, SLOWER = 1.2;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const rollTime = n => calm.matches ? 420 : ROLL_MS + Math.max(0, n) * NEXT_MS;   // the n-th rolling die, from 0
   const tumbling = diceEls.map(() => null);   // {timer, v} while a die is rolling
+  const isTumbling = () => tumbling.some(Boolean);
   function drawFace(i, v){
     diceEls[i].querySelectorAll('.p').forEach((p, j) => p.classList.toggle('on', !!v && PIPS[v].includes(j)));
   }
   function stopTumble(i){
-    if (tumbling[i]) clearInterval(tumbling[i].timer);
+    if (tumbling[i]) clearTimeout(tumbling[i].timer);
     tumbling[i] = null;
+    if (!isTumbling()) $('rows').classList.remove('wait');
   }
-  function tumble(i, v){
+  function tumble(i, v, ms){
     stopTumble(i);
     const start = performance.now();
-    let shown = 0;
+    let shown = 0, pause = FACE_MS;
     const step = () => {
-      if (performance.now() - start >= TUMBLE_MS){ stopTumble(i); return drawFace(i, v); }
-      if (calm.matches) return drawFace(i, 0);
+      const left = ms - (performance.now() - start);
+      if (left <= 5){ stopTumble(i); return drawFace(i, v); }
       // never the result itself, so its appearance is always a visible change
       const faces = [1,2,3,4,5,6].filter(f => f !== v && f !== shown);
-      shown = faces[Math.floor(Math.random() * faces.length)];
+      shown = calm.matches ? 0 : faces[Math.floor(Math.random() * faces.length)];
       drawFace(i, shown);
+      pause *= SLOWER;
+      tumbling[i].timer = setTimeout(step, left < pause * 1.5 ? left : pause);   // no last number that only flashes
     };
-    tumbling[i] = {timer: setInterval(step, FACE_MS), v};
+    tumbling[i] = {timer: 0, v};
+    $('rows').classList.add('wait');   // the points to choose from would give the result away
     step();
   }
 
@@ -1500,7 +1685,7 @@ const VERSION = '18 · 19.12.2026';
     const st = S;
     const me = mySeat();
     const myTurn = isMyTurn();
-    const choosing = !!kind && !st;            // without internet: who plays?
+    const choosing = !!arriving || (!!kind && !st);   // at which table? or without internet: who plays?
     const two = kind === 'two' && !!st;
     const wait = two && off.wait && st.status === 'playing', done = two && !wait && st.status === 'playing' && ownFull();
 
@@ -1553,7 +1738,8 @@ const VERSION = '18 · 19.12.2026';
     // status: who is playing, then what to do
     const status = $('status'); status.classList.remove('mine');
     let main = '', sub = '';
-    if (choosing){
+    if (arriving){ main = 'An welchen Tisch?'; sub = arriving.ready ? '' : 'Einen Moment…'; }
+    else if (choosing){
       main = asking ? 'Wer bist du?' : {one: 'Ein Handy, weitergeben', two: 'Zwei Handys mit QR-Code', paper: 'Echte Würfel'}[kind];
       sub = asking ? vsText(cachedTable(asking)) : kind === 'two' ? 'Jede Person würfelt auf dem eigenen Handy.' : 'Wer spielt?';
     }
@@ -1600,24 +1786,26 @@ const VERSION = '18 · 19.12.2026';
     $('handover').hidden = !pass;
     if (pass) $('handover').textContent = `📱 Gib das Handy an ${seatLabel(st.turn)}`;
     $('chooser').hidden = !choosing;
-    if (choosing) drawChooser();
+    if (arriving) drawPicking(); else if (choosing) drawChooser();
 
     // dice
     const animate = st && lastRollId !== null && st.rollId !== lastRollId;
+    let rolled = 0;
     diceEls.forEach((el, i) => {
       const v = st && st.dice ? st.dice[i] : 0;
       el.classList.toggle('blank', !v);
       el.classList.toggle('held', !!(v && st.held[i]));
-      if (animate && v && !st.held[i]) tumble(i, v);
+      const ms = rollTime(rolled);
+      if (animate && v && !st.held[i]){ tumble(i, v, ms); rolled++; }
       else if (tumbling[i] && (tumbling[i].v !== v || st.held[i])) stopTumble(i);   // held while rolling: show it now
       if (!tumbling[i]) drawFace(i, v);
       el.disabled = !(myTurn && v && st.rollsLeft > 0);
       el.setAttribute('aria-label', v ? `Würfel ${i+1}: ${v}${st.held[i] ? ', gehalten' : ''}` : `Würfel ${i+1}: noch nicht gewürfelt`);
       el.setAttribute('aria-pressed', v && st.held[i] ? 'true' : 'false');
-      if (animate && !st.held[i]){ el.classList.remove('rolling'); void el.offsetWidth; el.classList.add('rolling'); }
+      if (animate && !st.held[i]){ el.classList.remove('rolling'); void el.offsetWidth; el.style.animationDuration = ms + 'ms'; el.classList.add('rolling'); }
     });
-    if (animate) rattle();
-    if (animate && st.dice && st.dice.every(d => d === st.dice[0])) setTimeout(() => { confetti(); chime(SOUND_YATZY); }, 450);
+    if (animate && rolled) rattle(rollTime(rolled - 1));
+    if (animate && st.dice && st.dice.every(d => d === st.dice[0])) setTimeout(() => { confetti(); chime(SOUND_YATZY); }, rollTime(rolled - 1) + 50);
     if (st && lastStatus === 'playing' && st.status === 'over') setTimeout(confetti, 300);
     lastStatus = st ? st.status : null;
     if (st) lastRollId = st.rollId;
@@ -1788,6 +1976,7 @@ const VERSION = '18 · 19.12.2026';
     const cut = !!cutSince && Date.now() - cutSince > 6000;
     const offline = mode === 'remote' && (!navigator.onLine || (hadServer && netCached) || cut);
     $('netBadge').hidden = !offline;
+    if (offline && net && myRooms().length > 1) $('series').textContent = '';   // no room for both
     // It isn't my turn and nothing can arrive: they may be sitting side by side.
     $('offHint').hidden = !(cut && !!me && bothSeated(st) && !myTurn);
     if (offline && !wasOffline) toast('Keine Verbindung. Deine Züge werden gesendet, sobald du wieder online bist.');
@@ -1795,6 +1984,8 @@ const VERSION = '18 · 19.12.2026';
     renderStats(st);
     renderPush(st, me);
     renderMenu(st, me);
+    keepSeen();
+    renderTables();
     // the same person on another device (or the home-screen app) takes their seat back
     const showReclaim = mode === 'remote' && !me && !!st && !!st.seats.p1 && !!st.seats.p2;
     $('reclaim').hidden = !showReclaim;
@@ -2075,7 +2266,7 @@ const VERSION = '18 · 19.12.2026';
     try { localStorage.setItem('yatzy-room', r); } catch(_) {}
     return r;
   }
-  addEventListener('hashchange', () => location.reload());
+  addEventListener('hashchange', () => { session('yatzy-go', '1'); location.reload(); });
 
   async function shareLink(){
     const url = location.href;
@@ -2124,7 +2315,7 @@ const VERSION = '18 · 19.12.2026';
     }
   }
   // a short rattle: a few filtered noise clicks, like dice in a cup
-  function rattle(){
+  function rattle(ms){
     if (!soundOn || !audio) return;
     if (audio.state === 'suspended') audio.resume();
     const len = Math.floor(audio.sampleRate * 0.025);
@@ -2132,12 +2323,13 @@ const VERSION = '18 · 19.12.2026';
     const d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
     const t0 = audio.currentTime + 0.01;
-    for (let k = 0; k < 9; k++){
+    const clicks = Math.round(ms / 65);
+    for (let k = 0; k < clicks; k++){
       const src = audio.createBufferSource(); src.buffer = buf;
       const f = audio.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800 + Math.random() * 2200; f.Q.value = 3;
-      const g = audio.createGain(); g.gain.value = 0.55 * (1 - k / 11);
+      const g = audio.createGain(); g.gain.value = 0.55 * (1 - k / (clicks + 3));
       src.connect(f).connect(g).connect(audio.destination);
-      src.start(t0 + k * 0.035 + Math.random() * 0.03);
+      src.start(t0 + ms / 1000 * Math.pow(k / clicks, 1.3) + Math.random() * 0.03);   // slower towards the end
     }
   }
   const SOUND_TURN = [[784, 0], [1175, 0.16]];                          // two notes: your turn
@@ -2482,6 +2674,7 @@ const VERSION = '18 · 19.12.2026';
     }));
     tablesInfo = info;
     if (menuOpen) drawTables(list, info);
+    renderTables();
   }
   function closeMenu(){ menuOpen = false; pendingConfirm = null; $('menuSheet').hidden = true; render(); }
   function goTo(target){
@@ -2489,8 +2682,8 @@ const VERSION = '18 · 19.12.2026';
     // from the menu: go on with a running game, otherwise ask who plays
     if (VIEWS[target] && VIEWS[target] !== kind){
       const k = VIEWS[target], game = savedGame(k, loadJSON('yatzy-off-now', {})[k]);
-      if (!game || game.s.status !== 'playing') setNow(k, null);
-    }
+      if (!worthIt(game)) setNow(k, null);
+    } else if (VIEWS[target] && S && S.status === 'playing' && !begun({s: S, off})) return chooseAgain();
     if (location.hash === '#' + target) closeMenu();
     else location.hash = target;   // hashchange reloads the page
   }
@@ -2816,10 +3009,13 @@ const VERSION = '18 · 19.12.2026';
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
     movePaper();
     // #handy, #qr and #papier play without internet; without an address the phone opens what it showed last.
-    const h = (location.hash || '').replace(/^#/, '').toLowerCase();
+    let h = (location.hash || '').replace(/^#/, '').toLowerCase();
     let view = '';
     try { view = localStorage.getItem('yatzy-view') || ''; } catch(_) {}
-    const offline = VIEWS[h] ? h : !h && VIEWS[view] ? view : '';
+    const fresh = openedFresh(), rooms = myRooms(), several = !!net && rooms.length > 1;
+    if (fresh && navigator.standalone === true && (VIEWS[h] || rooms.some(x => x.id === h))){ bareAddress(); h = ''; }
+    const last = !h && VIEWS[view] ? savedGame(VIEWS[view], loadJSON('yatzy-off-now', {})[VIEWS[view]]) : null;
+    const offline = VIEWS[h] ? h : !h && VIEWS[view] && (worthIt(last) || !several || !navigator.onLine) ? view : '';
     if (offline){
       try { localStorage.setItem('yatzy-view', offline); } catch(_) {}
       return startOffline(VIEWS[offline]);
@@ -2830,6 +3026,8 @@ const VERSION = '18 · 19.12.2026';
       localReason = 'Die Synchronisation ist noch nicht eingerichtet (der Server fehlt, siehe README). Bis dahin spielt ihr auf diesem Handy und gebt es nach jedem Zug weiter.';
       return startLocal();
     }
+    const ask = session('yatzy-ask', null);
+    if (!h && several && (ask || !running(lastTable()))){ syncOutbox(); await pickTable(); }
     room = roomId();
     try { ref = await net.table(room); }
     catch(_){

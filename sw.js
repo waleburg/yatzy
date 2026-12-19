@@ -79,8 +79,11 @@ self.addEventListener('notificationclick', e => {
   const url = new URL(e.notification.data && e.notification.data.url || './', self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(list => {
     for (const c of list){
-      if (c.url.startsWith(self.registration.scope)) return c.focus().then(w => (w && w.url !== url && w.navigate ? w.navigate(url) : w));
+      if (c.url.startsWith(self.registration.scope)){
+        c.postMessage({t: 'called'});   // the page then stays at this table
+        return c.focus().then(w => (w && w.url !== url && w.navigate ? w.navigate(url) : w));
+      }
     }
-    return self.clients.openWindow(url);
+    return self.clients.openWindow(url.replace('#', '?n=1#'));   // so the page knows where this start comes from
   }));
 });
