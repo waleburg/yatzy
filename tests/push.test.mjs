@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { blank } from '../game.js';
+import { blank, clean, REACTIONS, REACT_SET } from '../game.js';
 import { subscription, vapidJwt, encrypt, b64u } from '../server/src/push.js';
 import { pushMessages, stillDue, turnKey, daytime, reminderMessage } from '../server/src/logic.js';
 
@@ -47,6 +47,16 @@ test('a Revanche reaches the other person, whoever begins', () => {
     ['p1', 'Revanche! 🎲', '🥦 Brokkoli will eine Revanche. Du beginnst.'],
     ['p2', 'Revanche! 🎲', '💚 Marcel will eine Revanche und beginnt.']
   ]);
+});
+
+test('every reaction survives the sync and has a name for the notification', () => {
+  assert.equal(new Set(REACT_SET).size, 21, 'three full rows of seven, none twice');
+  for (const [e, name] of REACTIONS){
+    const prev = game(), next = game();
+    next.seats.p1.react = {e, n: 1000};
+    assert.deepEqual(clean(next).seats.p1.react, {e, n: 1000});
+    assert.equal(pushMessages(prev, next, 'raum-test1234', APP)[0].message.body, `${e} ${name}`);
+  }
 });
 
 test('a reaction reaches the other person as a message from the sender', () => {

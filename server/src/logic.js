@@ -49,7 +49,7 @@ export function applyMessage(table, m){
   return {table: out, reply: {t: 'ack', id: m.id, rev: out.rev}};
 }
 
-// Finished paper games join the table's history (see syncPaper in index.html).
+// Games finished without internet join the table's history (see syncOutbox in index.html).
 // Returns {table, changed}; table is null when the table doesn't exist or nothing changed.
 export function addResults(table, results){
   if (!table.data || !Array.isArray(results)) return {table: null, changed: table.data ? 0 : -1};

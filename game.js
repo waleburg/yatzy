@@ -13,7 +13,13 @@ export const KEYS = CATS.map(c => c.k);
 export const BOX_MAX = {ones:5,twos:10,threes:15,fours:20,fives:25,sixes:30,pair:12,twopair:22,three:18,four:24,small:15,large:20,house:28,chance:30,yatzy:50};
 export const SEATS = ['p1','p2'];
 export const EMOJIS = ['🥦','💚'];
-export const REACTIONS = [['😂','Lachen'], ['😍','Verliebt'], ['😘','Kuss'], ['🙄','Genervt'], ['😡','Wütend'], ['😱','Schockiert'], ['👏','Applaus']];
+// Three rows of seven, by mood: nice, drama, cheeky. The same for everyone at every table. The server
+// drops an emoji it doesn't know, so deploy it before the page when this list grows.
+export const REACTIONS = [
+  ['😍','Verliebt'], ['😘','Kuss'], ['🤗','Umarmung'], ['👏','Applaus'], ['🎉','Juhui'], ['💪','Du schaffst das'], ['🍀','Viel Glück'],
+  ['😂','Lachen'], ['😱','Schockiert'], ['🤯','Unglaublich'], ['😭','Heulen'], ['🥺','Bitte, bitte'], ['👀','Ich schaue zu'], ['🥱','Mach vorwärts'],
+  ['😜','Zunge raus'], ['😈','Schadenfreude'], ['🙄','Genervt'], ['😡','Wütend'], ['👎','Buh'], ['💩','Mist'], ['🖕','Stinkefinger']
+];
 export const REACT_SET = REACTIONS.map(r => r[0]);
 // Quick replies, sent like a reaction and also as a notification. An own message is the
 // reply {k: 'text', t}, at most MSG_MAX characters.
@@ -149,26 +155,27 @@ export function enterScore(s, seat, cat, at = new Date().toISOString()){
 // Yatzy of the game (on the paper sheet there are no dice, so only the 50 in its box counts).
 function finishIfFull(s, at){
   if (filled(s.scores.p1) < 15 || filled(s.scores.p2) < 15) return false;
-  const y = seat => Math.max(s.seats[seat] && s.seats[seat].yz || 0, s.scores[seat].yatzy === 50 ? 1 : 0);
-  s.status = 'over';
   const sheet = seat => KEYS.map(k => s.scores[seat][k] ?? null);
-  s.history = s.history.concat({
-    at, p1: totals(s.scores.p1).total, p2: totals(s.scores.p2).total,
-    n1: nameOf('p1', s), n2: nameOf('p2', s), y1: y('p1'), y2: y('p2'), s1: sheet('p1'), s2: sheet('p2')
-  }).slice(-HISTORY_MAX);
+  s.status = 'over';
+  s.history = s.history.concat({...result(s, at), s1: sheet('p1'), s2: sheet('p2')}).slice(-HISTORY_MAX);
   return true;
 }
+function result(s, at){
+  const y = seat => Math.max(s.seats[seat] && s.seats[seat].yz || 0, s.scores[seat].yatzy === 50 ? 1 : 0);
+  return {at, p1: totals(s.scores.p1).total, p2: totals(s.scores.p2).total, n1: nameOf('p1', s), n2: nameOf('p2', s), y1: y('p1'), y2: y('p2')};
+}
 // The last entry can be taken back until the other person has rolled.
-// `seat` is who asks; null means anyone (one phone passed around).
-export function undoAllowed(st, seat){
+// `seat` is who asks; null means anyone (one phone passed around). `own`: on two phones without
+// internet everyone has only their own column, so it counts until you roll again yourself.
+export function undoAllowed(st, seat, own = false){
   if (!st || !st.last || !st.last.dice) return false;
   const L = st.last;
   if (seat && seat !== L.seat) return false;
   if (st.status === 'over') return L.over;
-  return st.status === 'playing' && st.turn === other(L.seat) && !st.dice && st.rollsLeft === 3;
+  return st.status === 'playing' && (own || st.turn === other(L.seat)) && !st.dice && st.rollsLeft === 3;
 }
-export function undoEntry(s, seat){
-  if (!undoAllowed(s, seat)) return false;
+export function undoEntry(s, seat, own = false){
+  if (!undoAllowed(s, seat, own)) return false;
   const L = s.last;
   delete s.scores[L.seat][L.cat];
   if (fiveOfAKind(L.dice)) countYatzy(s, L.seat, -1);
@@ -233,6 +240,81 @@ export function beginGame(s, names, emojis){
   resetTurn(s);
 }
 
+// ---------- without internet ----------
+// A game on the phone itself takes the names, symbols and love notes of an online table along.
+export function offlineGame(table){
+  const s = blank();
+  for (const seat of SEATS){
+    const v = table && table.seats[seat];
+    if (v) s.seats[seat] = {id: 'local-' + seat, nick: v.nick, emoji: v.emoji, react: null, say: null, got: [], notes: (v.notes || []).slice(), yz: 0};
+  }
+  s.status = s.seats.p1 && s.seats.p2 ? 'playing' : 'setup';
+  return s;
+}
+// Two phones: each has its own column and plays at its own pace, so the turn stays at `seat`.
+// `at` identifies the game and is the same on both phones (see gameAt).
+export function enterOwn(s, seat, cat, at){
+  if (enterScore(s, seat, cat, at) === false) return false;
+  s.turn = seat;
+}
+// The other person's column as their code shows it. Once both columns are full the game is over.
+// A finished game takes a corrected column, but nothing unfinished (an old photo of a code, say).
+export function takeColumn(s, seat, scores, yz, at){
+  if (!['playing', 'over'].includes(s.status)) return false;
+  if (s.status === 'over'){
+    if (filled(scores) < 15) return false;
+    s.status = 'playing'; s.history = s.history.filter(h => h.at !== at);
+    if (s.last) s.last.over = false;
+  }
+  s.scores[seat] = {...scores};
+  if (s.seats[seat]) s.seats[seat].yz = yz;
+  finishIfFull(s, at);
+}
+// No camera: the other person only says their total. The game then counts without score sheets.
+// Typing it again corrects it.
+export const TOTAL_MAX = 374;
+export function typeTotal(s, seat, total, at){
+  const again = s.status === 'over' && filled(s.scores[seat]) < 15;
+  if (!(again || s.status === 'playing') || filled(s.scores[other(seat)]) < 15 || !Number.isInteger(total) || total < 0 || total > TOTAL_MAX) return false;
+  if (again) s.history = s.history.slice(0, -1);
+  s.status = 'over';
+  s.history = s.history.concat({...result(s, at), [seat]: total}).slice(-HISTORY_MAX);
+  resetTurn(s);
+}
+// The n-th game since the phones were paired at `sec` (seconds since 1970). Both phones work out
+// the same time from it, so a Revanche needs no new pairing and the statistics see one game.
+export const gameAt = (sec, n) => new Date((sec + n) * 1000).toISOString();
+
+// What a phone shows as a QR code: which game it is, who plays, and its own column. One code
+// does for everything: joining, a look in between, and the result.
+const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+export function packCode(s, {room, sec, n, seat}){
+  const nick = x => ((s.seats[x] && s.seats[x].nick) || '').replace(/\|/g, ' ');
+  const emo = x => EMOJIS.indexOf(s.seats[x] && s.seats[x].emoji) + 1;
+  return ['YATZY1', room || '', sec.toString(36), n, seat === 'p1' ? 1 : 2, `${emo('p1')}${emo('p2')}`, nick('p1'), nick('p2'),
+    DIGITS[(s.seats[seat] && s.seats[seat].yz) || 0] + DIGITS[filled(s.scores[other(seat)])],   // own Yatzys, boxes known of the other
+    KEYS.map(k => s.scores[seat][k] == null ? '-' : DIGITS[s.scores[seat][k]]).join('')].join('|');
+}
+// Reads it back, or null when it isn't one of ours or holds something the rules don't allow.
+export function readCode(text){
+  const f = String(text || '').split('|');
+  if (f.length !== 10 || f[0] !== 'YATZY1') return null;
+  const [, room, t, n, seat, emo, n1, n2, nums, col] = f;
+  const sec = parseInt(t, 36);
+  if ((room && !ROOM_RE.test(room)) || !/^[0-9a-z]{6,7}$/.test(t) || sec < 1.6e9 || sec > 4.1e9 || !/^\d{1,3}$/.test(n) || !/^[12]$/.test(seat) || !/^[0-2]{2}$/.test(emo)) return null;
+  const yz = DIGITS.indexOf(nums[0]), known = DIGITS.indexOf(nums[1]);
+  if (nums.length !== 2 || yz < 0 || yz > 15 || known < 0 || known > 15 || col.length !== KEYS.length) return null;
+  const scores = {};
+  for (let i = 0; i < KEYS.length; i++){
+    if (col[i] === '-') continue;
+    const v = DIGITS.indexOf(col[i]);
+    if (!boxOptions(KEYS[i]).includes(v)) return null;
+    scores[KEYS[i]] = v;
+  }
+  const who = (nick, e) => ({nick: nick.trim().slice(0, 16), emoji: EMOJIS[e - 1] || ''});
+  return {room, sec, n: Number(n), seat: seat === '1' ? 'p1' : 'p2', seats: {p1: who(n1, emo[0]), p2: who(n2, emo[1])}, yz, known, scores};
+}
+
 // ---------- paper sheet (real dice on the table) ----------
 // Every score a box can hold with five dice, 0 included (a box can always be scratched).
 export function boxOptions(cat){
@@ -273,8 +355,9 @@ export function markBox(s, seat, cat, pts, at = new Date().toISOString()){
   finishIfFull(s, at);
   resetTurn(s);
 }
-// Paper results that the online table doesn't have yet (or has with other values),
+// Offline results that the online table doesn't have yet (or has with other values),
 // merged into its history. Seats are matched by name, since either player may be "Spieler 1".
+// With two phones both send the same game: one with the score sheets beats a typed total.
 export function mergeResults(room, results){
   const norm = t => (t || '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
   const nick = seat => norm(room.seats[seat] && room.seats[seat].nick);
@@ -285,8 +368,12 @@ export function mergeResults(room, results){
     const e = swap ? {at: h.at, p1: h.p2, p2: h.p1, n1: h.n2, n2: h.n1, y1: h.y2, y2: h.y1} : {...h};
     if (swap && h.s1 && h.s2) Object.assign(e, {s1: h.s2, s2: h.s1});
     const i = history.findIndex(x => x.at === e.at);
-    if (i < 0){ history.push(e); changed++; }
-    else if (JSON.stringify(history[i]) !== JSON.stringify(e)){ history[i] = e; changed++; }
+    if (i < 0){ history.push(e); changed++; continue; }
+    if (!e.s1){
+      if (history[i].s1) continue;
+      e.y1 = Math.max(e.y1, history[i].y1); e.y2 = Math.max(e.y2, history[i].y2);   // each phone knows only its own Yatzys
+    }
+    if (JSON.stringify(history[i]) !== JSON.stringify(e)){ history[i] = e; changed++; }
   }
   history.sort((x, y) => x.at < y.at ? -1 : x.at > y.at ? 1 : 0);
   return {history: history.slice(-HISTORY_MAX), changed};

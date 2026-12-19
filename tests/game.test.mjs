@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import {
   KEYS, score, totals, blank, clean, rollDice, toggleHeld, enterScore,
   undoAllowed, undoEntry, newRound, rematch, beginGame, loveTeam, computeStats,
-  boxOptions, markBox, mergeResults, mergeRooms, normCode, takeSeat, editSeat, roomFromLink
+  boxOptions, markBox, mergeResults, mergeRooms, normCode, takeSeat, editSeat, roomFromLink,
+  offlineGame, enterOwn, takeColumn, typeTotal, gameAt, packCode, readCode, filled
 } from '../game.js';
 
 // A game in progress: both seats taken, p1's turn, dice already rolled once.
@@ -418,3 +419,106 @@ test('an own message and the list of arrived love notes survive the sync', () =>
   assert.deepEqual(st.seats.p1.got, []);
 });
 
+// ---------- without internet ----------
+const TABLE = () => { const t = game(); Object.assign(t.seats.p1, {emoji: '💚', notes: ['Müntschi']}); t.seats.p2.emoji = '🥦'; return t; };
+const FULL1 = {ones: 3, twos: 8, threes: 9, fours: 16, fives: 15, sixes: 18, pair: 12, twopair: 18, three: 15, four: 16, small: 15, large: 0, house: 23, chance: 22, yatzy: 0};   // 240
+const FULL2 = {ones: 1, twos: 6, threes: 6, fours: 8, fives: 15, sixes: 24, pair: 10, twopair: 20, three: 18, four: 20, small: 15, large: 20, house: 24, chance: 22, yatzy: 50}; // 259
+const SEC = 1797000000;
+
+test('an offline game takes the players of the online table along, but not its score', () => {
+  const s = offlineGame(TABLE());
+  assert.equal(s.status, 'playing');
+  assert.deepEqual([s.seats.p1.nick, s.seats.p1.emoji, s.seats.p1.notes, s.seats.p2.nick, s.seats.p2.emoji], ['Marcel', '💚', ['Müntschi'], 'Brokkoli', '🥦']);
+  assert.notEqual(s.seats.p1.id, 'a', 'the seats are not those of a phone');
+  assert.deepEqual([s.dice, s.history, loveTeam(s, 'p1')], [null, [], true]);
+  assert.equal(offlineGame(null).status, 'setup');
+});
+
+test('on two phones everyone plays their own column without waiting', () => {
+  const s = offlineGame(TABLE()); s.turn = 'p1';
+  for (const cat of ['chance', 'ones']){
+    rollDice(s, [1, 2, 3, 4, 6]);
+    assert.notEqual(enterOwn(s, 'p1', cat, gameAt(SEC, 0)), false);
+    assert.equal(s.turn, 'p1');
+  }
+  assert.equal(undoAllowed(s, 'p1'), false, 'not by the usual rule');
+  assert.equal(undoAllowed(s, 'p1', true), true);
+  undoEntry(s, 'p1', true);
+  assert.deepEqual([s.scores.p1, s.dice, s.turn], [{chance: 16}, [1, 2, 3, 4, 6], 'p1']);
+  rollDice(s, [1, 1, 1, 1, 1]);
+  assert.equal(undoAllowed(s, 'p1', true), false, 'not after rolling again');
+});
+
+test('a code carries the game and one column, and nothing impossible gets through', () => {
+  const s = offlineGame(TABLE());
+  s.scores.p1 = {...FULL1}; delete s.scores.p1.yatzy; s.scores.p2 = {ones: 1, chance: 22}; s.seats.p1.yz = 2;
+  const text = packCode(s, {room: 'raum-k3x9q2mf', sec: SEC, n: 3, seat: 'p1'});
+  const c = readCode(text);
+  assert.deepEqual([c.room, c.sec, c.n, c.seat, c.yz, c.known], ['raum-k3x9q2mf', SEC, 3, 'p1', 2, 2]);
+  assert.deepEqual(c.seats, {p1: {nick: 'Marcel', emoji: '💚'}, p2: {nick: 'Brokkoli', emoji: '🥦'}});
+  assert.deepEqual(c.scores, s.scores.p1);
+  assert.equal(readCode(packCode(s, {room: '', sec: SEC, n: 0, seat: 'p2'})).room, '', 'without a table');
+  s.seats.p1.nick = 'A|B';
+  assert.equal(readCode(packCode(s, {room: '', sec: SEC, n: 0, seat: 'p2'})).seats.p1.nick, 'A B');
+  const f = text.split('|');
+  const bad = (i, v) => readCode(f.map((x, j) => j === i ? v : x).join('|'));
+  assert.equal(bad(9, '7' + f[9].slice(1)), null, '7 is no score for the ones');
+  assert.equal(bad(9, f[9] + '-'), null);
+  assert.equal(bad(1, 'Bad Room'), null);
+  assert.equal(bad(2, 'zz'), null);
+  assert.equal(bad(4, '3'), null);
+  for (const t of ['', null, 'https://example.com', text + '|x']) assert.equal(readCode(t), null);
+});
+
+test('both phones end up with the same result, which counts once', () => {
+  const at = gameAt(SEC, 0), phone = {};
+  for (const [me, mine] of [['p1', FULL1], ['p2', FULL2]]){
+    phone[me] = offlineGame(TABLE()); phone[me].turn = me; phone[me].scores[me] = {...mine};
+  }
+  phone.p2.seats.p2.yz = 2;
+  const code = me => readCode(packCode(phone[me], {room: 'raum-k3x9q2mf', sec: SEC, n: 0, seat: me}));
+  takeColumn(phone.p1, 'p2', {chance: 22}, 0, at);
+  assert.equal(phone.p1.status, 'playing', 'the other one still plays');
+  takeColumn(phone.p1, 'p2', code('p2').scores, code('p2').yz, at);
+  assert.equal(phone.p1.status, 'over');
+  assert.equal(code('p1').known, 15, 'the other phone learns that its column has arrived');
+  takeColumn(phone.p2, 'p1', code('p1').scores, code('p1').yz, at);
+  assert.deepEqual(phone.p1.history, phone.p2.history);
+  assert.deepEqual([phone.p1.history[0].p1, phone.p1.history[0].p2, phone.p1.history[0].y2, phone.p1.history[0].at], [240, 259, 2, at]);
+  const first = mergeResults(TABLE(), phone.p1.history);
+  assert.equal(first.changed, 1);
+  assert.equal(mergeResults({...TABLE(), history: first.history}, phone.p2.history).changed, 0);
+  // an old photo changes nothing, a corrected column replaces the result
+  assert.equal(takeColumn(phone.p1, 'p2', {chance: 22}, 0, at), false);
+  takeColumn(phone.p1, 'p2', {...FULL2, chance: 21}, 2, at);
+  assert.deepEqual([phone.p1.status, phone.p1.history.length, phone.p1.history[0].p2], ['over', 1, 258]);
+  // a Revanche gets the same new time on both phones
+  assert.equal(gameAt(SEC, 1), new Date((SEC + 1) * 1000).toISOString());
+});
+
+test('a typed total counts, but never replaces the score sheets', () => {
+  const at = gameAt(SEC, 0), s = offlineGame(TABLE());
+  s.turn = 'p1';
+  assert.equal(typeTotal(s, 'p2', 259, at), false, 'only once the own column is full');
+  s.scores.p1 = {...FULL1}; s.seats.p1.yz = 1;
+  for (const x of [-1, 375, 2.5, NaN]) assert.equal(typeTotal(s, 'p2', x, at), false);
+  typeTotal(s, 'p2', 259, at);
+  assert.deepEqual([s.status, s.history.length, s.history[0].p1, s.history[0].p2, s.history[0].s1], ['over', 1, 240, 259, undefined]);
+  // a typo is corrected by typing the total again
+  typeTotal(s, 'p2', 295, at);
+  assert.deepEqual([s.history.length, s.history[0].p2], [1, 295]);
+  assert.equal(typeTotal(s, 'p2', 999, at), false);
+  typeTotal(s, 'p2', 259, at);
+  const typed = s.history[0], full = {...typed, s1: KEYS.map(k => FULL1[k]), s2: KEYS.map(k => FULL2[k]), y2: 1};
+  const room = TABLE();
+  room.history = mergeResults(room, [typed]).history;
+  room.history = mergeResults(room, [{...typed, y1: 0, y2: 2}]).history;
+  assert.deepEqual([room.history.length, room.history[0].y1, room.history[0].y2], [1, 1, 2], 'each phone knows its own Yatzys');
+  room.history = mergeResults(room, [full]).history;
+  assert.deepEqual(room.history[0], full);
+  assert.equal(mergeResults(room, [typed]).changed, 0);
+  // the code read later after all
+  takeColumn(s, 'p2', FULL2, 1, at);
+  assert.deepEqual([s.history.length, s.history[0].s2[14]], [1, 50]);
+  assert.equal(typeTotal(s, 'p2', 100, at), false, 'a read column is not typed over');
+});

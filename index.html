@@ -147,14 +147,14 @@ button{font:inherit;color:inherit}
 .reacts{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .rx{min-height:40px;border:none;border-radius:10px;background:rgba(255,255,255,.08);font-size:22px;line-height:1;cursor:pointer;transition:transform .12s, background .12s}
 .rx:active{transform:scale(.88);background:rgba(255,255,255,.18)}
-.says{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px}
+.says{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}
 .msg{display:flex;gap:6px;margin-top:6px}
 .msg input{flex:1;min-width:0;min-height:40px;border-radius:10px;border:1.5px solid rgba(255,255,255,.3);background:rgba(0,0,0,.2);color:var(--felt-fg);font:inherit;font-size:16px;padding:0 10px}
 .msg input::placeholder{color:var(--felt-muted)}
 .msg-send{flex:none;width:44px;min-height:40px;border:none;border-radius:10px;background:var(--gold);color:var(--gold-fg);font-size:18px;font-weight:700;cursor:pointer}
 .msg-count{font-size:11px;color:var(--felt-muted);text-align:right;margin-top:3px;min-height:14px}
 /* in the menu: which love notes reached the partner's phone */
-.got{margin:6px 0 12px}
+.got{margin:16px 0 0}
 .got small{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
 .got ul{list-style:none;margin:0;padding:0}
 .got li{margin:0;padding:6px 0;border-top:1px solid var(--grid)}
@@ -192,13 +192,57 @@ button{font:inherit;color:inherit}
 .games .d{color:var(--muted)}
 .games b.p1{color:var(--ink1)} .games b.p2{color:var(--ink2)}
 #notesText{width:100%;min-height:150px;margin:4px 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--grid-strong);background:var(--paper);color:var(--fg);font:inherit;font-size:16px;line-height:1.4;resize:vertical}
-#notesBox .row{margin-bottom:12px}
 .confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
 .pick{display:flex;gap:8px}
 .emo{flex:1;min-height:44px;border-radius:12px;border:1.5px solid rgba(255,255,255,.22);background:rgba(0,0,0,.18);font-size:22px;line-height:1;cursor:pointer;opacity:.5;transition:opacity .15s, border-color .15s, background .15s}
 .emo[aria-pressed="true"]{opacity:1;border-color:var(--gold);background:rgba(227,167,47,.2)}
 .setup-note{margin:0;font-size:13px;color:var(--felt-muted);text-align:center;text-wrap:balance}
 .join .btn{flex:none}
+
+/* ---------- without internet: who plays, handing over, QR codes ---------- */
+.chooser{margin-top:12px;color:var(--fg)}
+.chooser h3{margin:16px 0 8px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--felt-muted)}
+.chooser .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
+.chooser .note{margin:10px 2px 0;color:var(--felt-muted)}
+.btn svg,.react-btn svg{width:20px;height:20px;flex:none}
+.handover{margin-top:12px;padding:9px 12px;border-radius:12px;background:var(--gold);color:var(--gold-fg);font-weight:700;font-size:16px;text-align:center;text-wrap:balance}
+.felt-note{margin:12px 0 0;text-align:center;font-size:14px;color:var(--felt-muted);text-wrap:balance}
+.felt-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 20px;margin-top:8px}
+.felt-lnk{min-height:40px;padding:0 4px;border:none;background:none;color:var(--felt-fg);font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* always black on white, also in dark mode: cameras read that best */
+.qr{width:min(264px,72vw);margin:14px auto 0;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.qr svg{display:block;width:100%}
+.type-form{display:flex;gap:8px;margin-top:8px}
+.type-form input{flex:1;min-width:0;min-height:48px;border-radius:12px;border:1.5px solid rgba(255,255,255,.3);background:rgba(0,0,0,.18);color:var(--felt-fg);font:inherit;font-size:16px;padding:0 12px}
+.type-form input::placeholder{color:var(--felt-muted)}
+.type-form .btn{flex:none}
+#codeBtn{display:grid;place-items:center}
+#codeBtn svg{width:24px;height:24px}
+/* the smallest phones: the arrow alone says it (its label names the box) */
+@media (max-width:374px){#undoBtn span{display:none}}
+.off-hint{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14);display:flex;flex-direction:column;gap:10px}
+.off-hint p{margin:0;font-size:14px;color:var(--felt-muted);text-align:center;text-wrap:balance}
+.off-hint b{display:block;color:var(--felt-fg);font-size:16px}
+.sheet .qr{box-shadow:0 0 0 1.5px var(--grid)}
+.sheet .qr-mine{margin:12px 0 14px;text-align:center;font-weight:700}
+.sheet .btn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+#codeSheet .note{margin:0;text-align:center;font-size:14px}
+#askText{margin:0;font-size:16px;text-wrap:pretty}
+.scan{position:fixed;inset:0;z-index:30;background:#0c0f12;color:#fff;overflow:hidden}
+.scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scan-top{position:absolute;inset:0 0 auto;padding:calc(18px + env(safe-area-inset-top,0px)) 20px 16px;background:rgba(0,0,0,.5);text-align:center;display:flex;flex-direction:column;gap:3px}
+.scan-top strong{font-size:20px}
+.scan-top span{font-size:15px;text-wrap:balance}
+.scan-frame{position:absolute;left:50%;top:50%;width:min(280px,72vw);aspect-ratio:1;transform:translate(-50%,-50%)}
+.scan-frame i{position:absolute;width:44px;height:44px;border:5px solid var(--gold)}
+.scan-frame i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-radius:16px 0 0 0}
+.scan-frame i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-radius:0 16px 0 0}
+.scan-frame i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-radius:0 0 0 16px}
+.scan-frame i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-radius:0 0 16px 0}
+.scan-bot{position:absolute;inset:auto 20px calc(20px + env(safe-area-inset-bottom,0px));display:flex;gap:10px}
+.scan-bot .btn.ghost{flex:1;display:flex;align-items:center;justify-content:center;color:#fff;background:rgba(0,0,0,.55);text-align:center}
+.scan-bot input{position:absolute;width:1px;height:1px;opacity:0}
+.scan-bot label:focus-within{outline:3px solid var(--gold);outline-offset:2px}
 
 /* ---------- score pad ---------- */
 .pad{margin-top:16px;background:var(--paper);border-radius:6px;box-shadow:0 1px 0 var(--grid),0 4px 14px rgba(20,39,63,.08);overflow:hidden}
@@ -260,7 +304,7 @@ td.cell.tap{cursor:pointer}
 .sheet .row .lnk{flex:1}
 .pad h2{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 
-/* ---------- my tables (hidden: three taps or a long press on «Spielblock») ---------- */
+/* ---------- my tables ---------- */
 .sheet-card.tall{--seat:var(--print)}
 .tables{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
 .tbl{width:100%;display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--grid);background:var(--paper);color:var(--fg);text-align:left;cursor:pointer}
@@ -281,6 +325,10 @@ td.cell.tap{cursor:pointer}
 .menu-sec{margin-top:16px}
 .menu-sec h3{margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .menu-sec .tables{margin-bottom:8px}
+.tables li{display:flex;gap:8px}
+.tables .tbl{flex:1;min-width:0}
+.note-btn{flex:none;width:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:12px;border:1.5px solid var(--grid);background:var(--paper);color:var(--muted);font:inherit;font-size:20px;line-height:1.1;cursor:pointer}
+.note-btn small{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
 .menu-list{display:flex;flex-direction:column;border:1.5px solid var(--grid);border-radius:12px;overflow:hidden;background:var(--paper)}
 .menu-list > * + *{border-top:1px solid var(--grid)}
 .menu-list details{border:none;border-radius:0;background:transparent;padding:0}
@@ -355,15 +403,31 @@ details li{margin:3px 0}
       </div>
     </div>
     <div class="players" id="players"></div>
+    <div class="handover" id="handover" hidden></div>
     <div class="status" id="status" role="status" aria-live="polite"><strong id="statusMain">Der Tisch wird vorbereitet…</strong><span id="statusSub"></span></div>
+    <div class="chooser" id="chooser" hidden></div>
     <div class="dice" id="dice"></div>
     <div class="over" id="overCard" hidden></div>
+    <div id="codeBox" hidden>
+      <p class="felt-note" id="codeNote"></p>
+      <div class="qr" id="codeQr"></div>
+      <div class="controls" id="codeRow"><button class="btn" id="codeMain" type="button"></button></div>
+      <div class="felt-links" id="codeLinks">
+        <button class="felt-lnk" id="codeUndo" type="button">↶ Rückgängig</button>
+        <button class="felt-lnk" id="codeType" type="button">Kamera geht nicht? Punkte eintippen</button>
+      </div>
+      <form class="type-form" id="typeForm" hidden novalidate>
+        <input id="typeInput" inputmode="numeric" maxlength="3" autocomplete="off">
+        <button class="btn" type="submit">Fertig</button>
+      </form>
+    </div>
     <div class="controls" id="controls">
       <div class="rolls" id="rolls" aria-label="Verbleibende Würfe"></div>
       <button class="btn" id="primary" type="button" disabled>Würfeln</button>
       <button class="btn ghost" id="cancel" type="button" hidden>Abbrechen</button>
-      <button class="btn ghost" id="undoBtn" type="button" hidden>↶ Rückgängig</button>
+      <button class="btn ghost" id="undoBtn" type="button" hidden>↶ <span>Rückgängig</span></button>
       <button class="react-btn" id="reactBtn" type="button" aria-expanded="false" aria-controls="reactPanel" aria-label="Reaktion senden" hidden>😊</button>
+      <button class="react-btn" id="codeBtn" type="button" aria-label="Stand austauschen" hidden></button>
     </div>
     <div class="react-panel" id="reactPanel" hidden>
       <div class="reacts" id="reacts" role="group" aria-label="Emoji senden"></div>
@@ -373,6 +437,10 @@ details li{margin:3px 0}
         <button class="msg-send" type="submit" aria-label="Nachricht senden">↑</button>
       </form>
       <div class="msg-count" id="msgCount"></div>
+    </div>
+    <div class="off-hint" id="offHint" hidden>
+      <p><b>Ihr sitzt nebeneinander?</b> Dann startet ein Spiel ohne Internet. Euer Online-Spiel wartet, bis ihr wieder Netz habt.</p>
+      <button class="btn" type="button" id="offHintBtn">Ohne Internet spielen</button>
     </div>
     <form class="setup" id="setupForm" hidden>
       <div class="fields">
@@ -404,7 +472,7 @@ details li{margin:3px 0}
     </div>
   </section>
 
-  <section class="pad" aria-label="Spielblock">
+  <section class="pad" id="pad" aria-label="Spielblock">
     <h2><span>Spielblock</span><span id="padNote"></span></h2>
     <p class="padhint" id="padHint" hidden></p>
     <table>
@@ -436,11 +504,12 @@ details li{margin:3px 0}
   <div class="sheet-card tall" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
     <div class="menu-head"><strong id="menuTitle">Menü</strong><button class="lnk" type="button" id="menuClose">Schliessen</button></div>
     <section class="menu-sec" id="secTable" hidden>
-      <h3>Dieser Tisch</h3>
+      <h3 id="secTableTitle">Dieser Tisch</h3>
       <div class="menu-list" id="tableActions">
         <button class="mi" type="button" id="menuShare"><span class="ic" aria-hidden="true">↗</span><span class="grow">Link teilen<small>Damit jemand Platz nehmen kann</small></span></button>
         <button class="mi" type="button" id="menuNewGame"><span class="ic" aria-hidden="true">↻</span><span class="grow">Neues Spiel</span></button>
         <button class="mi" type="button" id="menuName"><span class="ic" aria-hidden="true">✎</span><span class="grow" id="menuNameText">Mein Name</span><span class="chev" aria-hidden="true">›</span></button>
+        <button class="mi" type="button" id="menuSwitch"><span class="ic" aria-hidden="true">👥</span><span class="grow">Wer spielt?<small>Andere Personen oder ein anderer Tisch</small></span><span class="chev" aria-hidden="true">›</span></button>
         <button class="mi danger" type="button" id="menuClear"><span class="ic" aria-hidden="true">✕</span><span class="grow">Plätze freigeben</span></button>
       </div>
       <div class="confirm" id="confirm" hidden>
@@ -449,7 +518,7 @@ details li{margin:3px 0}
         <button class="lnk danger" type="button" id="confirmYes">Ja</button>
       </div>
     </section>
-    <section class="menu-sec">
+    <section class="menu-sec" id="secTables">
       <h3>Tische</h3>
       <ul class="tables" id="tablesList"></ul>
       <div class="menu-list">
@@ -477,18 +546,19 @@ details li{margin:3px 0}
         </details>
       </div>
     </section>
+    <section class="menu-sec" id="secOff">
+      <h3>Ohne Internet</h3>
+      <div class="menu-list">
+        <button class="mi" type="button" data-view="handy"><span class="ic" aria-hidden="true">📱</span><span class="grow">Ein Handy, weitergeben<small>Ihr würfelt beide auf diesem Handy</small></span><span class="chev" aria-hidden="true">›</span></button>
+        <button class="mi" type="button" data-view="qr"><span class="ic" aria-hidden="true">📲</span><span class="grow">Zwei Handys mit QR-Code<small>Jede Person würfelt auf dem eigenen</small></span><span class="chev" aria-hidden="true">›</span></button>
+        <button class="mi" type="button" data-view="papier"><span class="ic" aria-hidden="true">🎲</span><span class="grow">Echte Würfel<small>Das Handy ist nur der Spielblock</small></span><span class="chev" aria-hidden="true">›</span></button>
+      </div>
+    </section>
     <section class="menu-sec" id="secSettings">
       <h3>Einstellungen</h3>
       <div class="menu-list">
         <div class="mi" id="soundRow"><span class="ic" aria-hidden="true">🔈</span><span class="grow">Ton<small>Ein Gong, wenn du dran bist</small></span><button class="switch" type="button" id="soundSwitch" role="switch" aria-checked="true" aria-label="Ton"></button></div>
         <div class="mi" id="pushRow" hidden><span class="ic" aria-hidden="true">🔔</span><span class="grow">Benachrichtigungen<small id="pushText"></small><button class="inline-lnk" type="button" id="pushTest" hidden>Test senden</button></span><button class="switch" type="button" id="pushSwitch" role="switch" aria-checked="false" aria-label="Benachrichtigungen"></button></div>
-        <details id="notesBox" hidden>
-          <summary class="mi"><span class="ic" aria-hidden="true">💌</span><span class="grow">Eigene Liebesbotschaften</span><span class="chev" aria-hidden="true">›</span></summary>
-          <p class="note" id="notesIntro"></p>
-          <textarea id="notesText" rows="7" maxlength="4500" aria-label="Eigene Liebesbotschaften, eine pro Zeile"></textarea>
-          <div class="row"><button class="lnk" type="button" id="notesSave">Speichern</button></div>
-          <div class="got" id="gotBox" hidden><small id="gotTitle"></small><ul id="gotList"></ul></div>
-        </details>
       </div>
     </section>
     <section class="menu-sec">
@@ -523,6 +593,39 @@ details li{margin:3px 0}
     </form>
   </div>
 </div>
+<div class="sheet" id="notesSheet" hidden>
+  <div class="sheet-card tall" role="dialog" aria-modal="true" aria-labelledby="notesTitle">
+    <div class="menu-head"><strong id="notesTitle">Botschaften</strong><button class="lnk" type="button" id="notesClose">Schliessen</button></div>
+    <p class="note" id="notesIntro"></p>
+    <textarea id="notesText" rows="9" maxlength="6000" aria-label="Eigene Botschaften, eine pro Zeile"></textarea>
+    <button class="btn" type="button" id="notesSave">Speichern</button>
+    <div class="got" id="gotBox" hidden><small id="gotTitle"></small><ul id="gotList"></ul></div>
+  </div>
+</div>
+<div class="sheet" id="codeSheet" hidden>
+  <div class="sheet-card tall" role="dialog" aria-modal="true" aria-labelledby="codeTitle">
+    <div class="menu-head"><strong id="codeTitle">Stand austauschen</strong><button class="lnk" type="button" id="codeClose">Schliessen</button></div>
+    <p class="note" id="codeSheetText"></p>
+    <div class="qr" id="codeSheetQr"></div>
+    <p class="qr-mine" id="codeMine"></p>
+    <button class="btn" type="button" id="codeScan"></button>
+  </div>
+</div>
+<div class="sheet" id="askSheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="askText">
+    <p id="askText"></p>
+    <div class="row"><button class="lnk" type="button" id="askNo">Abbrechen</button><button class="lnk danger" type="button" id="askYes"></button></div>
+  </div>
+</div>
+<div class="scan" id="scan" role="dialog" aria-modal="true" aria-labelledby="scanTitle" hidden>
+  <video id="scanVideo" playsinline muted autoplay></video>
+  <div class="scan-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="scan-top"><strong id="scanTitle">Code scannen</strong><span id="scanText" role="status"></span></div>
+  <div class="scan-bot">
+    <label class="btn ghost">Foto machen<input type="file" id="scanPhoto" accept="image/*" capture="environment"></label>
+    <button class="btn ghost" type="button" id="scanClose">Abbrechen</button>
+  </div>
+</div>
 <div class="toast" id="toast" hidden></div>
 <button class="note-love" id="love" type="button" hidden aria-live="polite"></button>
 
@@ -530,20 +633,29 @@ details li{margin:3px 0}
 import {
   CATS, KEYS, SEATS, EMOJIS, REACTIONS, SAYINGS, MSG_MAX, other, score, totals, filled, blank, clean, nameOf,
   rollDice, toggleHeld, enterScore, undoAllowed, undoEntry, newRound, rematch, beginGame, takeSeat, editSeat, loveTeam, computeStats,
-  boxOptions, markBox, mergeRooms, normCode, applyPatch, roomFromLink, BOX_MAX, ROOM_RE
-} from './game.js?r=13';   // raise the number when game.js changes, so no phone mixes old and new
+  boxOptions, markBox, mergeResults, mergeRooms, normCode, applyPatch, roomFromLink, BOX_MAX, ROOM_RE,
+  offlineGame, enterOwn, takeColumn, typeTotal, gameAt, packCode, readCode, TOTAL_MAX
+} from './game.js?r=15';   // raise the number when game.js changes, so no phone mixes old and new
                           // (r, not v: service workers up to version 7 answer an unknown ?v= with an old copy)
+import { encode as qrEncode, decode as qrDecode } from './qr.js?r=1';
 // The own server on Cloudflare (server/). Without it the page runs on one phone only.
 const SERVER_URL = 'https://yatzy.marcel-waelti.workers.dev';
 // Shown at the bottom of the page. Raise it with every change, so each phone shows which one it has.
-const VERSION = '17 · 19.12.2026';
+const VERSION = '18 · 19.12.2026';
 
 (() => {
   const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 
   let S = null;              // current game state (null = nobody has sat down yet)
   let mode = 'connecting';   // 'connecting' | 'remote' | 'local'
-  let paper = false;         // local mode as a paper sheet: real dice on the table, no dice on screen
+  // Without internet the game lives on this phone (mode 'local'), in one of three ways:
+  const VIEWS = {handy: 'one', qr: 'two', papier: 'paper'};   // address (#handy …) → kind
+  let kind = '';             // 'one' phone passed around | 'two' phones with QR codes | 'paper' with real dice | '' online
+  let paper = false;         // kind 'paper': no dice on screen
+  let off = null;            // that game: {room: its table or '', at: its time in the statistics once finished};
+                             // on two phones also {sec, n: which game (see gameAt), seat: mine, wait: my code is still
+                             // to be scanned, paired: I have scanned theirs, known: boxes of mine the other phone has,
+                             // typed: their total without a camera}
   let ref = null;
   let room = null;           // this table's address (#raum-…), online only
   let myId = null;
@@ -565,7 +677,10 @@ const VERSION = '17 · 19.12.2026';
     if (mode === 'local') return st.turn;
     return SEATS.find(s => st.seats[s] && st.seats[s].id === myId) || null;
   }
-  const isMyTurn = () => !!S && S.status === 'playing' && mySeat() === S.turn;
+  const isMyTurn = () => !!S && S.status === 'playing' && mySeat() === S.turn && !(kind === 'two' && (off.wait || ownFull()));
+  const ownFull = () => kind === 'two' && !!S && filled(S.scores[off.seat]) === 15;
+  // a total, also when the other person only told it (two phones, no camera)
+  const totalOf = (seat, st = S) => kind === 'two' && off && off.typed != null && st.status === 'over' && seat !== off.seat ? off.typed : totals(st.scores[seat]).total;
   const seatName = (seat, st = S) => nameOf(seat, st);
   function seatLabel(seat, st = S){
     const v = st && st.seats[seat];
@@ -600,10 +715,11 @@ const VERSION = '17 · 19.12.2026';
     }
     const before = S;
     const next = S ? structuredClone(S) : blank();
-    if (mutate(next) === false) return;
+    if (mutate(next) === false) return false;
     next.updatedAt = stamp;
-    S = next; render();
-    if (mode === 'local'){ saveLocal(); return; }
+    S = next;
+    if (mode === 'local'){ keepOffline(); render(); return; }
+    render();
     if (mode !== 'remote') return;
     const patch = {};
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -643,33 +759,42 @@ const VERSION = '17 · 19.12.2026';
     if (!isMyTurn() || !S.dice || S.rollsLeft <= 0) return;
     commit(s => toggleHeld(s, i));
   }
-  // ---------- love notes from the 💚 player to a 🥦 partner ----------
+  // ---------- love notes ----------
+  // The built-in ones only go from a 💚 player to a 🥦 partner. Own messages (the 💌 next to a
+  // table) belong to one table and appear there, whoever plays.
   const NOTES = {
-    zero: ['Nüt? Macht nüt, Babe. Du bisch trotzdem mi Houptgwinn.', 'Null Pünkt, aber hundert Pünkt für dis Usgseh.', 'Chopf ufe, Babe. Hüt Abe gits Troscht. 😉',
-      'Ou, das isch nüt worde. I tröschte di de nächär.', 'I love you, babe. Ou mit null Pünkt.', 'S Glück isch es Velo, es chunnt wieder. Und i bi eh scho da.'],
-    ok: ['Guet gmacht! Kuss!', 'Solid, Babe. Wiiter so!', 'Geit doch! Es Müntschi für di.', 'Nid schlächt, Babe. Aber gschänkt gits vo mir nüt!',
-      'I love you, babe.', 'Brav gwürflet. Belohnig folgt. 😘'],
-    good: ['Wow, guet gmacht! Kuss!', 'Du bisch hüt heiss am Würfle. Nid nume am Würfle. 😉', 'Mega! I cha mi scho mau warm alege.',
-      'Gopf, du chasch das! Es dicks Müntschi.', 'So gfausch mer. Und ou süsch. ☺️', 'Läck, bisch du guet! I love you, babe.'],
-    top: ['Hammer! Das schreit nach eme Kuss. 😘', 'Läck, ig eher di!', 'Läck mir, so heiss wie dä Wurf bisch nume du.', 'Du bisch e Wahnsinn! Hüt Abe fiire mir das. 😏',
-      'Gopfriedstutz, was für ne Wurf! Chumm här, ig wott di küsse.'],
-    yatzy: ['YATZY! Du bisch e Wahnsinn. Hüt Abe fiire mir. 😏', 'Füf glychi! Und für mi gits nume eini wi di. 💚', 'YATZY, Babe! Ig lige am Bode. Chunnsch zu mir?'],
-    house: ['Full House! Und mis Härz isch ou ganz voll vo dir. 💚', 'Es volls Huus. Mir zwöi mache s de no gmüetlech drin. 😉'],
-    pair: ['Es Paar! Aber ds schönschte Paar si mir zwöi.', 'Zwöi wo zämepasse. Chunnt mer bekannt vor. 💚'],
-    straight: ['E Strass! I fahre mit dir überall häre.', 'Grad düre, wie mir zwöi. Guet gmacht! Kuss!']
+    zero: ['Du hesch gstriche. I tue lieber striichle.', 'Nüt? De muesch di haut la tröschte. I hätt da e Idee. 😏', 'Null Pünkt. Derfür überchunnsch es Müntschi. Wo, darfsch du säge.',
+      'Chopf ufe, Babe. Hüt Abe gits Troscht, und zwar gründlech. 😉', 'Päch im Spiu, Glück im Bett. So geit das doch, oder?', 'Null Pünkt, aber d Ussicht vo hie isch e Zäni.'],
+    ok: ['Brav. Aber i ha di lieber unartig.', 'Solid, Babe. Süsch bisch wilder. 😏', 'Geit doch! Es Müntschi für di. Uf ds Muu oder angersch wo?',
+      'Für das gits es Müntschi. Für meh muesch besser würfle.', 'Nid schlächt. I ha grad gar nid uf d Würfu gluegt.', 'Spar dr dini Chraft nume. Du bruchsch se hüt Abe no. 😉'],
+    good: ['Du hesch gschickti Finger. Das weis i scho lang. 😉', 'Wow. Mach so wiiter, de wirds hüt spät. 😏', 'So wie du würflisch, wott i ou mau gschüttlet wärde.',
+      'Mega! I tue scho mau ds Liecht dimme.', 'Gopf, isch das sexy. Säg mer no einisch, wie viu Pünkt.', 'So gfausch mer. Mit Würfu i de Häng, und süsch mit nüt.'],
+    top: ['Läck, mir wird heiss. Eis vo üs zwöi het z viu a.', 'Für dä Wurf ziehn i öppis us. Säg, was. 😏', 'Hammer! Chumm här, i wott di küsse. Und de wiiterluege.',
+      'Gopfriedstutz, was für ne Wurf! D Nachbere ghöre hüt no vo üs. 😈', 'Läck, ig eher di! Vo obe bis unge.', 'Settigi Würf mache mi schwach. Nächär bisch du dra. 😏'],
+    yatzy: ['YATZY! Du darfsch dr hüt Abe öppis wünsche. Würklech aues. 😈', 'Füf gliichi! Und i wott nume eini. Di. Itz. 💚', 'YATZY, Babe! Ig lige am Bode. Chunnsch uf mi?',
+      'YATZY! Derfür gits e Massage. Wo mir ufhöre, luege mir de. 😏'],
+    house: ['Full House! U ds Schlafzimmer isch no frei.', 'Es volls Huus. Mir zwöi bruche nume eis Zimmer. 😉', 'Full House! Drü obe, zwöi unge. I wär gärn unge. 😏'],
+    pair: ['Es Paar! Du obe oder i?', 'Zwöi wo zämepasse. Söue mir das hüt Abe no mau überprüefe? 😏', 'Es Paar, ganz näch binang. So wott i di ou ha.'],
+    straight: ['Die Strass füert diräkt is Schlafzimmer.', 'Grad düre, ohni Umwäg. Genau so mach i das hüt Abe ou. 😏', 'E Strass ohni Kurve. Die hesch derfür du. 😉']
   };
   let lastNote = '';
-  const isMarcel = seat => /^\s*marcel\b/i.test((S && S.seats[seat] && S.seats[seat].nick) || '');
+  const isMarcel = (seat, st = S) => /^\s*marcel\b/i.test((st && st.seats[seat] && st.seats[seat].nick) || '');
+  // A player's own messages. Without internet: the list of the chosen table as last seen, so a
+  // change also reaches a game that had already begun.
+  function ownNotes(seat){
+    const v = S.seats[seat], t = kind && off && off.room ? cachedTable(off.room) : null;
+    const there = v && t && SEATS.map(x => t.seats[x]).find(x => x && x.nick === v.nick);
+    return (there || v || {notes: []}).notes || [];
+  }
   function cheer(seat, cat, pts){
-    const o = other(seat);
-    if (!loveTeam(S, o)) return;   // notes only go from a 💚 player to a 🥦 partner
-    const custom = (S.seats[o] && S.seats[o].notes) || [];
-    if (custom.length && (isMarcel(seat) || Math.random() < 0.5)){
+    const o = other(seat), builtIn = loveTeam(S, o) && !isMarcel(seat);
+    const custom = ownNotes(o);
+    if (custom.length && (!builtIn || Math.random() < 0.5)){
       if (Math.random() > (cat === 'yatzy' && pts ? 1 : 0.5)) return;
       const options = custom.length > 1 ? custom.filter(t => t !== lastNote) : custom;
       return love(options[Math.floor(Math.random() * options.length)]);
     }
-    if (isMarcel(seat)) return;
+    if (!builtIn) return;
     const up = CATS.find(c => c.k === cat).up;
     const ratio = pts / BOX_MAX[cat];
     let pool, chance;
@@ -709,33 +834,37 @@ const VERSION = '17 · 19.12.2026';
     const seat = S.turn;
     if (S.scores[seat][cat] == null) cheer(seat, cat, score(cat, S.dice));
     selected = null;
-    commit(s => enterScore(s, seat, cat));
+    commit(s => kind === 'two' ? enterOwn(s, seat, cat, off.at) : enterScore(s, seat, cat, off && off.at || undefined));
   }
-  // The last entry can be taken back until the other person has rolled.
-  function undoSeat(st){ return mode === 'remote' ? mySeat(st) : null; }
+  // The last entry can be taken back until the other person has rolled (on two phones without
+  // internet: until you roll again).
+  function undoSeat(st){ return mode === 'remote' ? mySeat(st) : kind === 'two' ? off.seat : null; }
   function canUndo(st = S){
-    if (mode === 'remote' && !mySeat(st)) return false;
-    return undoAllowed(st, undoSeat(st));
+    if (!st || (mode === 'remote' && !mySeat(st))) return false;
+    if (kind === 'two' && st.status === 'over') return false;   // compared: the other phone has the result too
+    return undoAllowed(st, undoSeat(st), kind === 'two');
   }
   function undo(){
     if (!canUndo()) return;
     selected = null;
     const seat = undoSeat(S);
-    commit(s => undoEntry(s, seat), true);
+    commit(s => undoEntry(s, seat, kind === 'two'), true);
   }
   function newGame(){
     selected = null;
+    if (kind) return nextOffline(true);
     const onePhone = mode === 'local';
     commit(s => newRound(s, onePhone), true);
   }
   // Tapped twice, or by both at once: the first tap counts, the others do nothing.
   function revanche(){
     selected = null;
+    if (kind) return S.status === 'over' && nextOffline(false);
     const onePhone = mode === 'local';
     commit(s => rematch(s, onePhone), true, true);
   }
   function startGame(names, emojis){
-    commit(s => beginGame(s, names, emojis), true);
+    commit(s => { if (beginGame(s, names, emojis) === false) return false; if (kind === 'two') s.turn = off.seat; }, true);
   }
   function clearSeats(){
     selected = null;
@@ -769,9 +898,8 @@ const VERSION = '17 · 19.12.2026';
     });
   }
 
-  // ---------- local pass-and-play ----------
-  let LS = 'yatzy-for-two-local';
-  function saveLocal(){ try { localStorage.setItem(LS, JSON.stringify(S)); } catch(_) {} }
+  // ---------- one phone because the server is missing ----------
+  const LS = 'yatzy-for-two-local';
   function startLocal(){
     mode = 'local';
     let st = null;
@@ -783,15 +911,407 @@ const VERSION = '17 · 19.12.2026';
     render();
   }
 
-  // ---------- paper sheet: real dice, this phone keeps score, works offline ----------
-  function startPaper(){
-    paper = true;
-    LS = 'yatzy-paper';
-    localReason = 'Ihr würfelt mit echten Würfeln, das Handy ist euer Spielblock. Er funktioniert auch ohne Internet und wird nur auf diesem Handy gespeichert. Fertige Spiele kommen in die Statistik eures Online-Tisches, sobald es eine Verbindung gibt.';
-    if (location.hash !== '#papier') history.replaceState(null, '', '#papier');
-    startLocal();
-    syncPaper();
+  // ---------- without internet ----------
+  // 'yatzy-off:<kind>:<table>' keeps one game per way of playing and table (FREE: other people,
+  // without a table), 'yatzy-off-now' which one is open. Finished games of a table wait in
+  // 'yatzy-outbox' until they are in its statistics.
+  const FREE = 'frei';
+  const offKey = (k, at) => `yatzy-off:${k}:${at}`;
+  function savedGame(k, at){
+    const raw = at && loadJSON(offKey(k, at), null);
+    return raw && raw.off ? {s: clean(raw), off: raw.off} : null;
   }
+  // After every move: save the game. A finished one goes into the outbox, a reopened one leaves it.
+  function keepOffline(){
+    if (!kind) return saveJSON(LS, S);
+    const done = S.status === 'over' ? S.history[S.history.length - 1] : null;
+    if (done) off.at = done.at;   // stays the same if an entry is corrected afterwards
+    saveJSON(offKey(kind, off.room || FREE), {...S, off});
+    if (!off.room || !off.at) return;
+    const rest = outbox().filter(x => x.room !== off.room || x.h.at !== off.at);
+    saveJSON('yatzy-outbox', done ? rest.concat({room: off.room, h: done}) : rest);
+    if (done) syncOutbox();
+  }
+  function startOffline(k){
+    kind = k; paper = k === 'paper'; mode = 'local';
+    const hash = '#' + Object.keys(VIEWS).find(v => VIEWS[v] === k);
+    if (location.hash !== hash) history.replaceState(null, '', hash);
+    const game = savedGame(k, loadJSON('yatzy-off-now', {})[k]);
+    if (game){ S = game.s; off = game.off; }
+    render();
+    learnTables();
+    syncOutbox();
+  }
+  // Which game this phone shows for this way of playing; none: it asks who plays.
+  function setNow(k, at){ const now = loadJSON('yatzy-off-now', {}); if (at) now[k] = at; else delete now[k]; saveJSON('yatzy-off-now', now); }
+  const pairing = seat => { const sec = Math.floor(Date.now() / 1000); return {sec, n: 0, seat, at: gameAt(sec, 0), wait: true, paired: false, known: 0, typed: null}; };
+  // Chosen who plays: go on with a game that has started, otherwise begin one.
+  function openOffline(at, seat = 'p1'){
+    const game = savedGame(kind, at), free = at === FREE;
+    lastRollId = lastStatus = null; asking = null;
+    if (game && game.s.status === 'playing'){ S = game.s; off = game.off; }
+    else {
+      S = offlineGame(free ? null : cachedTable(at));
+      off = {room: free ? '' : at, at: null, ...(kind === 'two' ? pairing(seat) : {})};
+      if (game){
+        S.history = game.s.history; S.starter = other(game.s.starter);
+        if (free) for (const x of SEATS) if (game.s.seats[x]) S.seats[x] = {...game.s.seats[x], yz: 0};   // the names, to confirm
+      }
+      S.turn = kind === 'two' ? off.seat : S.starter;
+    }
+    setNow(kind, at);
+    keepOffline();
+    render();
+  }
+  // Revanche or «Neues Spiel». On two phones a Revanche goes on without a new code: both phones
+  // count on to the same next game. Hours later, or for a new game, they pair again.
+  function nextOffline(fresh){
+    if (kind === 'two'){
+      const again = !fresh && Date.now() / 1000 - off.sec < 12 * 3600;
+      off = {...off, ...(again ? {n: off.n + 1, at: gameAt(off.sec, off.n + 1), wait: false, known: 0, typed: null} : pairing(off.seat))};
+    } else off = {...off, at: null};
+    commit(s => { newRound(s, true); if (kind === 'two') s.turn = off.seat; }, true);
+  }
+  function chooseAgain(){ setNow(kind, null); S = off = asking = null; selected = null; closeMenu(); learnTables(); }
+
+  // The last state of a table this phone has seen: the names to choose from and its statistics.
+  const seenTables = new Map();
+  function cachedTable(at){
+    let raw = null;
+    try { raw = localStorage.getItem('yatzy-table:' + at); } catch(_) {}
+    const hit = seenTables.get(at);
+    if (hit && hit.raw === raw) return hit.t;
+    let t = null;
+    try { const d = JSON.parse(raw || 'null'); if (d && d.data) t = clean(d.data); } catch(_) {}
+    seenTables.set(at, {raw, t});
+    return t;
+  }
+  const bothSeated = t => !!t && !!t.seats.p1 && !!t.seats.p2;
+  // While there is a connection, get the tables this phone hasn't seen yet.
+  async function learnTables(){
+    if (!net || !navigator.onLine) return;
+    const list = myRooms().filter(x => kind ? x.id !== room : x.id !== room && !cachedTable(x.id));
+    await Promise.all(list.map(x => net.read(x.id).catch(() => {})));
+    if (kind && !S) render();
+  }
+
+  const outbox = () => loadJSON('yatzy-outbox', []).filter(x => x && ROOM_RE.test(x.room) && x.h);
+  const vsText = t => bothSeated(t) ? `${seatName('p1', t)} gegen ${seatName('p2', t)}` : 'eures Tisches';
+  let syncing = false;
+  async function syncOutbox(){
+    if (syncing || !navigator.onLine || !net || !outbox().length) return;
+    syncing = true;
+    try {
+      const box = outbox();
+      for (const at of new Set(box.map(x => x.room))){
+        const list = box.filter(x => x.room === at).map(x => x.h);
+        const changed = await net.addResults(at, list);
+        if (changed < 0) continue;
+        const sent = list.map(h => JSON.stringify(h));   // corrected meanwhile? then it stays and is sent again
+        if (at !== room) await net.read(at).catch(() => {});
+        saveJSON('yatzy-outbox', outbox().filter(x => x.room !== at || !sent.includes(JSON.stringify(x.h))));
+        if (changed) toast(`${changed === 1 ? 'Das Spiel ohne Internet ist' : `${changed} Spiele ohne Internet sind`} jetzt in der Statistik: ${vsText(cachedTable(at))}.`);
+      }
+      if (kind) render();
+    } catch(_) {
+      // no connection after all (a weak signal, say): again in a minute, or when the app opens
+      setTimeout(syncOutbox, 60000);
+    } finally { syncing = false; }
+  }
+  addEventListener('online', () => { syncOutbox(); if (kind && !S) learnTables(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncOutbox(); });
+  // The games the statistics show: those of the table, with the ones still waiting here.
+  function historyOf(st){
+    if (!st || !kind || !off || !off.room) return st ? st.history : [];
+    const t = cachedTable(off.room), mine = outbox().filter(x => x.room === off.room).map(x => x.h);
+    return mergeResults({seats: st.seats, history: []}, (t ? t.history : []).concat(mine)).history;
+  }
+
+  // Up to version 17 there was one paper sheet, and its results went to the table opened last.
+  function movePaper(){
+    const raw = loadJSON('yatzy-paper', null);
+    if (!raw) return;
+    const s = clean(raw), sent = loadJSON('yatzy-paper-sent', {});
+    let last = '';
+    try { last = localStorage.getItem('yatzy-room') || ''; } catch(_) {}
+    if (!ROOM_RE.test(last)) last = '';
+    const todo = last ? s.history.filter(h => sent[h.at] !== JSON.stringify(h)) : [];
+    if (todo.length) saveJSON('yatzy-outbox', outbox().concat(todo.map(h => ({room: last, h}))));
+    if (s.seats.p1 && s.seats.p2){
+      const names = st => SEATS.map(x => ((st.seats[x] && st.seats[x].nick) || '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase()).sort().join('|');
+      const t = last && cachedTable(last), at = last && (!t || names(t) === names(s)) ? last : FREE;
+      saveJSON(offKey('paper', at), {...s, off: {room: at === FREE ? '' : at, at: s.status === 'over' && s.history.length ? s.history[s.history.length - 1].at : null}});
+      setNow('paper', at);
+    }
+    try { localStorage.removeItem('yatzy-paper'); localStorage.removeItem('yatzy-paper-sent'); } catch(_) {}
+  }
+
+  // ---------- who plays? ----------
+  let asking = null;   // two phones: the chosen table, when this phone has no seat there
+  function drawChooser(){
+    const box = $('chooser'); box.textContent = '';
+    const add = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; box.appendChild(e); return e; };
+    const button = (text, fn) => { const b = add('button', 'btn'); b.type = 'button'; b.append(...[].concat(text)); b.addEventListener('click', fn); return b; };
+    if (asking){
+      const t = cachedTable(asking), at = asking;
+      for (const seat of SEATS) button(`Ich bin ${seatName(seat, t)}`, () => openOffline(at, seat)).style.marginTop = '8px';
+      const back = add('div', 'felt-links'), b = document.createElement('button');
+      b.type = 'button'; b.className = 'felt-lnk'; b.textContent = 'Zurück'; b.addEventListener('click', () => { asking = null; render(); });
+      back.appendChild(b);
+      return;
+    }
+    if (kind === 'two'){
+      add('h3', '', 'Mitmachen');
+      button([qrIcon(), 'Code scannen'], openScan);
+      add('h3', '', 'Oder eröffnen: Wer spielt?');
+    }
+    const ul = add('ul', 'tables');
+    const rooms = myRooms(), known = rooms.filter(x => bothSeated(cachedTable(x.id)));
+    const row = (vs, at, meta, fn) => {
+      const game = savedGame(kind, at), on = game && game.s.status === 'playing';
+      const li = document.createElement('li');
+      li.appendChild(tableButton(vs, on ? `Läuft ${totals(game.s.scores.p1).total} : ${totals(game.s.scores.p2).total} · weiterspielen` : meta, false, fn));
+      ul.appendChild(li);
+    };
+    for (const {id} of known){
+      const t = cachedTable(id), seat = SEATS.find(x => t.seats[x].id === myId), w = winsOf(t.history);
+      row(vsParts(t), id, 'Zählt in eurer Statistik' + (t.history.length ? ` · Siege ${w.p1} – ${w.p2}` : ''), () => {
+        const game = savedGame(kind, id);
+        if (kind === 'two' && !seat && !(game && game.s.status === 'playing')){ asking = id; return render(); }
+        openOffline(id, seat);
+      });
+    }
+    row([document.createTextNode('Andere Namen …')], FREE, 'Bleibt nur auf ' + (kind === 'two' ? 'diesen Handys' : 'diesem Handy'), () => openOffline(FREE));
+    const missing = rooms.filter(x => !cachedTable(x.id)).length;
+    if (missing && !navigator.onLine) add('p', 'note', `${missing === 1 ? 'Ein Tisch fehlt' : missing + ' Tische fehlen'} hier, weil dieses Handy die Namen noch nicht kennt. Öffne Yatzy einmal mit Internet.`);
+  }
+  const winsOf = H => H.reduce((w, h) => { if (h.p1 > h.p2) w.p1++; else if (h.p2 > h.p1) w.p2++; return w; }, {p1: 0, p2: 0});
+  function vsParts(t){
+    const span = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; return e; };
+    return [span('span', 'p1', seatLabel('p1', t)), span('i', '', 'gegen'), span('span', 'p2', seatLabel('p2', t))];
+  }
+  // one table in a list: who against whom, and a line below
+  function tableButton(vs, meta, here, fn){
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tbl' + (here ? ' here' : '');
+    const top = document.createElement('span'); top.className = 'vs'; top.append(...vs);
+    if (here){ const t = document.createElement('span'); t.className = 'here-tag'; t.textContent = 'Hier'; top.appendChild(t); }
+    const m = document.createElement('span'); m.className = 'meta'; m.textContent = meta;
+    b.append(top, m);
+    b.addEventListener('click', fn);
+    return b;
+  }
+
+  // ---------- two phones: showing a code ----------
+  function svg(html, box){
+    const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    e.setAttribute('viewBox', box); e.innerHTML = html;
+    return e;
+  }
+  function qrIcon(){
+    const e = svg('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 19v1" stroke-linecap="round"/>', '0 0 24 24');
+    for (const [k, v] of Object.entries({fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linejoin': 'round', 'aria-hidden': 'true'})) e.setAttribute(k, v);
+    return e;
+  }
+  function drawQr(box){
+    const text = packCode(S, off);
+    if (box.dataset.code === text) return;
+    box.dataset.code = text;
+    const {size, dark} = qrEncode(text), edge = 4;   // a white border, so a camera finds the code
+    let d = '';
+    dark.forEach((on, i) => { if (on) d += `M${i % size + edge} ${Math.floor(i / size) + edge}h1v1h-1z`; });
+    const e = svg(`<path d="${d}" fill="#000"/>`, `0 0 ${size + 2 * edge} ${size + 2 * edge}`);
+    e.setAttribute('shape-rendering', 'crispEdges'); e.setAttribute('role', 'img'); e.setAttribute('aria-label', 'QR-Code mit deinem Spielstand');
+    box.replaceChildren(e);
+  }
+  // Below the tray's text: my code while the other phone should scan it.
+  let typing = false;
+  function renderCode(st, choosing){
+    const two = kind === 'two' && !!st && !choosing && st.status !== 'setup';
+    const wait = two && off.wait, done = two && st.status === 'playing' && !wait && ownFull();
+    const show = two && st.status === 'over' && off.known < 15;   // they haven't got my last boxes yet
+    const typed = two && st.status === 'over' && off.typed != null;
+    $('codeBox').hidden = !(wait || done || show || typed);
+    $('codeBtn').hidden = !(two && st.status === 'playing' && !wait && !done);
+    if (!two){ $('codeSheet').hidden = true; typing = false; return; }
+    const o = other(off.seat), name = seatName(o);
+    if (!$('codeBox').hidden) drawQr($('codeQr'));
+    $('codeNote').hidden = !show;
+    $('codeNote').textContent = `Damit ${name} das Ergebnis auch sieht: Lass diesen Code noch scannen.`;
+    $('codeQr').hidden = typed && !show;
+    $('codeRow').hidden = show || typed;
+    $('codeMain').textContent = wait ? 'Los geht’s' : `Code von ${name} scannen`;
+    $('codeLinks').hidden = !done && !typed;
+    $('codeUndo').hidden = !done || !canUndo();
+    $('codeType').textContent = typed ? `Punkte von ${name} korrigieren` : 'Kamera geht nicht? Punkte eintippen';
+    if (!done && !typed) typing = false;
+    $('typeForm').hidden = !typing;
+    $('typeInput').placeholder = `Punkte von ${name}`;
+    $('typeInput').setAttribute('aria-label', `Punkte von ${name}`);
+    if (!$('codeSheet').hidden){
+      if (st.status !== 'playing' || done){ $('codeSheet').hidden = true; return; }
+      drawQr($('codeSheetQr'));
+      $('codeSheetText').textContent = `${name} scannt deinen Code. Danach scannst du den von ${name}.`;
+      $('codeMine').textContent = `Dein Stand: ${roundText(filled(st.scores[off.seat]))}, ${totals(st.scores[off.seat]).total} Punkte`;
+      $('codeScan').replaceChildren(qrIcon(), `Code von ${name} scannen`);
+    }
+  }
+  const roundText = n => n ? `Runde ${n}` : 'noch nichts eingetragen';
+  $('codeBtn').append(qrIcon());
+  $('codeBtn').addEventListener('click', () => { $('codeSheet').hidden = false; render(); });
+  $('codeClose').addEventListener('click', () => { $('codeSheet').hidden = true; });
+  $('codeSheet').addEventListener('click', e => { if (e.target === $('codeSheet')) $('codeSheet').hidden = true; });
+  $('codeScan').addEventListener('click', () => openScan());
+  $('codeMain').addEventListener('click', () => {
+    if (!off.wait) return openScan();
+    off.wait = false; keepOffline(); render();
+  });
+  $('codeUndo').addEventListener('click', undo);
+  $('codeType').addEventListener('click', () => { typing = !typing; $('typeInput').value = typing && off.typed != null ? off.typed : ''; render(); if (typing) $('typeInput').focus(); });
+  $('typeForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const t = $('typeInput').value.trim(), n = /^\d{1,3}$/.test(t) ? Number(t) : -1;
+    if (n < 0 || n > TOTAL_MAX) return toast(`Gib eine Zahl zwischen 0 und ${TOTAL_MAX} ein.`);
+    $('typeInput').value = ''; $('typeInput').blur(); typing = false;
+    const before = off.typed;
+    off.typed = n;
+    if (commit(s => typeTotal(s, other(off.seat), n, off.at)) === false) off.typed = before;
+  });
+
+  // ---------- two phones: reading a code ----------
+  let camera = null, scanning = 0;   // scanning: which opening of the scanner; 0 = closed
+  const scanCanvas = document.createElement('canvas');
+  async function openScan(){
+    const mine = scanning = Date.now();
+    $('scan').hidden = false;
+    $('scanText').textContent = S && off ? `Halte das Handy auf den Code von ${seatLabel(other(off.seat))}.` : 'Halte das Handy auf den Code auf dem anderen Handy.';
+    $('scanClose').focus({preventScroll: true});
+    try {
+      if (!navigator.mediaDevices) throw {};
+      const stream = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}}});
+      if (scanning !== mine) return stream.getTracks().forEach(t => t.stop());   // closed meanwhile
+      camera = stream;
+      $('scanVideo').srcObject = stream;
+      await $('scanVideo').play().catch(() => {});
+      look(mine);
+    } catch(e){
+      if (scanning !== mine) return;
+      $('scanText').textContent = e && e.name === 'NotAllowedError' ? 'Yatzy darf die Kamera nicht benutzen. Tippe auf «Foto machen» und fotografiere den Code.'
+        : 'Die Kamera geht hier nicht. Tippe auf «Foto machen» und fotografiere den Code.';
+    }
+  }
+  function closeScan(){
+    scanning = 0;
+    $('scan').hidden = true;
+    if (camera) camera.getTracks().forEach(t => t.stop());
+    camera = null; $('scanVideo').srcObject = null;
+  }
+  // The middle of the picture, as a square of at most `max` pixels.
+  function readPicture(src, w, h, max, part = 1){
+    const side = Math.min(w, h) * part, size = Math.round(Math.min(side, max));
+    if (!size) return null;
+    scanCanvas.width = scanCanvas.height = size;
+    const ctx = scanCanvas.getContext('2d', {willReadFrequently: true});
+    ctx.drawImage(src, (w - side) / 2, (h - side) / 2, side, side, 0, 0, size, size);
+    return qrDecode(ctx.getImageData(0, 0, size, size).data, size, size);
+  }
+  function look(mine){
+    if (scanning !== mine) return;
+    const v = $('scanVideo');
+    let text = null;
+    if (v.readyState >= 2) try { text = readPicture(v, v.videoWidth, v.videoHeight, 640); } catch(_) {}
+    if (text !== null && gotCode(text)) return;
+    setTimeout(() => look(mine), 120);
+  }
+  $('scanClose').addEventListener('click', closeScan);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' && camera) closeScan(); });
+  $('scanPhoto').addEventListener('change', async e => {
+    const file = e.target.files[0], url = file && URL.createObjectURL(file);
+    e.target.value = '';
+    if (!url) return;
+    const img = new Image();
+    img.src = url;
+    $('scanText').textContent = 'Einen Moment, das Foto wird gelesen…';
+    let text = null;
+    try {
+      await img.decode();
+      for (const [max, part] of [[900, 1], [900, 0.6], [1400, 1], [500, 1]]) if (text === null) text = readPicture(img, img.naturalWidth, img.naturalHeight, max, part);
+    } catch(_) {}
+    URL.revokeObjectURL(url);
+    if (text === null) $('scanText').textContent = 'Auf dem Foto ist kein Code zu erkennen. Geh näher heran und halte das Handy ruhig.';
+    else gotCode(text);
+  });
+  // What a scanned code means. Returns true when the scanner is done with it.
+  function gotCode(text){
+    const c = readCode(text);
+    const say = t => { $('scanText').textContent = t; return false; };
+    if (!c) return say('Das ist kein Code von Yatzy. Nimm den Code, den Yatzy auf dem anderen Handy zeigt.');
+    const label = seatLabel(c.seat, c), name = seatName(c.seat, c), at = c.room || FREE;
+    const same = o => !!o && o.sec === c.sec && o.room === c.room;
+    let game = savedGame('two', at);
+    if (!same(off) && game && same(game.off)){ S = game.s; off = game.off; asking = null; setNow('two', at); }   // it was put aside here
+    // Both phones opened a game at this table and nobody scanned before playing: they become one game.
+    const begun = game && game.s.status === 'playing' && filled(game.s.scores[game.off.seat]) > 0;
+    if (!same(off) && begun && !game.off.paired && c.seat === other(game.off.seat)){
+      S = game.s; off = game.off; asking = null; setNow('two', at);
+      if (c.sec + c.n < off.sec + off.n) off = {...off, sec: c.sec, n: c.n, at: gameAt(c.sec, c.n)};   // the older one names it, on both
+      c.sec = off.sec; c.n = off.n;
+    }
+    if (S && same(off)){
+      if (c.seat === off.seat) return say(`Das ist dein eigener Code. Nimm den von ${seatLabel(other(off.seat))}.`);
+      if (c.n < off.n){ closeScan(); toast(`${name} ist noch beim letzten Spiel. Lass zuerst deinen Code scannen.`); return true; }
+      const next = c.n > off.n;
+      closeScan();
+      if (next) off = {...off, n: c.n, at: gameAt(c.sec, c.n)};
+      off = {...off, wait: false, paired: true, known: c.known, typed: null};
+      const ok = commit(s => {
+        if (next){ newRound(s, true); s.turn = off.seat; }
+        return takeColumn(s, c.seat, c.scores, c.yz, off.at);
+      });
+      selected = null;
+      if (next) toast(`${name} spielt schon das nächste Spiel, du jetzt auch. Das letzte Ergebnis ist auf dem anderen Handy.`);
+      else if (ok === false) toast('Dieser Code ist älter als der Stand auf diesem Handy.');
+      else if (S.status !== 'over') toast(`${label}: ${roundText(filled(c.scores))}${filled(c.scores) ? `, ${totals(c.scores).total} Punkte` : ''}.${ownFull() ? ' Scannt am Schluss nochmals.' : ''}`);
+      chime(S.status === 'over' ? SOUND_OVER : SOUND_REACT);
+      return true;
+    }
+    // another game: join it, but ask first if one here has begun
+    closeScan();
+    if (begun) askFirst(`Neues Spiel gegen ${label} beginnen? Dein angefangenes Spiel (${roundText(filled(game.s.scores[game.off.seat]))}) geht verloren.`, 'Neues Spiel', () => joinGame(c, at));
+    else joinGame(c, at);
+    return true;
+  }
+  function joinGame(c, at){
+    const game = savedGame('two', at), table = c.room ? cachedTable(c.room) : null, seat = other(c.seat);
+    S = offlineGame(null);
+    for (const x of SEATS){
+      const known = table && table.seats[x];
+      S.seats[x] = {id: 'local-' + x, nick: c.seats[x].nick, emoji: c.seats[x].emoji, react: null, say: null, got: [], notes: known ? known.notes : [], yz: 0};
+    }
+    S.status = 'playing'; S.turn = seat;
+    if (game) S.history = game.s.history;
+    off = {room: c.room, sec: c.sec, n: c.n, seat, at: gameAt(c.sec, c.n), wait: false, paired: true, known: c.known, typed: null};
+    takeColumn(S, c.seat, c.scores, c.yz, off.at);
+    lastRollId = lastStatus = null; asking = null; selected = null;
+    setNow('two', at);
+    if (c.room && !myRooms().some(x => x.id === c.room)) saveRooms(mergeRooms(myRooms(), [{id: c.room, at: Date.now()}]));
+    keepOffline(); render();
+    chime(SOUND_JOIN);
+    toast(`Los geht’s! Du spielst gegen ${seatLabel(c.seat)}.`);
+  }
+  let askYes = null;
+  function askFirst(text, yes, fn){ $('askText').textContent = text; $('askYes').textContent = yes; askYes = fn; $('askSheet').hidden = false; $('askYes').focus({preventScroll: true}); }
+  $('askNo').addEventListener('click', () => { $('askSheet').hidden = true; });
+  $('askYes').addEventListener('click', () => { $('askSheet').hidden = true; askYes(); });
+  addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (scanning) closeScan();
+    else if (!$('askSheet').hidden) $('askSheet').hidden = true;
+    else if (notesAt){ e.stopImmediatePropagation(); closeNotes(); }   // the menu behind it stays open
+    else $('codeSheet').hidden = true;
+  });
+
+  // ---------- paper sheet: real dice, this phone keeps score ----------
   let picking = null;
   function openPicker(seat, cat){
     if (!paper || !S || !['playing', 'over'].includes(S.status)) return;
@@ -819,12 +1339,11 @@ const VERSION = '17 · 19.12.2026';
     const {seat, cat} = picking;
     closePicker();
     const fresh = S.scores[seat][cat] == null && pts != null;
-    commit(s => markBox(s, seat, cat, pts));
+    commit(s => markBox(s, seat, cat, pts, off.at || undefined));
     if (fresh){
       cheer(seat, cat, pts);
       if (cat === 'yatzy' && pts === 50){ confetti(); chime(SOUND_YATZY); }
     }
-    if (S.status === 'over') syncPaper();
   }
   $('pickClear').addEventListener('click', () => choose(null));
   $('pickClose').addEventListener('click', closePicker);
@@ -890,33 +1409,6 @@ const VERSION = '17 · 19.12.2026';
   $('seatClose').addEventListener('click', closeSeat);
   $('seatSheet').addEventListener('click', e => { if (e.target === $('seatSheet')) closeSeat(); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && seatEditing) closeSeat(); });
-
-  // Finished paper games go into the history of the online table remembered on this phone.
-  // Each game is known by its end time; this phone notes what it has sent, so a game is
-  // sent again only if it was corrected afterwards.
-  let syncing = false;
-  async function syncPaper(){
-    if (syncing || !navigator.onLine || !net) return;
-    const read = k => { try { return localStorage.getItem(k); } catch(_) { return null; } };
-    const room = read('yatzy-room');
-    let sent = {};
-    try { sent = JSON.parse(read('yatzy-paper-sent') || '{}') || {}; } catch(_) {}
-    let local = null;
-    try { local = clean(JSON.parse(read('yatzy-paper') || 'null')); } catch(_) {}
-    const todo = local ? local.history.filter(h => sent[h.at] !== JSON.stringify(h)) : [];
-    if (!ROOM_RE.test(room || '') || !todo.length) return;
-    syncing = true;
-    try {
-      const changed = await net.addResults(room, todo);
-      if (changed < 0) return;
-      for (const h of todo) sent[h.at] = JSON.stringify(h);
-      try { localStorage.setItem('yatzy-paper-sent', JSON.stringify(sent)); } catch(_) {}
-      if (changed) toast(changed === 1 ? 'Das Spiel mit echten Würfeln ist jetzt in der Statistik eures Online-Tisches.' : `${changed} Spiele mit echten Würfeln sind jetzt in der Statistik eures Online-Tisches.`);
-    } catch(_) {
-      // offline or not allowed: try again next time
-    } finally { syncing = false; }
-  }
-  addEventListener('online', syncPaper);
 
   // ---------- render ----------
   function dieEl(i){
@@ -1008,23 +1500,27 @@ const VERSION = '17 · 19.12.2026';
     const st = S;
     const me = mySeat();
     const myTurn = isMyTurn();
+    const choosing = !!kind && !st;            // without internet: who plays?
+    const two = kind === 'two' && !!st;
+    const wait = two && off.wait && st.status === 'playing', done = two && !wait && st.status === 'playing' && ownFull();
 
     // header + chips
-    const wins = {p1:0,p2:0};
-    (st ? st.history : []).forEach(h => { if (h.p1 > h.p2) wins.p1++; else if (h.p2 > h.p1) wins.p2++; });
-    $('series').textContent = st && st.history.length ? `Siege ${wins.p1} – ${wins.p2}` : '';
+    const H = historyOf(st), wins = winsOf(H);
+    $('series').textContent = H.length && !choosing ? `Siege ${wins.p1} – ${wins.p2}` : '';
+    $('players').hidden = $('pad').hidden = choosing;
     const pl = $('players'); pl.textContent = '';
     const playing = !!st && st.status === 'playing';
-    const isMe = seat => mode === 'remote' && me === seat;
+    const isMe = seat => (mode === 'remote' || two) && me === seat;
     for (const seat of SEATS){
       const taken = !!st && (!!st.seats[seat] || mode === 'local');
-      const active = playing && st.turn === seat;
+      const active = playing && st.turn === seat && !wait && !done;
       const c = document.createElement('div');
       c.className = 'chip' + (seat === 'p2' ? ' s2' : '') + (active ? ' turn' : playing ? ' idle' : '');
       const role = document.createElement('span'); role.className = 'role';
-      role.textContent = (isMe(seat) ? 'Du · ' : '') + (!taken ? 'Freier Platz' : active ? 'Am Zug' : playing ? 'Wartet' : st.status === 'over' ? 'Endstand' : 'Bereit');
+      role.textContent = (isMe(seat) ? 'Du · ' : '') + (!taken ? 'Freier Platz' : two && playing ? (isMe(seat) ? (done ? 'Fertig' : `Runde ${filled(st.scores[seat]) + 1}`) : standText(seat)) : active ? 'Am Zug' : playing ? 'Wartet' : st.status === 'over' ? 'Endstand' : 'Bereit');
       // your own name (online) or either name (one phone) can be tapped to change it
-      const editable = !!st && !!st.seats[seat] && st.status !== 'setup' && (isMe(seat) || mode === 'local');
+      // (without internet the names come from the table or the code)
+      const editable = !!st && !!st.seats[seat] && st.status !== 'setup' && (kind ? !two && !off.room : isMe(seat) || mode === 'local');
       if (editable){
         const pen = document.createElement('span'); pen.className = 'pen'; pen.textContent = '✎'; pen.setAttribute('aria-hidden', 'true');
         role.appendChild(pen);
@@ -1046,18 +1542,22 @@ const VERSION = '17 · 19.12.2026';
         nm.appendChild(live);
       }
       const tot = document.createElement('span'); tot.className = 'tot';
-      tot.textContent = st ? totals(st.scores[seat]).total : 0;
+      tot.textContent = st ? totalOf(seat, st) : 0;
       line.append(nm, tot); c.append(role, line); pl.appendChild(c);
       const th = $('h-' + seat);
       th.classList.toggle('active', active);
       th.firstElementChild.textContent = seatLabel(seat);
-      th.lastElementChild.textContent = [isMe(seat) ? 'Du' : '', active ? 'Am Zug' : ''].filter(Boolean).join(' · ');
+      th.lastElementChild.textContent = [isMe(seat) ? 'Du' : '', two ? (playing && !isMe(seat) ? standText(seat) : '') : active ? 'Am Zug' : ''].filter(Boolean).join(' · ');
     }
 
     // status: who is playing, then what to do
     const status = $('status'); status.classList.remove('mine');
     let main = '', sub = '';
-    if (mode === 'connecting') main = 'Der Tisch wird vorbereitet…';
+    if (choosing){
+      main = asking ? 'Wer bist du?' : {one: 'Ein Handy, weitergeben', two: 'Zwei Handys mit QR-Code', paper: 'Echte Würfel'}[kind];
+      sub = asking ? vsText(cachedTable(asking)) : kind === 'two' ? 'Jede Person würfelt auf dem eigenen Handy.' : 'Wer spielt?';
+    }
+    else if (mode === 'connecting') main = 'Der Tisch wird vorbereitet…';
     else if (!st || st.status === 'waiting'){
       const first = st && SEATS.find(s => st.seats[s]);
       if (me){ main = 'Warten auf die zweite Person'; sub = 'Schick ihr den Link. Sobald sie Platz nimmt, geht es los.'; }
@@ -1066,20 +1566,28 @@ const VERSION = '17 · 19.12.2026';
       if (mode === 'local' || me){ main = 'Neues Spiel'; sub = 'Tragt eure Namen ein und startet das Spiel.'; }
       else { main = 'Gleich geht es los'; sub = 'Die Namen werden eingetragen.'; }
     } else if (st.status === 'over'){
-      const a = totals(st.scores.p1).total, b = totals(st.scores.p2).total;
+      const a = totalOf('p1', st), b = totalOf('p2', st);
       const win = a > b ? 'p1' : 'p2';
       main = a === b ? 'Unentschieden' : isMe(win) ? 'Du gewinnst!' : `${seatLabel(win)} gewinnt`;
       sub = '';
     } else {
       const lastTxt = st.last && st.last.seat !== st.turn ? `${seatName(st.last.seat)} hat ${st.last.pts} bei ${CATS.find(c => c.k === st.last.cat).n} eingetragen.` : '';
-      if (paper){
+      if (wait){
+        const o = other(off.seat);
+        main = `Lass ${seatLabel(o)} scannen`;
+        sub = `${seatName(o)} tippt im Menü auf «Zwei Handys mit QR-Code» und dann auf «Code scannen».`;
+      } else if (done){
+        status.classList.add('mine');
+        main = `Fertig! Du hast ${totals(st.scores[off.seat]).total} Punkte`;
+        sub = 'Wer hat gewonnen? Zeigt euch die Codes.';
+      } else if (paper){
         status.classList.add('mine');
         main = `${seatLabel(st.turn)} ist dran`;
         sub = lastTxt || 'Würfelt mit echten Würfeln und tragt die Punkte im Block ein.';
       } else if (myTurn){
         status.classList.add('mine');
-        main = mode === 'local' ? `${seatLabel(st.turn)} ist dran` : 'Du bist dran';
-        sub = st.rollsLeft === 3 ? (lastTxt || 'Würfle, um zu beginnen.') : st.rollsLeft === 0 ? 'Keine Würfe mehr. Wähle ein Feld in deiner Spalte.' : 'Tippe Würfel zum Halten an. Dann würfle nochmals oder wähle ein Feld.';
+        main = mode === 'local' && !two ? `${seatLabel(st.turn)} ist dran` : 'Du bist dran';
+        sub = st.rollsLeft === 3 ? (lastTxt || (two ? 'Würfle in deinem Tempo, niemand muss warten.' : 'Würfle, um zu beginnen.')) : st.rollsLeft === 0 ? 'Keine Würfe mehr. Wähle ein Feld in deiner Spalte.' : 'Tippe Würfel zum Halten an. Dann würfle nochmals oder wähle ein Feld.';
       } else {
         main = `${seatLabel(st.turn)} ist dran`;
         sub = st.dice ? `Wurf ${3 - st.rollsLeft} von 3` : (lastTxt || 'Noch nicht gewürfelt.');
@@ -1087,6 +1595,12 @@ const VERSION = '17 · 19.12.2026';
     }
     $('statusMain').textContent = main;
     $('statusSub').textContent = sub;
+    // one phone: after an entry, who gets it next
+    const pass = playing && mode === 'local' && !paper && !two && !!st.last && st.last.seat !== st.turn && !st.dice;
+    $('handover').hidden = !pass;
+    if (pass) $('handover').textContent = `📱 Gib das Handy an ${seatLabel(st.turn)}`;
+    $('chooser').hidden = !choosing;
+    if (choosing) drawChooser();
 
     // dice
     const animate = st && lastRollId !== null && st.rollId !== lastRollId;
@@ -1136,10 +1650,11 @@ const VERSION = '17 · 19.12.2026';
     const inSetup = !!st && st.status === 'setup';
     const isOver = !!st && st.status === 'over';
     const waiting = mode !== 'local' && (!st || st.status === 'waiting');
-    $('controls').hidden = inSetup || waiting || (paper && !isOver);
-    $('dice').hidden = inSetup || isOver || paper || waiting;
+    $('controls').hidden = inSetup || waiting || choosing || wait || done || (paper && !isOver);
+    $('dice').hidden = inSetup || isOver || paper || waiting || choosing || wait || done;
     $('rolls').hidden = paper;
     renderOver(st, isOver);
+    renderCode(st, choosing);
     document.querySelector('.tray').classList.toggle('static', !playing);
 
     // name form at the start of each game
@@ -1153,9 +1668,11 @@ const VERSION = '17 · 19.12.2026';
         const inp = $('name-' + seat);
         if (!setupVisible) delete inp.dataset.dirty;
         if (document.activeElement !== inp && !inp.dataset.dirty) inp.value = (st.seats[seat] && st.seats[seat].nick) || '';
-        $('lab-' + seat).textContent = (isMe(seat) ? 'Du' : seat === 'p1' ? 'Spieler 1' : 'Spieler 2') + (st.starter === seat ? ' · beginnt' : '');
+        $('lab-' + seat).textContent = two ? (isMe(seat) ? 'Du' : 'Andere Person')
+          : (isMe(seat) ? 'Du' : seat === 'p1' ? 'Spieler 1' : 'Spieler 2') + (st.starter === seat ? ' · beginnt' : '');
       }
       $('setupNote').textContent = paper ? 'Ihr würfelt mit echten Würfeln. Das Handy liegt als Spielblock auf dem Tisch.'
+        : two ? 'Trag beide Namen ein. Danach scannt die andere Person deinen Code.'
         : mode === 'local' ? 'Ihr spielt auf diesem Handy und gebt es nach jedem Zug weiter.' :'Ihr könnt beide die Namen ändern. Wer zuerst auf «Spiel starten» tippt, legt los.';
     }
     setupVisible = canSetup;
@@ -1223,7 +1740,7 @@ const VERSION = '17 · 19.12.2026';
       const totTd = rowEls._total.cells[seat];
       if (st && filled(st.scores[seat])) setInk(totTd, seat, t.total, false); else totTd.textContent = '';
       rowEls._gap.cells[seat].textContent = '';
-      for (const key in rowEls) rowEls[key].cells[seat].classList.toggle('active', playing && st.turn === seat);
+      for (const key in rowEls) rowEls[key].cells[seat].classList.toggle('active', playing && st.turn === seat && !wait && !done);
     }
 
     // one line above the pad saying whose column is open
@@ -1231,9 +1748,11 @@ const VERSION = '17 · 19.12.2026';
       const hint = $('padHint');
       const colour = s => s === 'p1' ? 'blaue' : 'rote';
       let h = '';
-      if (playing){
-        const t = st.turn;
-        if (paper) h = `${seatName(t)} ist dran: Tippe auf ein Feld in der ${colour(t)}n Spalte und wähle die Punkte. Eingetragenes kannst du antippen und ändern.`;
+      if (playing && !wait && !done){
+        const t = st.turn, o = other(t);
+        if (two) h = st.dice ? 'Tippe auf ein umrandetes Feld in deiner Spalte, um die Punkte einzutragen.'
+          : `Deine Spalte ist die ${colour(t)}. ${filled(st.scores[o]) ? `Die von ${seatName(o)} ist vom letzten Scannen.` : `Die von ${seatName(o)} füllt sich, wenn du den Code scannst.`} Dafür ist der runde Knopf oben.`;
+        else if (paper) h = `${seatName(t)} ist dran: Tippe auf ein Feld in der ${colour(t)}n Spalte und wähle die Punkte. Eingetragenes kannst du antippen und ändern.`;
         else if (myTurn && mode === 'local') h = st.dice ? `${seatName(t)}: Tippe auf ein umrandetes Feld in der ${colour(t)}n Spalte.` : `${seatName(t)} trägt in der ${colour(t)}n Spalte ein. Zuerst würfeln.`;
         else if (myTurn) h = st.dice ? 'Tippe auf ein umrandetes Feld in deiner Spalte, um die Punkte einzutragen.' : `Deine Spalte ist die ${colour(t)}. Würfle zuerst, dann kannst du eintragen.`;
         else if (me) h = `${seatName(t)} ist dran. Deine ${colour(me)} Spalte ist gesperrt, bis du wieder dran bist.`;
@@ -1246,12 +1765,12 @@ const VERSION = '17 · 19.12.2026';
     if (st) lastWritten = st.updatedAt;
     document.title = mode === 'remote' && myTurn ? 'Du bist dran · Yatzy' : 'Yatzy zu zweit';
     keepAwake();
-    $('padNote').textContent = st && st.status === 'playing' ? `Runde ${Math.min(15, Math.min(filled(st.scores.p1), filled(st.scores.p2)) + 1)} von 15` : '';
+    $('padNote').textContent = st && st.status === 'playing' ? `Runde ${Math.min(15, (two ? filled(st.scores[off.seat]) : Math.min(filled(st.scores.p1), filled(st.scores.p2))) + 1)} von 15` : '';
 
     // In Safari on an iPhone a table link may belong in the home-screen app: say how to get it there.
     $('appHint').hidden = !(isIOS && !standalone && mode === 'remote' && !loadJSON('yatzy-apphint-off', false));
     // under the score pad only a note when this phone plays on its own; everything else is in the menu
-    $('modeNote').textContent = mode === 'local' ? localReason : '';
+    $('modeNote').textContent = kind ? (choosing ? '' : offlineText()) : mode === 'local' ? localReason : '';
     const showShare = mode === 'remote' && !!me && !!st && st.status === 'waiting';
     $('share').hidden = !showShare;
     if (showShare) $('shareUrl').value = location.href;
@@ -1263,12 +1782,17 @@ const VERSION = '17 · 19.12.2026';
     $('reactBtn').setAttribute('aria-label', reactOpen ? 'Reaktionen schliessen' : 'Reaktion senden');
     $('reactPanel').hidden = !reactOpen;
     if (canReact) $('msgInput').placeholder = `Nachricht an ${seatLabel(other(me))} …`;
-    const offline = mode === 'remote' && (!navigator.onLine || (hadServer && netCached));
+    // Connected to a network, but the server doesn't answer: that counts as offline after a while.
+    if (!netCached || mode !== 'remote') cutSince = 0;
+    else if (!cutSince){ cutSince = Date.now(); setTimeout(render, 6100); }
+    const cut = !!cutSince && Date.now() - cutSince > 6000;
+    const offline = mode === 'remote' && (!navigator.onLine || (hadServer && netCached) || cut);
     $('netBadge').hidden = !offline;
+    // It isn't my turn and nothing can arrive: they may be sitting side by side.
+    $('offHint').hidden = !(cut && !!me && bothSeated(st) && !myTurn);
     if (offline && !wasOffline) toast('Keine Verbindung. Deine Züge werden gesendet, sobald du wieder online bist.');
     wasOffline = offline;
     renderStats(st);
-    renderNotes(st, me);
     renderPush(st, me);
     renderMenu(st, me);
     // the same person on another device (or the home-screen app) takes their seat back
@@ -1286,12 +1810,21 @@ const VERSION = '17 · 19.12.2026';
     }
   }
 
+  let cutSince = 0;   // since when there is no connection to the table
+  // two phones: how far the other column was when its code was last scanned
+  const standText = seat => filled(S.scores[seat]) ? `Stand Runde ${filled(S.scores[seat])}` : 'Noch kein Stand';
+  function offlineText(){
+    const how = {one: 'Ihr spielt auf diesem Handy und gebt es nach jedem Zug weiter.', two: 'Jede Person spielt ihre Spalte auf dem eigenen Handy.', paper: 'Ihr würfelt mit echten Würfeln, das Handy ist euer Spielblock.'}[kind];
+    return `${how} ${off.room ? `Fertige Spiele kommen in die Statistik von ${vsText(cachedTable(off.room) || S)}, sobald ${kind === 'two' ? 'eines der Handys' : 'dieses Handy'} Internet hat.` : 'Das Spiel wird nur hier gespeichert.'} Euer Online-Spiel bleibt unverändert.`;
+  }
+
   // ---------- game over card ----------
   function renderOver(st, isOver){
     const card = $('overCard');
     card.hidden = !isOver;
     if (!isOver) return;
     const t = {p1: totals(st.scores.p1), p2: totals(st.scores.p2)};
+    for (const seat of SEATS) t[seat].total = totalOf(seat, st);
     const win = t.p1.total === t.p2.total ? null : t.p1.total > t.p2.total ? 'p1' : 'p2';
     card.textContent = '';
     const row = document.createElement('div'); row.className = 'over-scores';
@@ -1307,8 +1840,8 @@ const VERSION = '17 · 19.12.2026';
     const yatzys = x => Math.max((st.seats[x] && st.seats[x].yz) || 0, st.scores[x].yatzy === 50 ? 1 : 0);
     const facts = [
       ['Vorsprung', win ? `${Math.abs(t.p1.total - t.p2.total)} Punkte` : 'Gleichstand'],
-      ['Bonus (63+)', SEATS.filter(x => t[x].bonus).map(x => seatName(x)).join(' und ') || 'niemand'],
-      ['Yatzy', SEATS.filter(x => yatzys(x)).map(x => seatName(x) + (yatzys(x) > 1 ? ` (${yatzys(x)}×)` : '')).join(' und ') || 'keins']
+      ...kind === 'two' && off.typed != null ? [] : [['Bonus (63+)', SEATS.filter(x => t[x].bonus).map(x => seatName(x)).join(' und ') || 'niemand'],
+      ['Yatzy', SEATS.filter(x => yatzys(x)).map(x => seatName(x) + (yatzys(x) > 1 ? ` (${yatzys(x)}×)` : '')).join(' und ') || 'keins']]
     ];
     const ul = document.createElement('ul'); ul.className = 'over-facts';
     for (const [a, b] of facts){
@@ -1318,12 +1851,17 @@ const VERSION = '17 · 19.12.2026';
       li.append(x, y); ul.appendChild(li);
     }
     card.append(row, ul);
+    if (kind && off.room){
+      const p = document.createElement('p'); p.className = 'felt-note';
+      p.textContent = outbox().some(x => x.room === off.room && x.h.at === off.at) ? '📶 Kommt in eure Statistik, sobald ihr wieder Internet habt.' : '✓ Ist in eurer Statistik.';
+      card.appendChild(p);
+    }
   }
 
   // ---------- statistics from the finished games ----------
   function renderStats(st){
     const box = $('statsBox');
-    const H = st ? st.history : [];
+    const H = historyOf(st);
     box.hidden = !H.length;
     if (!H.length) return;
     const {per, avg, draws, streak, months, sheets} = computeStats(H);
@@ -1389,18 +1927,33 @@ const VERSION = '17 · 19.12.2026';
   }
 
 
-  // ---------- own love notes (hidden; unlocked with the same three taps on the logo) ----------
-  let notesShownFor = null;
-  function renderNotes(st, me){
-    const show = secret && mode === 'remote' && !!me && !!st && !!st.seats[me] && loveTeam(st, me);
-    $('notesBox').hidden = !show;
-    if (!show) return;
-    $('notesIntro').textContent = `Schreib Sätze für ${seatName(other(me))}, einen pro Zeile (höchstens 30). Wenn ${seatName(other(me))} etwas einträgt, erscheint manchmal einer davon, unterschrieben mit deinem Namen.`;
-    const ta = $('notesText');
-    if (notesShownFor !== me && document.activeElement !== ta){ ta.value = st.seats[me].notes.join('\n'); notesShownFor = me; }
-    const got = (st.seats[other(me)] && st.seats[other(me)].got) || [];
+  // ---------- own messages for one table (hidden; unlocked with the same three taps on the logo) ----------
+  const NOTES_MAX = 30, NOTE_LENGTH = 140;
+  let notesAt = null;   // {id: the table, was: the text as saved}
+  const ownSeat = st => st && typeof st === 'object' ? SEATS.find(s => st.seats[s] && st.seats[s].id === myId) : undefined;
+  function openNotes(id, st){
+    notesAt = {id, was: null};
+    $('notesSheet').hidden = false;
+    fillNotes(st);
+    $('notesClose').focus({preventScroll: true});
+    // the list may have been changed on another phone meanwhile
+    if (net && navigator.onLine) net.read(id).then(d => {
+      const fresh = d && clean(d);
+      if (notesAt && notesAt.id === id && ownSeat(fresh)) fillNotes(fresh);
+    }).catch(() => {});
+  }
+  function fillNotes(st){
+    const seat = ownSeat(st), to = other(seat), name = st.seats[to] ? seatName(to, st) : 'die andere Person';
+    const builtIn = loveTeam(st, seat) && !isMarcel(to, st);
+    $('notesTitle').textContent = `💌 Für ${st.seats[to] ? seatLabel(to, st) : name}`;
+    $('notesIntro').textContent = `Eine Botschaft pro Zeile, höchstens ${NOTES_MAX}. Wenn ${name} etwas einträgt, erscheint manchmal eine davon, unterschrieben mit deinem Namen. `
+      + (builtIn ? 'Dazwischen kommen auch die eingebauten Sprüche.' : 'Ohne eigene Botschaften erscheint an diesem Tisch nichts.');
+    const ta = $('notesText'), saved = st.seats[seat].notes.join('\n');
+    if (notesAt.was === null || ta.value === notesAt.was) ta.value = saved;   // not while something is being written
+    notesAt.was = saved;
+    const got = (st.seats[to] && st.seats[to].got) || [];
     $('gotBox').hidden = !got.length;
-    $('gotTitle').textContent = `Zuletzt bei ${seatLabel(other(me))} angekommen`;
+    $('gotTitle').textContent = `Zuletzt bei ${seatLabel(to, st)} angekommen`;
     const when = n => { const d = new Date(n), t = d.toLocaleTimeString('de-CH', {hour: '2-digit', minute: '2-digit'});
       return d.toDateString() === new Date().toDateString() ? 'heute ' + t : d.toLocaleDateString('de-CH', {day: '2-digit', month: '2-digit'}) + ' ' + t; };
     $('gotList').replaceChildren(...got.map(g => {
@@ -1411,14 +1964,30 @@ const VERSION = '17 · 19.12.2026';
       return li;
     }));
   }
+  function closeNotes(){
+    if (!notesAt) return;
+    const shut = () => { notesAt = null; $('notesSheet').hidden = true; };
+    if ($('notesText').value.trim() === notesAt.was.trim()) return shut();
+    askFirst('Deine Änderungen sind noch nicht gespeichert.', 'Verwerfen', shut);
+  }
+  $('notesClose').addEventListener('click', closeNotes);
+  $('notesSheet').addEventListener('click', e => { if (e.target === $('notesSheet')) closeNotes(); });
   $('notesSave').addEventListener('click', async () => {
-    const me = mySeat();
-    if (mode !== 'remote' || !me) return;
-    const lines = $('notesText').value.split('\n').map(t => t.trim()).filter(Boolean).slice(0, 30).map(t => t.slice(0, 140));
+    const {id} = notesAt, lines = $('notesText').value.split('\n').map(t => t.trim()).filter(Boolean);
+    const long = lines.find(t => t.length > NOTE_LENGTH);
+    if (lines.length > NOTES_MAX) return toast(`Höchstens ${NOTES_MAX} Botschaften, es sind ${lines.length}.`);
+    if (long) return toast(`Diese Botschaft ist zu lang (${long.length} Zeichen, höchstens ${NOTE_LENGTH}): «${long.slice(0, 40)}…»`);
+    $('notesSave').disabled = true;
     try {
-      await ref.update({[`seats.${me}.notes`]: lines});
-      toast(lines.length ? `Gespeichert: ${lines.length} ${lines.length === 1 ? 'Botschaft' : 'Botschaften'} für ${seatName(other(me))}.` : 'Gespeichert. Es werden wieder die eingebauten Sprüche verwendet.');
-    } catch(e){ writeFailed(e); }
+      const st = clean(await net.change(id, d => { const seat = ownSeat(clean(d)); return seat ? {[`seats.${seat}.notes`]: lines} : null; }));
+      const to = other(ownSeat(st)), name = st.seats[to] ? seatName(to, st) : 'die andere Person';
+      tablesInfo[id] = st;
+      notesAt = null; $('notesSheet').hidden = true;
+      if (menuOpen) drawTables(myRooms(), tablesInfo);
+      toast(lines.length ? `Gespeichert: ${lines.length} ${lines.length === 1 ? 'Botschaft' : 'Botschaften'} für ${name}.` : `Gespeichert: keine eigenen Botschaften für ${name}.`);
+    } catch(e){
+      toast(e && e.code === 'not-found' ? 'Du sitzt nicht mehr an diesem Tisch.' : 'Keine Verbindung. Die Botschaften sind noch nicht gespeichert, versuch es gleich nochmals.');
+    } finally { $('notesSave').disabled = false; }
   });
 
   // ---------- events ----------
@@ -1453,21 +2022,27 @@ const VERSION = '17 · 19.12.2026';
   }));
   // ---------- menu: this table, all tables, settings ----------
   function renderMenu(st, me){
-    const canManage = mode === 'local' || !!me;
+    const canManage = mode === 'local' ? !!st : !!me;
+    $('secTableTitle').textContent = kind ? 'Dieses Spiel' : 'Dieser Tisch';
+    $('menuSwitch').hidden = !kind;
+    $('menuClear').hidden = !!kind && (kind === 'two' || !!off && !!off.room);
     $('secTable').hidden = !canManage;
     $('tableActions').hidden = !!pendingConfirm;
     $('confirm').hidden = !pendingConfirm;
     $('menuShare').hidden = mode !== 'remote';
     $('menuName').hidden = !(mode === 'remote' && !!me && !!st && !!st.seats[me]);
     $('menuNameText').textContent = secret ? 'Mein Name und Symbol' : 'Mein Name';
-    $('soundRow').hidden = mode !== 'remote';
+    $('soundRow').hidden = mode !== 'remote' && !(kind && !paper);
     $('soundSwitch').setAttribute('aria-checked', String(soundOn));
     $('secSettings').hidden = [...$('secSettings').querySelectorAll('.menu-list > *')].every(e => e.hidden);
     $('menuDot').hidden = !pushUndecided(st, me);
   }
   // "Neues Spiel" and "Plätze freigeben" ask first, inside the menu
   function ask(text, fn){ pendingConfirm = fn; $('confirmText').textContent = text; render(); }
-  $('menuNewGame').addEventListener('click', () => ask('Neues Spiel starten? Der aktuelle Spielstand geht verloren.', newGame));
+  $('menuNewGame').addEventListener('click', () => ask('Neues Spiel starten? Der aktuelle Spielstand geht verloren.' + (kind === 'two' ? ` ${seatName(other(off.seat))} muss danach deinen Code scannen.` : ''), newGame));
+  $('menuSwitch').addEventListener('click', chooseAgain);
+  for (const b of $('secOff').querySelectorAll('[data-view]')) b.addEventListener('click', () => goTo(b.dataset.view));
+  $('offHintBtn').addEventListener('click', openMenu);
   $('menuClear').addEventListener('click', () => ask('Beide Plätze und die Siegesbilanz löschen? Danach müssen sich alle neu hinsetzen.', clearSeats));
   $('confirmNo').addEventListener('click', () => { pendingConfirm = null; render(); });
   $('confirmYes').addEventListener('click', () => { const fn = pendingConfirm; pendingConfirm = null; closeMenu(); fn && fn(); render(); });
@@ -1587,8 +2162,8 @@ const VERSION = '17 · 19.12.2026';
     }
     // one of my love notes just appeared on the partner's phone
     const g1 = prev.seats[o] && prev.seats[o].got[0], g2 = next.seats[o] && next.seats[o].got[0];
-    if (g2 && g2.c !== 'msg' && fresh(g1, g2) && loveTeam(next, seat))
-      toast(`💌 ${seatName(o, next)} hat eben eine Liebesbotschaft bekommen: «${g2.t}»`);
+    if (g2 && g2.c !== 'msg' && fresh(g1, g2) && (loveTeam(next, seat) || next.seats[seat].notes.length))
+      toast(`💌 ${seatName(o, next)} hat eben eine ${loveTeam(next, seat) ? 'Liebesbotschaft' : 'Botschaft'} bekommen: «${g2.t}»`);
     const wasMine = prev.status === 'playing' && prev.turn === seat;
     if (next.status === 'playing' && next.turn === seat && !wasMine) chime(SOUND_TURN);
     else if (prev.status === 'waiting' && next.status !== 'waiting') chime(SOUND_JOIN);
@@ -1605,8 +2180,8 @@ const VERSION = '17 · 19.12.2026';
   let wakeLock = null, wakeBusy = false;
   async function keepAwake(){
     if (wakeBusy || !navigator.wakeLock) return;
-    // online: so the gong can be heard; paper sheet: so the screen stays on while it lies on the table
-    const want = !!S && S.status === 'playing' && document.visibilityState === 'visible' && (paper || (soundOn && mode === 'remote' && !!mySeat()));
+    // online: so the gong can be heard; without internet: so the screen stays on while it lies on the table
+    const want = !!S && S.status === 'playing' && document.visibilityState === 'visible' && (!!kind || (soundOn && mode === 'remote' && !!mySeat()));
     if (want === !!wakeLock) return;
     wakeBusy = true;
     try {
@@ -1887,6 +2462,7 @@ const VERSION = '17 · 19.12.2026';
   }
 
   let menuOpen = false;
+  let tablesInfo = {};   // the tables' states as last read for the menu
   async function openMenu(){
     menuOpen = true;
     pendingConfirm = null;
@@ -1894,49 +2470,58 @@ const VERSION = '17 · 19.12.2026';
     $('menuSheet').hidden = false;
     render();
     renderKey();
-    drawTables(myRooms(), {});
+    // without a connection the ways to play offline come first, otherwise after the tables
+    $('secTable').parentNode.insertBefore($('secOff'), !navigator.onLine || (mode === 'remote' && netCached) ? $('secTable') : $('secSettings'));
+    for (const b of $('secOff').querySelectorAll('[data-view]')) b.querySelector('.chev').textContent = VIEWS[b.dataset.view] === kind ? '✓' : '›';
+    drawTables(myRooms(), tablesInfo = {});
     if (!net || !navigator.onLine) return;
     try { await backupRooms(); } catch(_) {}
     const list = myRooms(), info = {};
     await Promise.all(list.map(async x => {
       try { const d = await net.read(x.id); info[x.id] = d ? clean(d) : 'empty'; } catch(_) {}
     }));
+    tablesInfo = info;
     if (menuOpen) drawTables(list, info);
   }
   function closeMenu(){ menuOpen = false; pendingConfirm = null; $('menuSheet').hidden = true; render(); }
   function goTo(target){
-    try { localStorage.setItem('yatzy-view', target === 'papier' ? 'papier' : 'online'); } catch(_) {}
+    try { localStorage.setItem('yatzy-view', VIEWS[target] ? target : 'online'); } catch(_) {}
+    // from the menu: go on with a running game, otherwise ask who plays
+    if (VIEWS[target] && VIEWS[target] !== kind){
+      const k = VIEWS[target], game = savedGame(k, loadJSON('yatzy-off-now', {})[k]);
+      if (!game || game.s.status !== 'playing') setNow(k, null);
+    }
     if (location.hash === '#' + target) closeMenu();
     else location.hash = target;   // hashchange reloads the page
   }
   const day = x => { const d = new Date(typeof x === 'string' ? x.split('~')[0] : x); return isNaN(d) ? '' : d.toLocaleDateString('de-CH', {day: '2-digit', month: '2-digit', year: '2-digit'}); };
   function drawTables(list, info){
     const ul = $('tablesList'); ul.textContent = '';
-    const row = (here, vs, meta, target) => {
-      const li = document.createElement('li');
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'tbl' + (here ? ' here' : '');
-      const top = document.createElement('span'); top.className = 'vs';
-      top.append(...vs);
-      if (here){ const t = document.createElement('span'); t.className = 'here-tag'; t.textContent = 'Hier'; top.appendChild(t); }
-      const m = document.createElement('span'); m.className = 'meta'; m.textContent = meta;
-      b.append(top, m);
-      b.addEventListener('click', () => goTo(target));
-      li.appendChild(b); ul.appendChild(li);
+    const row = (here, vs, meta, target, st) => {
+      const li = document.createElement('li'), seat = secret && net && ownSeat(st);
+      li.appendChild(tableButton(vs, meta, here, () => goTo(target)));
+      if (seat){
+        const n = st.seats[seat].notes.length, to = other(seat), b = document.createElement('button');
+        b.type = 'button'; b.className = 'note-btn';
+        const c = document.createElement('small'); c.textContent = n || '+';
+        b.append('💌', c);
+        b.setAttribute('aria-label', `Botschaften für ${st.seats[to] ? seatName(to, st) : 'die andere Person'}, ${n || 'keine'} gespeichert`);
+        b.addEventListener('click', () => openNotes(target, st));
+        li.appendChild(b);
+      }
+      ul.appendChild(li);
     };
     const span = (cls, text) => { const e = document.createElement(cls === 'i' ? 'i' : 'span'); if (cls !== 'i') e.className = cls; e.textContent = text; return e; };
-    row(paper, [span('', '🎲 Spielblock mit echten Würfeln')], 'Nur auf diesem Handy, auch ohne Internet', 'papier');
     for (const x of list){
-      const st = info[x.id];
+      const st = info[x.id] || cachedTable(x.id);   // until the server answers: as last seen
       let vs, meta;
       if (st && typeof st === 'object'){
         const seated = SEATS.filter(seat => st.seats[seat]);
-        vs = seated.length === 2 ? [span('p1', seatLabel('p1', st)), span('i', 'gegen'), span('p2', seatLabel('p2', st))]
+        vs = seated.length === 2 ? vsParts(st)
           : seated.length ? [span(seated[0], seatLabel(seated[0], st)), span('i', 'wartet auf eine zweite Person')]
           : [span('', 'Noch niemand am Tisch')];
         const t1 = totals(st.scores.p1).total, t2 = totals(st.scores.p2).total;
-        const w = {p1: 0, p2: 0};
-        st.history.forEach(h => { if (h.p1 > h.p2) w.p1++; else if (h.p2 > h.p1) w.p2++; });
+        const w = winsOf(st.history);
         meta = [
           st.status === 'playing' ? `Läuft ${t1} : ${t2}` : st.status === 'over' ? `Fertig ${t1} : ${t2}` : st.status === 'setup' ? 'Neues Spiel' : 'Offen',
           st.history.length ? `Siege ${w.p1} – ${w.p2}` : '',
@@ -1946,7 +2531,7 @@ const VERSION = '17 · 19.12.2026';
         vs = [span('', st === 'empty' ? 'Leerer Tisch' : '#' + x.id)];
         meta = 'Geöffnet am ' + day(x.at) + (st ? '' : navigator.onLine ? ' · lädt…' : ' · ohne Internet keine Details');
       }
-      row(!paper && x.id === room, vs, meta, x.id);
+      row(!kind && x.id === room, vs, meta, x.id, st);
     }
   }
   function renderKey(){
@@ -2008,13 +2593,14 @@ const VERSION = '17 · 19.12.2026';
   });
   $('appHintClose').addEventListener('click', () => { saveJSON('yatzy-apphint-off', true); render(); });
   $('tablesNew').addEventListener('click', () => goTo('raum-' + [...crypto.getRandomValues(new Uint8Array(8))].map(x => (x % 36).toString(36)).join('')));
-  addEventListener('keydown', e => { if (e.key === 'Escape' && menuOpen) closeMenu(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && menuOpen && !notesAt) closeMenu(); });
 
   // ---------- the server: our own on Cloudflare (server/) ----------
   // The page uses only these few calls:
   //   net.table(room)            the live table: {update(patch), transact(fn), onSnapshot(next)}
   //   net.read(room)             the stored state, or null when there is no such table
-  //   net.addResults(room, list) finished paper games; how many changed (-1: no such table)
+  //   net.change(room, fn)       changes fields of any table, open or not (the own messages)
+  //   net.addResults(room, list) finished offline games; how many changed (-1: no such table)
   //   net.saveCode(code, rooms)  «Meine Tische» under a personal code; the merged list
   const server = devServer() || SERVER_URL;
   // On this computer a local server can be tried without changing SERVER_URL:
@@ -2181,9 +2767,41 @@ const VERSION = '17 · 19.12.2026';
     } catch(e){ throw e && e.code ? e : {code: 'unavailable'}; }
     finally { clearTimeout(limit); }
   }
+  // One change to any table, over a short connection of its own. `change` gets the table's state
+  // and returns the fields to write, or null to leave it. Resolves with the new state.
+  function cloudChange(at, change){
+    return new Promise((ok, fail) => {
+      const ws = new WebSocket(server.replace(/^http/, 'ws') + '/tables/' + at), id = newId();   // no phone id: it isn't sitting there now
+      let last = null, sent = false;
+      const end = (f, x) => { clearTimeout(limit); ws.onmessage = ws.onclose = null; try { ws.close(); } catch(_) {} f(x); };
+      const limit = setTimeout(() => end(fail, {code: 'unavailable'}), 8000);
+      ws.onclose = () => end(fail, {code: 'unavailable'});
+      ws.onmessage = e => {
+        let m;
+        try { m = JSON.parse(e.data); } catch(_) { return; }
+        if (m.t === 'state'){
+          last = m;
+          if (sent) return;
+          const patch = m.data && change(m.data);
+          if (!patch) return end(fail, {code: 'not-found'});
+          sent = true;
+          ws.send(JSON.stringify({t: 'update', id, base: m.rev, patch}));
+        } else if (m.id === id && m.t === 'ack'){
+          if (at !== room) saveJSON('yatzy-table:' + at, {rev: last.rev, data: last.data});
+          end(ok, last.data);
+        } else if (m.id === id) end(fail, {code: 'unavailable'});
+      };
+    });
+  }
   const cloudNet = {
     table: cloudTable,
-    read: async room => (await cloudCall('/tables/' + room)).data,
+    change: cloudChange,
+    read: async at => {
+      const {rev, data} = await cloudCall('/tables/' + at);
+      // names and results stay on the phone, for playing without internet (the open table keeps itself)
+      if (data && at !== room) saveJSON('yatzy-table:' + at, {rev, data});
+      return data;
+    },
     addResults: async (room, results) => (await cloudCall(`/tables/${room}/results`, {results})).changed,
     saveCode: async (code, rooms) => (await cloudCall('/codes/' + code, {rooms})).rooms
   };
@@ -2196,13 +2814,15 @@ const VERSION = '17 · 19.12.2026';
     $('verNote').textContent = 'Version ' + VERSION;
     // Keep the app on the phone, so it also opens offline.
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-    // #papier opens the paper sheet; without an address the phone opens what it showed last.
+    movePaper();
+    // #handy, #qr and #papier play without internet; without an address the phone opens what it showed last.
     const h = (location.hash || '').replace(/^#/, '').toLowerCase();
     let view = '';
     try { view = localStorage.getItem('yatzy-view') || ''; } catch(_) {}
-    if (h === 'papier' || (!h && view === 'papier')){
-      try { localStorage.setItem('yatzy-view', 'papier'); } catch(_) {}
-      return startPaper();
+    const offline = VIEWS[h] ? h : !h && VIEWS[view] ? view : '';
+    if (offline){
+      try { localStorage.setItem('yatzy-view', offline); } catch(_) {}
+      return startOffline(VIEWS[offline]);
     }
     try { localStorage.setItem('yatzy-view', 'online'); } catch(_) {}
     render();
@@ -2231,7 +2851,7 @@ const VERSION = '17 · 19.12.2026';
       snap => {
         netCached = snap.cached; if (!snap.cached) hadServer = true;
         applyServer(snap.exists ? clean(snap.data()) : null);
-        if (snap.exists && !snap.cached && !remembered){ remembered = true; rememberRoom(room); }
+        if (snap.exists && !snap.cached && !remembered){ remembered = true; rememberRoom(room); learnTables(); }
       },
       err => {
         if (err && err.code === 'permission-denied') toast('Der Server lässt keinen Zugriff zu.');
@@ -2239,7 +2859,7 @@ const VERSION = '17 · 19.12.2026';
       }
     );
     subscribe();
-    syncPaper();
+    syncOutbox();
     clearNotifications();
   }
   boot();

@@ -8,6 +8,7 @@ Yatzy für zwei Personen auf zwei Handys, mit skandinavischen Regeln. Die Seite 
 |---|---|
 | `index.html` | Die Seite: Darstellung, Ton, Verbindung zum Server. Oben im Skript stehen `SERVER_URL` und `VERSION`. |
 | `game.js` | Die Spielregeln: Punkte, Würfeln, Eintragen, Rückgängig, Statistik. |
+| `qr.js` | QR-Codes zeichnen und lesen, für das Spiel auf zwei Handys ohne Internet. Ohne fremde Bibliothek. |
 | `sw.js` | Speichert die Seite auf dem Handy, damit sie auch ohne Internet startet. |
 | `server/` | Der Server auf Cloudflare: ein Durable Object pro Tisch und eines pro persönlichem Code, dazu die Benachrichtigungen. |
 | `tests/` | Tests für Spielregeln, Server und Benachrichtigungen. `server-live.test.mjs` läuft nur mit `SERVER_URL`. |
@@ -59,27 +60,53 @@ Mit einem kostenlosen GitHub-Konto muss das Repository für Pages öffentlich se
 
 **Revanche** startet das nächste Spiel sofort, abwechselnd beginnt die andere Person. Deinen Namen änderst du jederzeit, indem du oben auf ihn tippst.
 
-Die Liebesbotschaften gehen nur von 💚 an 🥦. Niemand bekommt 🥦 automatisch: Dein Handy merkt sich dein Symbol und nimmt es an neue Tische mit. An einem Tisch mit jemand anderem, zum Beispiel Emma, kommen deshalb keine Liebesbotschaften an. Erscheint bei 🥦 eine Liebesbotschaft, siehst du als 💚 eine kurze Meldung; die letzten fünf stehen bei deinen eigenen Liebesbotschaften im Menü.
+Die Liebesbotschaften gehen nur von 💚 an 🥦. Niemand bekommt 🥦 automatisch: Dein Handy merkt sich dein Symbol und nimmt es an neue Tische mit. An einem Tisch mit jemand anderem, zum Beispiel Emma, kommen deshalb keine Liebesbotschaften an.
+
+**Eigene Botschaften** gelten immer nur für einen Tisch: Das 💌 neben dem Tisch im Menü öffnet seine Liste, eine Botschaft pro Zeile (höchstens 30 zu 140 Zeichen). Trägt die andere Person etwas ein, erscheint manchmal eine davon, bei 💚 und 🥦 gemischt mit den eingebauten. Kommt eine an, siehst du eine kurze Meldung; die letzten fünf stehen unter der Liste. Die Listen liegen auf dem Server beim Tisch, nicht in diesem Repository. «Plätze freigeben» löscht sie.
 
 **Tipp:** Füge die Seite in Safari über **Teilen › Zum Home-Bildschirm** hinzu. Dann öffnet sie sich wie eine App.
 
 **Neues Handy oder Home-Bildschirm-App:** Die Seite erkennt dich am Gerät. Öffnest du den Raum-Link auf einem anderen Gerät, kannst du mit **Ich bin …** deinen Platz zurückholen. Das gilt auch für die App auf dem Home-Bildschirm, denn iOS gibt ihr einen eigenen Speicher.
 
+## 4. Ohne Internet spielen
+
+Im Zug, im Flugzeug oder in der Hütte: Im Menü unter «Ohne Internet» stehen drei Arten. Euer Online-Spiel bleibt dabei unverändert.
+
+| Art | So geht es | Adresse |
+|---|---|---|
+| **Ein Handy, weitergeben** | Ihr würfelt beide auf demselben Handy und gebt es nach jedem Zug weiter. | `…/#handy` |
+| **Zwei Handys mit QR-Code** | Jede Person spielt ihre Spalte auf dem eigenen Handy, im eigenen Tempo. | `…/#qr` |
+| **Echte Würfel** | Ihr würfelt am Tisch, das Handy ist nur der Spielblock. | `…/#papier` |
+
+**Vorher einmal mit Internet öffnen:** Jedes Handy braucht die App und die Namen eurer Tische im Speicher. Das geschieht von selbst, sobald du Yatzy mit Internet öffnest.
+
+**Wer spielt?** Zuerst wählst du einen eurer Tische. Seine Namen und Farben gelten auch hier, und fertige Spiele kommen in seine Statistik. Mit «Andere Namen …» spielt ihr mit jemandem ohne Tisch; dieses Spiel bleibt nur auf dem Handy. Pro Tisch und Art merkt sich das Handy ein angefangenes Spiel. Über «Wer spielt?» im Menü wechselst du dazwischen.
+
+**Zwei Handys mit QR-Code:**
+
+1. Eine Person wählt den Tisch. Ihr Handy zeigt einen QR-Code.
+2. Die andere tippt auf **Code scannen** und hält ihr Handy darauf. Sie muss den Tisch nicht selbst in der Liste haben.
+3. Jede Person würfelt und trägt ein, ohne zu warten. Wollt ihr wissen, wie es steht, zeigt der runde Code-Knopf neben «Würfeln» deinen Stand. Scannt euch gegenseitig.
+4. Sind alle Felder voll, scannt ihr nochmals. Dann zeigen beide Handys, wer gewonnen hat. **Revanche** geht ohne neuen Code weiter.
+
+Geht die Kamera nicht, tippe auf **Foto machen** und fotografiere den Code. Am Schluss kannst du die Punkte der anderen Person auch eintippen. Von so einem Spiel ist nur das Total bekannt, es zählt deshalb nicht bei «Bonus geschafft» und «Gestrichen pro Spiel».
+
+**Wieder online:** Ihr könnt beliebig viele Spiele nacheinander spielen, auch an verschiedenen Tischen. Fertige Spiele warten auf dem Handy und gehen von selbst an den Server, sobald Yatzy offen ist und Internet hat. Jedes Spiel zählt einmal, auch wenn beide Handys es senden. Angefangene Spiele bleiben auf dem Handy.
+
 ## Gut zu wissen
 
-- **Menü:** Oben rechts öffnet «☰ Menü» alles, was du tun oder einstellen kannst: «Dieser Tisch» (Link teilen, Neues Spiel, dein Name, Plätze freigeben), «Tische» (alle Tische, der Spielblock mit echten Würfeln, Neuer Tisch, persönlicher Code) und «Einstellungen» (Ton, Benachrichtigungen), dazu die Spielregeln und die Version. Ein roter Punkt am Menü zeigt, dass dort etwas auf dich wartet, zum Beispiel Benachrichtigungen, die noch nicht eingeschaltet sind.
-- **Mit echten Würfeln:** Im Menü unter «Tische» wechselst du zum «Spielblock mit echten Würfeln». Ihr würfelt am Tisch, tippt auf ein Feld und wählt die Punkte. Angeboten werden nur Werte, die mit fünf Würfeln möglich sind. Eingetragenes kannst du antippen und ändern oder leeren. Der Block wird nur auf diesem Handy gespeichert, funktioniert ganz ohne Internet und hält den Bildschirm an. Die Adresse dafür ist `…/#papier`. Zurück an euren Tisch kommst du über das Menü, indem du ihn unter «Tische» antippst.
-- **Ergebnisse vom Spielblock:** Fertige Spiele kommen in die Statistik des Online-Tisches, den dieses Handy zuletzt geöffnet hat. Ohne Verbindung geschieht das automatisch, sobald das Handy wieder online ist. Die Spieler werden über die Namen zugeordnet, nennt euch also gleich wie am Online-Tisch. Korrigierst du ein fertiges Spiel nachträglich, wird der Eintrag in der Statistik ersetzt.
+- **Menü:** Oben rechts öffnet «☰ Menü» alles, was du tun oder einstellen kannst: «Dieser Tisch» (Link teilen, Neues Spiel, dein Name, Plätze freigeben), «Tische» (alle Tische, Neuer Tisch, Tisch per Link öffnen, persönlicher Code), «Ohne Internet» (ein Handy, zwei Handys, echte Würfel) und «Einstellungen» (Ton, Benachrichtigungen), dazu die Spielregeln und die Version. Ein roter Punkt am Menü zeigt, dass dort etwas auf dich wartet, zum Beispiel Benachrichtigungen, die noch nicht eingeschaltet sind.
+- **Echte Würfel:** Tippt auf ein Feld und wählt die Punkte. Angeboten werden nur Werte, die mit fünf Würfeln möglich sind. Eingetragenes kannst du antippen und ändern oder leeren, auch nach dem Spiel; der Eintrag in der Statistik wird dann ersetzt. Der Bildschirm bleibt an. Zurück an euren Online-Tisch kommst du über das Menü, indem du ihn unter «Tische» antippst.
 - **Link in der App öffnen:** Ein Link aus einer Nachricht öffnet sich auf dem iPhone immer in Safari, nicht in der App auf dem Home-Bildschirm. Kopiere ihn (in Safari zeigt Yatzy dafür einen Hinweis mit «Link kopieren») und setze ihn in der App unter «☰ Menü › Tisch per Link öffnen» ein. Die ganze Nachricht darf mit, Yatzy findet den Tisch darin.
 - **Meine Tische:** Im Menü unter «Tische» stehen alle Tische, die das Handy geöffnet hat, mit wer gegen wen spielt, Spielstand, Siegen und Datum. Antippen öffnet den Tisch. Mit einem persönlichen Code wird die Liste zusätzlich auf dem Server gesichert. Gibst du denselben Code auf einem anderen Handy ein, oder nachdem die App gelöscht wurde, sind alle Tische wieder da.
 - **Benachrichtigungen:** Im Menü unter «Einstellungen» schaltest du sie einmal pro Handy ein, dann gelten sie für alle Tische. «Test senden» schickt eine Probe. Du bekommst eine Nachricht, wenn du dran bist, wenn das Spiel fertig ist, wenn jemand eine Revanche will und wenn dir jemand ein Emoji oder eine kurze Antwort schickt, aber nicht, solange die App bei dir offen ist. Auf dem iPhone geht das nur in der App auf dem Home-Bildschirm (iOS 16.4 oder neuer).
-- **Reaktionen:** Der runde 😊-Knopf neben dem Würfel-Knopf öffnet die Emojis und die kurzen Antworten «Gib mer e Minute ⏳», «Spöter hüt 🌙», «Morn ☀️» und «Bi grad da 🎲». Darunter kannst du eine eigene kurze Nachricht schreiben (höchstens 80 Zeichen); sie erscheint bei der anderen Person als rosa Zettel wie eine Liebesbotschaft. Antippen schickt sofort und klappt wieder zu. Bei der anderen Person erscheint es in der App oder als Benachrichtigung.
+- **Reaktionen:** Der runde 😊-Knopf neben dem Würfel-Knopf öffnet 21 Emojis (drei Reihen: lieb, Drama, frech) und die kurzen Antworten «Gib mer e Minute ⏳», «Spöter hüt 🌙», «Morn ☀️» und «Bi grad da 🎲». Darunter kannst du eine eigene kurze Nachricht schreiben (höchstens 80 Zeichen); sie erscheint bei der anderen Person als rosa Zettel wie eine Liebesbotschaft. Antippen schickt sofort und klappt wieder zu. Bei der anderen Person erscheint es in der App oder als Benachrichtigung.
 - **Erinnerung:** Bist du seit drei Stunden dran, kommt eine einzige Erinnerung. Nachts zwischen 22 und 8 Uhr wartet sie bis zum Morgen.
 - **Grüner Punkt:** Neben dem Namen der anderen Person leuchtet ein grüner Punkt, solange sie die App gerade offen hat.
 - **Version:** Ganz unten im Menü steht die Version. So siehst du, ob beide Handys die neuste haben.
 - **Ohne Internet starten:** Die Seite wird beim ersten Öffnen auf dem Handy gespeichert. Danach startet sie auch ohne Verbindung, am besten über das Icon auf dem Home-Bildschirm.
 - **Rückgängig:** Hast du dich vertippt, kannst du deinen letzten Eintrag zurücknehmen, solange die andere Person noch nicht gewürfelt hat. Das gilt auch für den allerletzten Eintrag eines Spiels.
-- **Offline:** Hat ein Handy keine Verbindung, erscheint oben ein rotes «Offline». Würfeln, Halten und Eintragen bleiben auf dem Handy gespeichert, auch wenn die App geschlossen wird, und werden gesendet, sobald die Verbindung zurück ist. «Neues Spiel», Plätze und «Rückgängig» gehen erst wieder online.
+- **Offline:** Hat ein Handy keine Verbindung, erscheint oben ein rotes «Offline». Würfeln, Halten und Eintragen bleiben auf dem Handy gespeichert, auch wenn die App geschlossen wird, und werden gesendet, sobald die Verbindung zurück ist. Das Handy versucht es von selbst immer wieder, spätestens alle 30 Sekunden. Bist du nicht dran und bleibt die Verbindung weg, schlägt Yatzy ein Spiel ohne Internet vor. «Neues Spiel», Plätze und «Rückgängig» gehen erst wieder online.
 - **Statistik:** Unten auf der Seite findest du Siege, höchste, tiefste und durchschnittliche Punkte, Yatzys, die längste Siegesserie, den höchsten Sieg, Siege pro Monat und die letzten Spiele. Seit dem 1.11.2026 wird zu jedem Spiel auch das ganze Spielblatt gespeichert; daraus kommen «Bonus geschafft» und «Gestrichen pro Spiel».
 - **Gleichzeitige Aktionen:** «Neues Spiel», Namen, Plätze und «Rückgängig» werden als Transaktion gespeichert, damit kein Handy die Änderung des anderen überschreibt. Würfeln, Halten und Eintragen ändern nur die Felder des aktuellen Zugs und erscheinen sofort.
 - **Ton:** Wenn du dran bist, spielt ein kurzer Gong. Auch wenn die zweite Person Platz nimmt und wenn das Spiel vorbei ist, hörst du einen Ton. Im Menü unter «Einstellungen» schaltest du ihn ein oder aus. Damit der Gong zu hören ist, bleibt der Bildschirm während des Spiels an. Ist das iPhone gesperrt oder die Seite im Hintergrund, kommt kein Ton. Beim lautlosen iPhone (Schalter auf stumm) kann der Ton auch ausbleiben.

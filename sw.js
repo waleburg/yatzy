@@ -1,9 +1,9 @@
 // Yatzy zu zweit: service worker. It keeps the app on the phone so it also opens without a
-// connection (the paper sheet then works fully offline), and it shows the push notifications
+// connection (the games without internet then work fully), and it shows the push notifications
 // the server sends. The server's live data itself is never cached.
 
-const CACHE = 'yatzy-v6';
-const SHELL = ['./', 'index.html', 'game.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
+const CACHE = 'yatzy-v7';
+const SHELL = ['./', 'index.html', 'game.js', 'qr.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'fonts/familjen-grotesk.woff2', 'fonts/kalam-400.woff2', 'fonts/kalam-700.woff2'];
 // How long the page waits for the network before it starts from the saved copy.
 const PATIENCE = 3000;
@@ -24,9 +24,9 @@ self.addEventListener('fetch', e => {
   if (url.origin !== self.location.origin) return;
   // The page: the newest one, unless the network takes longer than PATIENCE (weak signal).
   if (req.mode === 'navigate') return e.respondWith(fresh(e, req.url, 'index.html'));
-  // Fonts, icons and the rules file with its version number (game.js?r=…) don't change
+  // Fonts, icons and the scripts with their version number (game.js?r=…, qr.js?r=…) don't change
   // under the same address: straight from the phone, refreshed in the background.
-  if (/\/(fonts\/|icon|apple-touch|manifest)/.test(url.pathname) || (url.pathname.endsWith('/game.js') && url.searchParams.has('r')))
+  if (/\/(fonts\/|icon|apple-touch|manifest)/.test(url.pathname) || (/\/(game|qr)\.js$/.test(url.pathname) && url.searchParams.has('r')))
     return e.respondWith(stored(e, req));
   e.respondWith(fresh(e, req, req));
 });

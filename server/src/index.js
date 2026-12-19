@@ -3,7 +3,7 @@
 // Each personal code («Meine Tische») is a second, smaller Durable Object.
 //
 //   GET  /tables/<room>          WebSocket (live) or the current state as JSON
-//   POST /tables/<room>/results  finished paper games {results: [...]}
+//   POST /tables/<room>/results  games finished without internet {results: [...]}
 //   POST /tables/<room>/push     notifications for a seat {seat, id, sub|null, test}
 //   GET  /codes/<code>           the tables saved under a code
 //   POST /codes/<code>           merge a phone's list {rooms: [...]} into it
