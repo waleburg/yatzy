@@ -2,7 +2,8 @@
 // connection (the games without internet then work fully), and it shows the push notifications
 // the server sends. The server's live data itself is never cached.
 
-const CACHE = 'yatzy-v7';
+const CACHE = 'yatzy-v8';
+const CALLS = 'yatzy-call';   // which table a tapped notification belongs to (index.html reads it)
 const SHELL = ['./', 'index.html', 'game.js', 'qr.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'fonts/familjen-grotesk.woff2', 'fonts/kalam-400.woff2', 'fonts/kalam-700.woff2'];
 // How long the page waits for the network before it starts from the saved copy.
@@ -13,7 +14,7 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== CALLS).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -74,16 +75,24 @@ self.addEventListener('push', e => {
 });
 
 // Tapping it opens the table: in the app if it is already open, otherwise in a new window.
+// An open page goes to the table itself. Only it knows at which table it is: the address seen
+// here (client.url) is the one it was loaded with. The table is also written down, for a page
+// that was asleep or is only just starting.
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = new URL(e.notification.data && e.notification.data.url || './', self.registration.scope).href;
-  e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(list => {
-    for (const c of list){
-      if (c.url.startsWith(self.registration.scope)){
-        c.postMessage({t: 'called'});   // the page then stays at this table
-        return c.focus().then(w => (w && w.url !== url && w.navigate ? w.navigate(url) : w));
-      }
-    }
-    return self.clients.openWindow(url.replace('#', '?n=1#'));   // so the page knows where this start comes from
-  }));
+  e.waitUntil(openTable(url, {t: 'called', room: new URL(url).hash.slice(1), at: Date.now()}));
 });
+const soon = (what, ms) => Promise.race([what, new Promise(ok => setTimeout(ok, ms))]);
+async function openTable(url, call){
+  const open = () => self.clients.openWindow(url.replace('#', '?n=1#'));   // so the page knows where this start comes from
+  await soon(caches.open(CALLS).then(c => c.put('call', new Response(JSON.stringify(call)))).catch(() => {}), 500);
+  const page = (await self.clients.matchAll({type: 'window', includeUncontrolled: true})).find(c => c.url.startsWith(self.registration.scope));
+  if (!page) return open();
+  const line = new MessageChannel(), heard = new Promise(ok => { line.port1.onmessage = () => ok(true); });
+  page.postMessage(call, [line.port2]);
+  let win;
+  try { win = await page.focus(); } catch (_) { return open(); }
+  // no answer: a page from before this version, or one that can't listen right now
+  if (!await soon(heard, 2000) && win && win.navigate) await win.navigate(url).catch(() => {});
+}

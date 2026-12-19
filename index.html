@@ -661,7 +661,7 @@ import { encode as qrEncode, decode as qrDecode } from './qr.js?r=1';
 // The own server on Cloudflare (server/). Without it the page runs on one phone only.
 const SERVER_URL = 'https://yatzy.marcel-waelti.workers.dev';
 // Shown at the bottom of the page. Raise it with every change, so each phone shows which one it has.
-const VERSION = '19 · 19.12.2026';
+const VERSION = '20 · 19.12.2026';
 
 (() => {
   const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
@@ -1141,12 +1141,43 @@ const VERSION = '19 · 19.12.2026';
   }
   const bareAddress = () => history.replaceState(null, '', location.pathname + location.search);
   const running = id => { const t = id && cachedTable(id); return !!t && t.status === 'playing'; };
+  // A notification was tapped: go to its table. The service worker (sw.js) sends a message and
+  // also writes the table down, in case this page was asleep or is only just starting.
+  let calledAt = 0;
+  function newCall(d){   // each tap counts once, and only for a minute
+    if (!d || !ROOM_RE.test(d.room || '') || Date.now() - d.at > 60000 || d.at <= Number(session('yatzy-call', '') || 0)) return '';
+    session('yatzy-call', String(d.at));
+    return d.room;
+  }
+  async function writtenCall(){
+    try {
+      if (!await caches.has('yatzy-call')) return '';
+      const c = await caches.open('yatzy-call'), hit = await c.match('call');
+      if (!hit) return '';
+      await c.delete('call');
+      return newCall(await hit.json());
+    } catch(_) { return ''; }
+  }
+  function answerCall(id){
+    if (!id) return false;
+    calledAt = Date.now();
+    if (location.hash !== '#' + id) goTo(id);
+    return true;
+  }
+  // The phone may show this page a moment before the tap is handled.
+  const lookAgain = () => setTimeout(async () => answerCall(await writtenCall()), 1500);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
+    if (!e.data || e.data.t !== 'called') return;
+    calledAt = Date.now();
+    if (e.ports[0]) e.ports[0].postMessage('ok');
+    answerCall(newCall(e.data));
+  });
   // Back after a longer break, and no game is running here: ask as well.
-  let calledAt = 0;   // a notification for this table was tapped
-  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.t === 'called') calledAt = Date.now(); });
   async function cameBack(){
     const away = longAway(), since = Date.now();
     stillHere();
+    if (answerCall(await writtenCall())) return;
+    lookAgain();
     if (!away || mode !== 'remote' || myRooms().length < 2 || !navigator.onLine) return;
     let t;
     try { t = await Promise.race([net.read(room), new Promise((_, no) => setTimeout(no, 4000))]); } catch(_) { return; }
@@ -3008,11 +3039,13 @@ const VERSION = '19 · 19.12.2026';
     // Keep the app on the phone, so it also opens offline.
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
     movePaper();
+    const call = await Promise.race([writtenCall(), new Promise(ok => setTimeout(ok, 700))]);   // opened by a notification?
+    if (call) history.replaceState(null, '', '#' + call); else lookAgain();
     // #handy, #qr and #papier play without internet; without an address the phone opens what it showed last.
     let h = (location.hash || '').replace(/^#/, '').toLowerCase();
     let view = '';
     try { view = localStorage.getItem('yatzy-view') || ''; } catch(_) {}
-    const fresh = openedFresh(), rooms = myRooms(), several = !!net && rooms.length > 1;
+    const fresh = openedFresh() && !call, rooms = myRooms(), several = !!net && rooms.length > 1;
     if (fresh && navigator.standalone === true && (VIEWS[h] || rooms.some(x => x.id === h))){ bareAddress(); h = ''; }
     const last = !h && VIEWS[view] ? savedGame(VIEWS[view], loadJSON('yatzy-off-now', {})[VIEWS[view]]) : null;
     const offline = VIEWS[h] ? h : !h && VIEWS[view] && (worthIt(last) || !several || !navigator.onLine) ? view : '';
