@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   KEYS, score, totals, blank, clean, rollDice, toggleHeld, enterScore,
-  undoAllowed, undoEntry, newRound, beginGame, loveTeam, computeStats,
+  undoAllowed, undoEntry, newRound, rematch, beginGame, loveTeam, computeStats,
   boxOptions, markBox, mergeResults, mergeRooms, normCode, takeSeat, editSeat, roomFromLink
 } from '../game.js';
 
@@ -169,6 +169,17 @@ test('a rematch starts at once, swaps who starts and keeps players and history',
   assert.deepEqual(s.scores, {p1: {}, p2: {}});
   assert.equal(s.history.length, 1);
   assert.equal(s.seats.p1.nick, 'Marcel');
+});
+
+test('a second «Revanche» does not restart the new game', () => {
+  const s = game();
+  s.status = 'over'; s.starter = 'p1';
+  assert.notEqual(rematch(s, false), false);
+  assert.equal(s.starter, 'p2');
+  rollDice(s, [1, 2, 3, 4, 5]);
+  const before = structuredClone(s);
+  assert.equal(rematch(s, false), false);
+  assert.deepEqual(s, before, 'starter, dice and scores stay as they are');
 });
 
 test('one phone: the first game starts with the name form', () => {

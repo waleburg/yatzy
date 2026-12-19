@@ -529,14 +529,14 @@ details li{margin:3px 0}
 <script type="module">
 import {
   CATS, KEYS, SEATS, EMOJIS, REACTIONS, SAYINGS, MSG_MAX, other, score, totals, filled, blank, clean, nameOf,
-  rollDice, toggleHeld, enterScore, undoAllowed, undoEntry, newRound, beginGame, takeSeat, editSeat, loveTeam, computeStats,
+  rollDice, toggleHeld, enterScore, undoAllowed, undoEntry, newRound, rematch, beginGame, takeSeat, editSeat, loveTeam, computeStats,
   boxOptions, markBox, mergeRooms, normCode, applyPatch, roomFromLink, BOX_MAX, ROOM_RE
-} from './game.js?r=12';   // raise the number when game.js changes, so no phone mixes old and new
+} from './game.js?r=13';   // raise the number when game.js changes, so no phone mixes old and new
                           // (r, not v: service workers up to version 7 answer an unknown ?v= with an old copy)
 // The own server on Cloudflare (server/). Without it the page runs on one phone only.
 const SERVER_URL = 'https://yatzy.marcel-waelti.workers.dev';
 // Shown at the bottom of the page. Raise it with every change, so each phone shows which one it has.
-const VERSION = '16 · 04.11.2026';
+const VERSION = '17 · 19.12.2026';
 
 (() => {
   const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
@@ -584,7 +584,7 @@ const VERSION = '16 · 04.11.2026';
     if (selected && (!isMyTurn() || !S || !S.dice)) selected = null;
     render();
   }
-  function commit(mutate, safe = false){
+  function commit(mutate, safe = false, quiet = false){
     const stamp = new Date().toISOString() + '~' + Math.random().toString(36).slice(2, 6);
     if (mode === 'remote' && safe){
       chain = chain
@@ -594,7 +594,7 @@ const VERSION = '16 · 04.11.2026';
           cur.updatedAt = stamp;
           return cur;
         }))
-        .then(wrote => { if (!wrote) toast('Das ging nicht mehr: Der Spielstand hat sich inzwischen geändert.'); })
+        .then(wrote => { if (!wrote && !quiet) toast('Das ging nicht mehr: Der Spielstand hat sich inzwischen geändert.'); })
         .catch(writeFailed);
       return;
     }
@@ -727,6 +727,12 @@ const VERSION = '16 · 04.11.2026';
     selected = null;
     const onePhone = mode === 'local';
     commit(s => newRound(s, onePhone), true);
+  }
+  // Tapped twice, or by both at once: the first tap counts, the others do nothing.
+  function revanche(){
+    selected = null;
+    const onePhone = mode === 'local';
+    commit(s => rematch(s, onePhone), true, true);
   }
   function startGame(names, emojis){
     commit(s => beginGame(s, names, emojis), true);
@@ -924,6 +930,35 @@ const VERSION = '16 · 04.11.2026';
   const diceEls = [0,1,2,3,4].map(dieEl);
   diceEls.forEach(d => $('dice').appendChild(d));
 
+  // A rolling die shows quickly changing numbers before its result. Otherwise a die that lands on
+  // the same number again looks as if it had not been rolled. Only the picture: the result is
+  // already fixed. With "reduce motion" the die is empty for a moment instead.
+  const TUMBLE_MS = 420, FACE_MS = 70;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const tumbling = diceEls.map(() => null);   // {timer, v} while a die is rolling
+  function drawFace(i, v){
+    diceEls[i].querySelectorAll('.p').forEach((p, j) => p.classList.toggle('on', !!v && PIPS[v].includes(j)));
+  }
+  function stopTumble(i){
+    if (tumbling[i]) clearInterval(tumbling[i].timer);
+    tumbling[i] = null;
+  }
+  function tumble(i, v){
+    stopTumble(i);
+    const start = performance.now();
+    let shown = 0;
+    const step = () => {
+      if (performance.now() - start >= TUMBLE_MS){ stopTumble(i); return drawFace(i, v); }
+      if (calm.matches) return drawFace(i, 0);
+      // never the result itself, so its appearance is always a visible change
+      const faces = [1,2,3,4,5,6].filter(f => f !== v && f !== shown);
+      shown = faces[Math.floor(Math.random() * faces.length)];
+      drawFace(i, shown);
+    };
+    tumbling[i] = {timer: setInterval(step, FACE_MS), v};
+    step();
+  }
+
   const rowEls = {};
   function buildRows(){
     const tb = $('rows');
@@ -1059,7 +1094,9 @@ const VERSION = '16 · 04.11.2026';
       const v = st && st.dice ? st.dice[i] : 0;
       el.classList.toggle('blank', !v);
       el.classList.toggle('held', !!(v && st.held[i]));
-      [...el.querySelectorAll('.p')].forEach((p, j) => p.classList.toggle('on', !!v && PIPS[v].includes(j)));
+      if (animate && v && !st.held[i]) tumble(i, v);
+      else if (tumbling[i] && (tumbling[i].v !== v || st.held[i])) stopTumble(i);   // held while rolling: show it now
+      if (!tumbling[i]) drawFace(i, v);
       el.disabled = !(myTurn && v && st.rollsLeft > 0);
       el.setAttribute('aria-label', v ? `Würfel ${i+1}: ${v}${st.held[i] ? ', gehalten' : ''}` : `Würfel ${i+1}: noch nicht gewürfelt`);
       el.setAttribute('aria-pressed', v && st.held[i] ? 'true' : 'false');
@@ -1386,7 +1423,7 @@ const VERSION = '16 · 04.11.2026';
 
   // ---------- events ----------
   $('primary').addEventListener('click', () => {
-    if (S && S.status === 'over') return newGame();
+    if (S && S.status === 'over') return revanche();
     if (selected) return writeScore(selected);
     roll();
   });

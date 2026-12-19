@@ -186,6 +186,12 @@ export function newRound(s, onePhone){
   s.status = s.seats.p1 && s.seats.p2 ? 'playing' : onePhone ? 'setup' : 'waiting';
   resetTurn(s);
 }
+// «Revanche» only follows a finished game. A second tap (or the other person's) would otherwise
+// start the new game again, with the wrong person to begin. Returns false if it came too late.
+export function rematch(s, onePhone){
+  if (s.status !== 'over') return false;
+  newRound(s, onePhone);
+}
 // Online: sit down with your name (and symbol). When the second person sits down the game
 // starts by itself, with the first person to begin. Returns the seat, 'full', or false when
 // this device already has a seat.
