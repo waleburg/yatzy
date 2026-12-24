@@ -80,3 +80,9 @@ test('other websites and bad addresses are turned away', opts, async () => {
   assert.equal((await fetch(`${URL_}/tables/AB`)).status, 404);
   assert.equal((await fetch(`${URL_}/anything`)).status, 404);
 });
+
+test('a phone can ask what was sent to it', opts, async () => {
+  const res = await fetch(`${URL_}/tables/${room}/push?id=dev-x`, {headers: {Origin: 'http://localhost:8771'}});
+  assert.equal(res.headers.get('access-control-allow-origin'), 'http://localhost:8771');
+  assert.deepEqual(await res.json(), {sent: []});
+});

@@ -5,13 +5,14 @@
 //   GET  /tables/<room>          WebSocket (live) or the current state as JSON
 //   POST /tables/<room>/results  games finished without internet {results: [...]}
 //   POST /tables/<room>/push     notifications for a seat {seat, id, sub|null, test}
+//   GET  /tables/<room>/push?id= what was sent to this phone in the last day {sent: [{tag, at}]}
 //   GET  /codes/<code>           the tables saved under a code
 //   POST /codes/<code>           merge a phone's list {rooms: [...]} into it
 //
 // What the server does with the data is in logic.js, the push sending in push.js.
 
 import { DurableObject } from 'cloudflare:workers';
-import { ROOM_RE, MAX_BYTES, emptyTable, parseMessage, applyMessage, addResults, mergeCode, connectionOf, pushMessages, stillDue, testMessage, turnKey, daytime, reminderMessage } from './logic.js';
+import { ROOM_RE, MAX_BYTES, emptyTable, parseMessage, applyMessage, addResults, mergeCode, connectionOf, pushMessages, stillDue, testMessage, forPhone, addSent, SENT_KEEP, turnKey, daytime, reminderMessage } from './logic.js';
 import { SEATS } from '../../game.js';
 import { subscription, sendPush } from './push.js';
 
@@ -75,6 +76,7 @@ export class Table extends DurableObject {
         }
         await ctx.storage.put('push', this.push);
       }
+      this.sent = (await ctx.storage.get('sent')) || {};   // phone id → its last notifications {tag, at}
       this.name = (await ctx.storage.get('name')) || '';   // the room, for the link in a notification
     });
   }
@@ -92,7 +94,12 @@ export class Table extends DurableObject {
       this.broadcastHere();
       return new Response(null, {status: 101, webSocket: client});
     }
-    if (request.method === 'GET') return json({rev: this.table.rev, data: this.table.data});
+    if (request.method === 'GET'){
+      const url = new URL(request.url);
+      if (url.pathname.endsWith('/push')) return json({sent: this.sentTo(url.searchParams.get('id'))});
+      if (url.pathname.endsWith('/results')) return new Response('Not found', {status: 404});
+      return json({rev: this.table.rev, data: this.table.data});
+    }
     if (request.method === 'POST' && request.url.endsWith('/results')){
       const body = await request.json().catch(() => null);
       const {table, changed} = addResults(this.table, body && body.results);
@@ -164,6 +171,12 @@ export class Table extends DurableObject {
     if (!test) return {ok: true};
     const res = await this.send(seat, testMessage(this.room(), this.env.APP_URL));
     return {ok: !!res && res.ok, status: res && res.status};
+  }
+  sentTo(id){ return (Object.hasOwn(this.sent, id || '') ? this.sent[id] : []).filter(x => Date.now() - x.at < SENT_KEEP); }
+  async noteSent(id, tag){
+    const keep = Object.entries(this.sent).filter(([k]) => this.push[k]);   // only phones that still get any
+    this.sent = {...Object.fromEntries(keep), [id]: addSent(this.sent[id], tag, Date.now())};
+    await this.ctx.storage.put('sent', this.sent);
   }
   // The push address of the phone sitting there now.
   address(seat){ return this.push[this.seatId(seat)]; }
@@ -239,7 +252,8 @@ export class Table extends DurableObject {
     console.log(`push ${this.room()} ${seat}: ${message.title}`);   // visible with `wrangler tail`
     if (!this.env.VAPID_PRIVATE_JWK) return null;
     try {
-      const res = await sendPush(this.env, sub, message);
+      const res = await sendPush(this.env, sub, forPhone(message, sub));
+      if (res.ok && !message.tag.startsWith('yatzy-test-')) await this.noteSent(id, message.tag);
       if (!res.ok) console.log(`push ${this.room()} ${seat} failed: ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`);
       // the phone dropped this address (app deleted, notifications switched off), unless it has sent a new one by now
       if ((res.status === 404 || res.status === 410) && this.push[id] === sub){ delete this.push[id]; await this.ctx.storage.put('push', this.push); }

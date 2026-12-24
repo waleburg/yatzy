@@ -2,7 +2,7 @@
 // connection (the games without internet then work fully), and it shows the push notifications
 // the server sends. The server's live data itself is never cached.
 
-const CACHE = 'yatzy-v8';
+const CACHE = 'yatzy-v9';
 const CALLS = 'yatzy-call';   // which table a tapped notification belongs to (index.html reads it)
 const SHELL = ['./', 'index.html', 'game.js', 'qr.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'fonts/familjen-grotesk.woff2', 'fonts/kalam-400.woff2', 'fonts/kalam-700.woff2'];
@@ -57,8 +57,10 @@ function saved(key){
   return caches.match(key).then(hit => hit || caches.match(key, {ignoreSearch: true}));
 }
 
-// A notification from the server (see server/src/logic.js, pushMessages).
+// A notification from the server (see server/src/logic.js, pushMessages). An iPhone from iOS 18.4
+// shows it by itself and opens its table; this part is for all other phones.
 self.addEventListener('push', e => {
+  if (e.notification) return;   // iOS asks whether we want to change it: no
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) {}
   e.waitUntil(Promise.all([
@@ -77,7 +79,8 @@ self.addEventListener('push', e => {
 // Tapping it opens the table: in the app if it is already open, otherwise in a new window.
 // An open page goes to the table itself. Only it knows at which table it is: the address seen
 // here (client.url) is the one it was loaded with. The table is also written down, for a page
-// that was asleep or is only just starting.
+// that was asleep or is only just starting. An iPhone doesn't always tell us about a tap: then
+// the page finds out itself (index.html, tappedTable).
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = new URL(e.notification.data && e.notification.data.url || './', self.registration.scope).href;

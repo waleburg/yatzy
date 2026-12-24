@@ -44,7 +44,8 @@ async function start(data, stored = {}){
     box, storage, alarm: () => t.alarm(),
     update: patch => t.webSocketMessage(ws, JSON.stringify({t: 'update', id: 'u' + ++n, patch})),
     set: d => t.webSocketMessage(ws, JSON.stringify({t: 'set', id: 's' + ++n, base: t.table.rev, data: d})),
-    push: (seat, id, sub) => t.setPush({seat, id, sub}),
+    push: (seat, id, sub, test) => t.setPush({seat, id, sub, test}),
+    sentTo: async id => (await (await t.fetch(new Request(`https://x/tables/raum-test-1/push?id=${id}`))).json()).sent,
     data: () => t.table.data
   };
 }
@@ -111,11 +112,29 @@ test('a refused address goes, but not a new one sent in the meantime', async () 
   assert.deepEqual(t.box.get('push'), {});
 });
 
+test('the table remembers what it sent to which phone, so the app can find the tapped one', async () => {
+  const t = await start(game('a', 'b'));
+  await t.push('p1', 'a', address('a'), true);
+  assert.deepEqual(await t.sentTo('a'), [], 'not the test message');
+  await t.update(entry('p2', 'chance', 20));
+  const [first] = await t.sentTo('a');
+  assert.equal(first.tag, 'yatzy-raum-test-1');
+  assert.ok(Math.abs(Date.now() - first.at) < 5000);
+  assert.deepEqual(await t.sentTo('b'), []);
+  for (const strange of ['', 'constructor', '__proto__']) assert.deepEqual(await t.sentTo(strange), []);
+  answer = 500;
+  await t.update(entry('p1', 'ones', 1)); await t.update(entry('p2', 'ones', 2));
+  assert.equal((await t.sentTo('a')).length, 1, 'only what the push service took');
+  t.box.get('sent').a[0].at -= 25 * 3600000;
+  const later = await start(t.data(), {push: t.box.get('push'), sent: t.box.get('sent')});
+  assert.deepEqual(await later.sentTo('a'), [], 'a day later it is forgotten');
+});
+
 test('a reminder planned while another message is being sent stays', async () => {
   const t = await start(game('a', 'b', 'p1'));
   await t.push('p1', 'a', address('a'));
   await t.push('p2', 'b', address('b'));
-  await t.storage.put('later', [{kind: 'react', seat: 'p1', message: {title: 'x'}, at: Date.now() - 80000, due: Date.now() - 5000}]);
+  await t.storage.put('later', [{kind: 'react', seat: 'p1', message: {title: 'x', body: 'y', tag: 'yatzy-react-raum-test-1', url: 'https://example.test/#raum-test-1'}, at: Date.now() - 80000, due: Date.now() - 5000}]);
   during = () => t.update(entry('p1', 'chance', 20));    // a writes something while Apple's server is still busy
   await t.alarm();
   assert.deepEqual(t.box.get('later').map(p => p.kind + ' ' + p.seat), ['remind p2']);

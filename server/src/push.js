@@ -14,6 +14,7 @@ export function subscription(raw){
   let u;
   try { u = new URL(sub.endpoint); } catch { return null; }
   if (u.protocol !== 'https:' || !PUSH_HOSTS.some(h => u.hostname === h || u.hostname.endsWith('.' + h))) return null;
+  if (raw.ios === true) sub.ios = true;   // an iPhone or iPad
   return sub;
 }
 

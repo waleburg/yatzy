@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { blank, clean, REACTIONS, REACT_SET } from '../game.js';
 import { subscription, vapidJwt, encrypt, b64u } from '../server/src/push.js';
-import { pushMessages, stillDue, turnKey, daytime, reminderMessage } from '../server/src/logic.js';
+import { pushMessages, stillDue, turnKey, daytime, reminderMessage, forPhone, addSent, SENT_KEEP } from '../server/src/logic.js';
 
 const APP = 'https://waleburg.github.io/yatzy/';
 function game(over = {}){
@@ -88,6 +88,29 @@ test('an own message arrives as a notification with its text', () => {
   next.seats.p1.say = {k: 'text', t: 'Du schaffsch das, Babe! 💪', n: 3000};
   const out = pushMessages(game(), next, 'raum-test1234', APP);
   assert.deepEqual(out.map(x => [x.seat, x.kind, x.message.title, x.message.body]), [['p2', 'say', '💚 Marcel', 'Du schaffsch das, Babe! 💪']]);
+});
+
+test('an iPhone gets the address of the table in the form it opens by itself', () => {
+  const msg = {tag: 'yatzy-raum-abc12345', url: 'https://example.test/yatzy/#raum-abc12345', title: 'Du bist dran 🎲', body: 'Emma ist am Tisch.'};
+  const apple = {endpoint: 'https://web.push.apple.com/x', p256dh: 'p', auth: 'a'};
+  const d = forPhone(msg, {...apple, ios: true});
+  assert.equal(d.web_push, 8030);
+  assert.equal(d.notification.navigate, 'https://example.test/yatzy/?n=1#raum-abc12345');
+  assert.equal(d.app_badge, '1');
+  // iOS refuses the whole message if one field has the wrong type, or an icon without a full address
+  for (const [k, v] of Object.entries(d.notification)) assert.ok(['title', 'body', 'tag', 'lang', 'navigate'].includes(k) && typeof v === 'string' && v, k);
+  // older iPhones read the plain fields
+  for (const k of Object.keys(msg)) assert.equal(d[k], msg[k]);
+  assert.ok(!('app_badge' in forPhone(msg, apple)), 'no badge on a Mac');
+  assert.deepEqual(forPhone(msg, {endpoint: 'https://fcm.googleapis.com/x', ios: true}), msg);
+  const long = forPhone({...msg, body: '😍'.repeat(140)}, {...apple, ios: true});
+  assert.ok(Buffer.byteLength(JSON.stringify(long)) < 3900, 'still fits into one push message');
+});
+test('only the last eight messages of a day are remembered', () => {
+  const now = Date.now(); let list;
+  for (let i = 0; i < 12; i++) list = addSent(list, 'yatzy-x', now + i);
+  assert.deepEqual(list.map(x => x.at - now), [4, 5, 6, 7, 8, 9, 10, 11]);
+  assert.deepEqual(addSent(list, 'yatzy-y', now + SENT_KEEP + 20).map(x => x.tag), ['yatzy-y']);
 });
 
 test('pushes only go to real push services over https', () => {

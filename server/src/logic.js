@@ -160,5 +160,20 @@ export function reminderMessage(st, seat, since, now, room, appUrl){
     body: `${label(st, other(seat))} wartet seit ${h} ${h === 1 ? 'Stunde' : 'Stunden'} auf deinen Zug.`};
 }
 
+// What is sent to one phone. Apple's devices also get it in the declarative form (iOS 18.4+): the
+// phone then shows it and opens the address by itself. An iPhone often doesn't tell the web app
+// about a tap, when it was opened from its icon (bugs.webkit.org/268797). Everything else, and
+// older iPhones, read the plain fields in sw.js. A field iOS doesn't accept would make the whole
+// declarative part invalid, so it holds only what is needed.
+export function forPhone(message, sub){
+  if (!new URL(sub.endpoint).hostname.endsWith('.push.apple.com')) return message;
+  const {title, body, tag, url} = message;
+  return {...message, web_push: 8030, ...(sub.ios ? {app_badge: '1'} : {}),   // the red badge; not on a Mac, where it made Safari crash (bugs.webkit.org/296773)
+    notification: {title, body, tag, lang: 'de', navigate: url.replace('#', '?n=1#')}};
+}
+// What was sent to a phone in the last day, so the app can find out which one was tapped.
+export const SENT_KEEP = 24 * 3600000;
+export const addSent = (list, tag, at) => [...(list || []).filter(x => at - x.at < SENT_KEEP), {tag, at}].slice(-8);
+
 export const testMessage = (room, appUrl) =>
   ({tag: 'yatzy-test-' + room, url: appUrl + '#' + room, title: 'Test 👍', body: 'So sehen deine Yatzy-Benachrichtigungen aus.'});

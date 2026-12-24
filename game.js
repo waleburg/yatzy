@@ -56,6 +56,17 @@ export function totals(sc){
   const lower = KEYS.slice(6).reduce((a,k) => a + (sc[k] ?? 0), 0);
   return {upper, bonus, total: upper + bonus + lower};
 }
+// On the way to the bonus: three of each number make exactly 63, so that is the plan. `cat` and `pts`
+// are the box chosen just now, as if it were written already.
+export function bonusPlan(scores, cat = null, pts = 0){
+  let sum = 0, par = 0, max = 0, open = 0;
+  for (const c of CATS) if (c.up){
+    const v = c.k === cat ? pts : scores[c.k];
+    if (v == null){ open++; max += 5 * c.up; }
+    else { sum += v; par += 3 * c.up; }
+  }
+  return {sum, par, open, ahead: sum - par, won: sum >= 63, lost: sum + max < 63};
+}
 export const filled = sc => KEYS.filter(k => sc[k] != null).length;
 
 // ---------- state ----------

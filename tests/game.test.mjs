@@ -5,7 +5,7 @@ import {
   KEYS, score, totals, blank, clean, rollDice, toggleHeld, enterScore,
   undoAllowed, undoEntry, newRound, rematch, beginGame, loveTeam, computeStats,
   boxOptions, markBox, mergeResults, mergeRooms, normCode, takeSeat, editSeat, roomFromLink,
-  offlineGame, enterOwn, takeColumn, typeTotal, gameAt, packCode, readCode, filled, keepLast
+  offlineGame, enterOwn, takeColumn, typeTotal, gameAt, packCode, readCode, filled, keepLast, bonusPlan
 } from '../game.js';
 
 // A game in progress: both seats taken, p1's turn, dice already rolled once.
@@ -586,4 +586,16 @@ test('a game shortly after midnight counts for the month in Switzerland', () => 
   const h = at => ({at, p1: 2, p2: 1, n1: '', n2: '', y1: 0, y2: 0});
   assert.deepEqual(computeStats([h('2026-10-31T23:30:00.000Z')]).months.map(m => m.month), ['2026-11']);
   assert.deepEqual(computeStats([h('')]).months, []);
+});
+
+test('the way to the bonus: ahead, behind, reached or out of reach', () => {
+  const plan = (sc, ...x) => { const p = bonusPlan(sc, ...x); return [p.ahead, p.open, p.won, p.lost]; };
+  assert.deepEqual(plan({}), [0, 6, false, false]);
+  assert.deepEqual(plan({ones: 3, twos: 8, threes: 9, chance: 24}), [2, 3, false, false], 'only the upper boxes count');
+  assert.deepEqual(plan({ones: 3, twos: 8, threes: 9}, 'fours', 4), [-6, 2, false, false], 'with the chosen box');
+  assert.deepEqual(plan({ones: 3, twos: 8, threes: 9}, 'fours', 0), [-10, 2, false, false], 'a zero counts too');
+  assert.deepEqual(plan({ones: 3, twos: 6, threes: 9, fours: 12, fives: 15}, 'sixes', 18), [0, 0, true, false]);
+  assert.deepEqual(plan({ones: 0, twos: 0, threes: 0, fours: 8, fives: 25}), [-12, 1, false, false], '30 with sixes is just enough');
+  assert.deepEqual(plan({ones: 0, twos: 0, threes: 0, fours: 4, fives: 25}), [-16, 1, false, true]);
+  assert.deepEqual(plan({ones: 3, twos: 6, threes: 9, fours: 12, fives: 15, sixes: 12}), [-6, 0, false, true]);
 });

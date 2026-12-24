@@ -23,7 +23,7 @@
   --paper:#fcfdfe; --grid:#c3d2e3; --grid-strong:#7d9bc0; --print:#1d3b63;
   --ink1:#1c4ccc; --ink2:#bf3329; --pencil:#8592a3;
   --die:#f8f6f0; --die-edge:#d6d0c2; --pip:#1a1c21;
-  --gold:#e3a72f; --gold-fg:#2b1d00;
+  --gold:#e3a72f; --gold-fg:#2b1d00; --good:#1a7446;
   --sel:#fff1c2; --toast:#14273f; --toast-fg:#f4f7fb;
   --on-felt1:#a9c4ff; --on-felt2:#ffa59c; /* seat colours on the felt, which is dark in both themes */
   --love-bg:#ffe3e6; --love-fg:#9c1f3a; --love-muted:#b8586c; /* a pink slip reads in both themes */
@@ -37,7 +37,7 @@
     --paper:#161f26; --grid:#2b3b4b; --grid-strong:#4d6680; --print:#c4d3e5;
     --ink1:#8fb0ff; --ink2:#ff8e84; --pencil:#728296;
     --die:#ece8de; --die-edge:#bdb6a6; --pip:#16181c;
-    --gold:#f0b844; --gold-fg:#251800;
+    --gold:#f0b844; --gold-fg:#251800; --good:#6fd39b;
     --sel:#3a3220; --toast:#dbe5ef; --toast-fg:#0e1416;
     color-scheme:dark;
   }
@@ -48,7 +48,7 @@
   --paper:#161f26; --grid:#2b3b4b; --grid-strong:#4d6680; --print:#c4d3e5;
   --ink1:#8fb0ff; --ink2:#ff8e84; --pencil:#728296;
   --die:#ece8de; --die-edge:#bdb6a6; --pip:#16181c;
-  --gold:#f0b844; --gold-fg:#251800;
+  --gold:#f0b844; --gold-fg:#251800; --good:#6fd39b;
   --sel:#3a3220; --toast:#dbe5ef; --toast-fg:#0e1416;
   color-scheme:dark;
 }
@@ -73,14 +73,15 @@ button{font:inherit;color:inherit}
 .series{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--felt-muted);font-variant-numeric:tabular-nums;text-align:right}
 .top-right{display:flex;align-items:center;gap:8px;min-width:0}
 .series{white-space:nowrap}
-.menu-btn{position:relative;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid rgba(255,255,255,.3);background:transparent;color:var(--felt-fg);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.menu-btn{position:relative;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:999px;border:1.5px solid rgba(255,255,255,.3);background:transparent;color:var(--felt-fg);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
 .menu-btn svg{width:16px;height:16px;flex:none}
+.menu-btn::after{content:"";position:absolute;inset:-6px -5px}   /* reacts a little beyond its edge */
 #tblBtn{padding:0 10px}
 #tblBtn svg{width:20px;height:20px}
 #tblBtn[aria-expanded="true"]{background:var(--felt-fg);border-color:var(--felt-fg);color:var(--felt-deep)}
 #tblDot{width:9px;height:9px;border-radius:50%;background:var(--gold)}
 /* the list of tables under the button */
-.tables-pop{position:absolute;z-index:6;top:54px;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));max-height:min(64vh,460px);overflow:auto;overscroll-behavior:contain;
+.tables-pop{position:absolute;z-index:6;top:58px;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));max-height:min(64vh,460px);overflow:auto;overscroll-behavior:contain;
   padding:8px;border-radius:16px;background:var(--bg);color:var(--fg);box-shadow:0 0 0 1px rgba(0,0,0,.25),0 14px 34px rgba(0,0,0,.4)}
 .tables-pop .tables{margin:0}
 .tables .tbl.call{border:2px solid var(--gold);padding:9.5px 11.5px}
@@ -93,9 +94,9 @@ button{font:inherit;color:inherit}
 .chip{--seat:var(--on-felt1);display:flex;flex-direction:column;gap:4px;min-width:0;padding:8px 10px 9px;border-radius:12px;background:rgba(255,255,255,.06);border:2px solid transparent;transition:opacity .2s, border-color .2s, background .2s}
 .chip.s2{--seat:var(--on-felt2)}
 .chip.turn{border-color:var(--gold);background:rgba(227,167,47,.16)}
-.chip.idle{opacity:.6}
-.chip .role{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--felt-muted)}
-.chip.turn .role{color:var(--gold)}
+.chip.sym .dot{display:none} .chip.sym .label{color:color-mix(in srgb,var(--seat) 60%,#fff)}   /* with a symbol the name itself has the player's colour, light enough to read */
+.chip .role{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--felt-fg)}
+.chip.turn .role{color:color-mix(in srgb,var(--gold) 45%,#fff)}
 .chip .line{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 .chip .nm{min-width:0;font-weight:700;font-size:16px;display:flex;align-items:center;gap:7px}
 .chip .label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -120,6 +121,10 @@ button{font:inherit;color:inherit}
 .die .p.on{visibility:visible}
 .die.blank{background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 2px rgba(255,255,255,.18)}
 .die.blank .p{display:none}
+/* the dice of the last turn, until the next roll */
+.die.past{background:color-mix(in srgb,var(--die) 56%,transparent);box-shadow:none;transform:scale(.88)}
+.die.past .p{background:var(--felt-deep)}
+.status.late span{color:var(--felt-fg)}
 .die.held{transform:translateY(-6px);box-shadow:inset 0 -4px 0 var(--die-edge),0 0 0 3px var(--gold),0 8px 14px rgba(0,0,0,.35)}
 .die .tag{position:absolute;left:50%;bottom:-19px;transform:translateX(-50%);font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--gold);visibility:hidden}
 .die.held .tag{visibility:visible}
@@ -157,7 +162,7 @@ button{font:inherit;color:inherit}
 .react-btn:active{transform:scale(.92)}
 .react-panel{margin-top:10px;padding:8px;border-radius:14px;background:rgba(0,0,0,.18)}
 .reacts{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
-.rx{min-height:40px;border:none;border-radius:10px;background:rgba(255,255,255,.08);font-size:22px;line-height:1;cursor:pointer;transition:transform .12s, background .12s}
+.rx{min-height:44px;border:none;border-radius:10px;background:rgba(255,255,255,.08);font-size:22px;line-height:1;cursor:pointer;transition:transform .12s, background .12s}
 .rx:active{transform:scale(.88);background:rgba(255,255,255,.18)}
 .says{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}
 .msg{display:flex;gap:6px;margin-top:6px}
@@ -191,9 +196,15 @@ button{font:inherit;color:inherit}
 .over-scores .who{font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .over-scores .pts{font-family:var(--font-pen);font-size:34px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .over-scores .vs{font-size:12px;font-weight:700;color:var(--felt-muted);letter-spacing:.1em}
-.over-facts{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--felt-fg)}
-.over-facts li{display:flex;justify-content:space-between;gap:12px;padding:5px 2px;border-bottom:1px solid rgba(255,255,255,.1)}
-.over-facts li span:last-child{font-weight:700;text-align:right}
+.fin{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 16px;border-radius:14px;background:rgba(255,255,255,.08)}
+.fin small{display:block;margin-bottom:6px;font-size:12.5px;color:var(--felt-muted)}
+.fin .n{display:flex;align-items:center;gap:9px;font:700 32px/1 var(--font-pen);font-variant-numeric:tabular-nums}
+.fin .n > *{padding-top:7px} .fin .n i{padding-top:0;font:500 17px/1 var(--font-ui);color:var(--felt-muted)}
+.fin .n em{padding:8px 11px 1px;border-radius:10px;font-style:normal;background:var(--gold);color:var(--gold-fg);animation:pop .35s .3s ease-out backwards}
+.fin .dots{display:grid;grid-template-columns:repeat(5,15px);gap:7px}
+.fin .dots i{height:15px;border-radius:50%;background:var(--felt-muted)} .fin .dots .p1{background:var(--on-felt1)} .fin .dots .p2{background:var(--on-felt2)}
+.fin .dots i:last-child{box-shadow:0 0 0 2px var(--felt),0 0 0 4px var(--gold)}
+@media (prefers-reduced-motion: reduce){.fin .n em{animation:none}}
 .stats-table{width:100%;border-collapse:collapse;margin:4px 0 10px;font-variant-numeric:tabular-nums;color:var(--fg)}
 .stats-table th,.stats-table td{height:34px;border-bottom:1px solid var(--grid);text-align:right;padding:0 6px;font-size:14px}
 .stats-table th:first-child,.stats-table td:first-child{text-align:left;padding-left:0}
@@ -293,6 +304,7 @@ tr.gap td{height:8px;border-bottom:2px solid var(--grid-strong);background:color
 tr.selected td{background:var(--sel)}
 tr.selected .opt .box{border-style:solid;border-color:var(--seat);background:var(--seat);color:var(--paper);font-weight:700}
 tr.clickable td.name{cursor:pointer}
+td.cell.late{box-shadow:inset 0 0 0 2px var(--seat);background:color-mix(in srgb,var(--seat) 12%,var(--paper))}
 td.cell.tap{cursor:pointer}
 .opt.empty .box{min-height:28px}
 #rows.wait .opt{visibility:hidden}
@@ -331,10 +343,29 @@ td.cell.tap{cursor:pointer}
 #seatForm{display:flex;flex-direction:column;gap:10px}
 #seatName{min-height:48px;border-radius:10px;border:1.5px solid var(--seat);background:var(--paper);color:var(--fg);font:inherit;font-size:16px;padding:0 12px}
 .keybox{padding:0 12px 12px}
-/* the menu: one sheet with everything you can do or set, in three groups */
+/* the menu: a first page that fits the screen, the rest one tap further */
 .menu-head{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-16px;z-index:2;margin-top:-16px;padding:16px 0 10px;background:var(--paper)}
-.menu-head strong{font-size:20px;color:var(--print)}
-.menu-head .lnk{min-height:36px}
+.menu-head strong{flex:1;font-size:20px;color:var(--print)}
+#menuBack{width:44px;margin-right:10px;padding:0 0 3px;font-size:24px;line-height:1}
+[data-page=main] .menu-sec{margin-top:11px} [data-page] > .menu-sec:first-child,#offFirst + .menu-sec{margin-top:2px}
+[data-page] .tables{margin-bottom:8px}
+#goStatsText{font-variant-numeric:tabular-nums}
+.mi .sub{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline} .mi .sub .inline-lnk{padding:0}
+#offFirst{margin:2px 0 13px}
+#menuNote:empty{display:none} #menuNote{margin:8px 2px 0}
+.rules{margin:4px 0 0;padding-left:18px;font-size:14.5px;line-height:1.45} .rules li + li{margin-top:8px}
+/* which score sheet: two small pictures */
+.pick-sheet{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick-sheet button{display:flex;flex-direction:column;align-items:center;padding:8px 0 0;overflow:hidden;border-radius:12px;border:1.5px solid var(--grid);background:color-mix(in srgb,var(--grid) 22%,var(--paper));color:var(--fg);font-size:14px;font-weight:600;cursor:pointer}
+.pick-sheet svg{width:60px;height:71px;filter:drop-shadow(0 1px 3px rgba(20,39,63,.28))}
+.pick-sheet span{position:relative;align-self:stretch;margin-top:8px;padding:7px 4px;border-top:1.5px solid var(--grid);background:var(--paper)}
+.pick-sheet button[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.pick-sheet button[aria-pressed="true"] span::before{content:"✓ "}
+/* once: there is a new score sheet */
+.try-new{display:flex;align-items:center;gap:14px;margin-top:14px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--gold);background:var(--paper);color:var(--fg)}
+.try-new svg{flex:none;width:76px;height:90px;filter:drop-shadow(0 1px 3px rgba(20,39,63,.28))}
+.try-new b{font-size:15px} .try-new p{margin:3px 0 9px;font-size:13.5px;line-height:1.35;color:var(--muted);text-wrap:pretty}
+.try-new .row{display:flex;gap:8px} .try-new .btn{min-height:44px;font-size:15px;box-shadow:none} .try-new .lnk{border-color:transparent;padding:0 8px}
 .menu-sec{margin-top:16px}
 .menu-sec h3{margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .menu-sec .tables{margin-bottom:8px}
@@ -360,10 +391,13 @@ details[open] > .mi .chev{transform:rotate(90deg)}
 .switch[aria-checked="true"]{background:#2fa36b}
 .switch[aria-checked="true"]::after{left:21px}
 .switch:disabled{opacity:.5;cursor:default}
-.inline-lnk{align-self:flex-start;border:none;background:none;padding:2px 0 0;color:var(--print);font:inherit;font-size:12.5px;font-weight:600;text-decoration:underline;cursor:pointer}
+.inline-lnk{position:relative;align-self:flex-start;border:none;background:none;padding:2px 0 0;color:var(--print);font:inherit;font-size:12.5px;font-weight:600;text-decoration:underline;cursor:pointer}
+.inline-lnk::after{content:"";position:absolute;inset:-13px -8px -11px}
+#keyIdea{margin-top:12px;font-size:13.5px}
+#soundRow,#pushRow{cursor:pointer}
 .inline-lnk:disabled{text-decoration:none;color:var(--muted);cursor:default}
 .menu-sec .confirm{margin-top:8px}
-#verNote{text-align:center;margin:16px 0 0}
+#verNote{text-align:center;margin:8px 0 -6px}
 /* the ways to play without internet, explained: three tiles, the chosen one in detail below */
 .ways{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
 .ways button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:66px;padding:9px 4px;border-radius:12px;border:1.5px solid var(--grid);background:var(--paper);color:var(--fg);font:inherit;font-size:13.5px;font-weight:600;line-height:1.2;cursor:pointer}
@@ -391,7 +425,7 @@ details[open] > .mi .chev{transform:rotate(90deg)}
 /* ---------- footer ---------- */
 .foot{margin-top:18px;display:flex;flex-direction:column;gap:12px;font-size:14px;color:var(--muted)}
 .foot .row{display:flex;flex-wrap:wrap;gap:8px}
-.lnk{min-height:40px;padding:0 14px;border-radius:10px;border:1.5px solid var(--grid-strong);background:transparent;color:var(--print);font-weight:600;cursor:pointer}
+.lnk{min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--grid-strong);background:transparent;color:var(--print);font-weight:600;cursor:pointer}
 .lnk.danger{border-color:var(--ink2);color:var(--ink2)}
 .confirm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:var(--paper);border:1.5px solid var(--grid)}
 .confirm span{flex:1 1 180px;color:var(--fg)}
@@ -449,6 +483,10 @@ details li{margin:3px 0}
 .cards:not(.wait) .fld.sel{z-index:2;background:var(--gold);color:var(--gold-fg);box-shadow:0 6px 14px color-mix(in srgb,var(--gold) 55%,transparent);transform:scale(1.045)}
 .fld.sel .own{color:var(--gold-fg)!important}
 .fld.sel .opp{color:var(--gold-fg);opacity:.65}
+/* in the upper half: three or more of a number are worth it for the bonus, less is only possible */
+.cards:not(.wait) .fld.up.can:not(.weak):not(.sel){background:color-mix(in srgb,var(--gold) 46%,var(--paper));box-shadow:inset 0 0 0 2.5px var(--gold)}
+.cards:not(.wait) .fld.up.weak:not(.sel){background:var(--paper);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--gold) 60%,var(--grid))}
+.fld.up.weak:not(.sel) .own{font-weight:500;color:var(--muted)}
 .cards.wait .can .own,.cards.wait .nil .own{visibility:hidden}
 .mini{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:28px;height:28px;padding:4px 4px 6px;border-radius:7px;background:var(--die);box-shadow:inset 0 -2px 0 var(--die-edge),0 0 0 1px rgba(20,39,63,.16)}
 .mini i{width:5px;height:5px;margin:auto;border-radius:50%}
@@ -456,7 +494,9 @@ details li{margin:3px 0}
 .fld.up .mini{position:absolute;left:50%;top:8px;margin-left:-14px}
 /* how far each of you is from the 63 points of the bonus */
 .cards .bonus{flex:none;display:flex;align-items:center;gap:10px;height:34px;padding:2px 2px 0;font-size:13px;color:var(--fg)}
-.cards .tracks{flex:1;display:grid;gap:4px}
+.cards .tracks{position:relative;flex:1;display:grid;gap:4px}
+.cards .goal{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--fg);box-shadow:0 0 0 1.5px var(--paper);transition:left .6s cubic-bezier(.2,.8,.3,1)}
+.cards .ahead{font-weight:700;color:var(--good)}
 .cards .track{--c:var(--own);display:flex;height:10px;border-radius:6px;overflow:hidden;background:color-mix(in srgb,var(--c) 12%,var(--paper))}
 .cards .track.o{--c:var(--opp);height:5px}
 .cards .track i{width:0;border-radius:6px;background:var(--c);transition:width .6s cubic-bezier(.2,.8,.3,1)}
@@ -492,8 +532,9 @@ details li{margin:3px 0}
 .last .mini{width:21px;height:21px;padding:3px 3px 4px;border-radius:5.5px}
 .last .mini i{width:3.6px;height:3.6px;border-radius:50%;box-shadow:none}
 .fld .fresh{animation:pen .6s ease-out}
-.fld.hit{animation:hit 1.6s ease-out}
-@keyframes hit{0%,60%{z-index:1;border-radius:11px;box-shadow:inset 0 0 0 2px var(--opp)}}
+.cards .fld.late{z-index:1;border-radius:11px;border-color:transparent;background:color-mix(in srgb,var(--late) 10%,var(--paper));box-shadow:inset 0 0 0 2px var(--late)}
+.cards:not(.even) .fld.lo.late:not(.done) .opp{margin-left:-14px;font-size:24px}
+.cards:not(.even) .fld.up.late:not(.done) .opp{bottom:4px;font-size:23px}
 /* nobody's phone in particular (real dice, spectators): both the same size */
 .even .fld.up .own{bottom:19px;font-size:21px} .even .fld.up .opp{bottom:0;font-size:21px}
 .even .fld.lo{grid-template-columns:minmax(0,1fr) 29px 29px;padding-right:5px}
@@ -508,12 +549,9 @@ html.docked{padding-bottom:0}
 .docked .cards{flex:1;margin:10px -6px}
 .docked .players{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin-top:9px}
 .docked .chip{position:relative;justify-content:center;height:48px;padding:0 10px;gap:1px;border-radius:13px;background:rgba(255,255,255,.07)}
-.docked .chip.idle{opacity:1}
 .docked .chip.turn,.docked .chip.win{border-color:var(--gold);background:rgba(227,167,47,.16)}
 .docked .chip .nm{font-size:15px;flex:1}
 .docked .chip .dot{width:11px;height:11px}
-/* with a symbol the name itself has the player's colour, and no dot takes away its room */
-.docked .chip.sym .dot{display:none} .docked .chip.sym .label{color:var(--seat)}
 .docked .chip .live{position:absolute;top:-4px;right:12px} .docked .chip:first-child .live{right:auto;left:12px}
 .docked .chip .tot{padding-top:5px;font-size:28px}
 .docked .chip .role{display:none}
@@ -548,22 +586,15 @@ html.docked{padding-bottom:0}
 .docked .share{display:none}
 .docked .over{margin-top:8px;gap:6px}
 .docked .over-scores{display:none}
-.docked .over-facts{gap:2px}
-.docked .over-facts li{padding:3px 2px}
+.docked .status.end{flex-direction:column;align-items:center;gap:0} .docked .status.end strong{font-size:22px} .docked .status.end span{font-size:14px;color:var(--felt-fg)}
 .docked .over .felt-note{margin:0;font-size:13px}
 .docked .over:not([hidden]) ~ .controls{margin-top:12px}
 .docked .over:not([hidden]) ~ .controls .rolls{display:none}
 /* messages appear above the dice, not on them */
 .docked .toast,.docked .note-love{bottom:calc(var(--dock,230px) + 12px)}
 .docked .reaction.mine{bottom:calc(var(--dock,230px) + 20px)}
-/* statistics live in the menu there */
-.menu-sec .foot{margin:0} .menu-sec .foot p:empty{display:none}
-.menu-sec #statsBox{border:1.5px solid var(--grid);border-radius:12px}
-.menu-sec #statsBox summary{gap:10px;min-height:48px;font-size:15px;color:var(--fg);list-style:none}
-.menu-sec #statsBox summary::-webkit-details-marker{display:none}
-.menu-sec #statsBox summary::before{content:"📊";width:22px;text-align:center;font-size:16px}
-.menu-sec #statsBox summary::after{content:"›";margin-left:auto;font-size:18px;color:var(--muted);transition:transform .15s}
-.menu-sec #statsBox[open] summary::after{transform:rotate(90deg)}
+/* the statistics are in the menu; under the new sheet they would be out of sight */
+.neo #foot{display:none}
 /* real dice: one tap on a box, then whose points they are */
 .pick-seat{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:12px;padding:4px;border-radius:12px;background:color-mix(in srgb,var(--grid) 45%,var(--paper))}
 .pick-seat button{min-height:40px;min-width:0;padding:0 8px;border:none;border-radius:9px;background:none;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
@@ -572,7 +603,7 @@ html.docked{padding-bottom:0}
 @media (min-height:960px){.docked .dock{border-radius:22px}}
 /* a short one (iPhone SE, or Safari with its address bar) */
 @media (max-height:760px){
-  .docked .tray{padding-top:8px;padding-bottom:9px}
+  .docked .tray{padding-top:8px;padding-bottom:9px} .docked .menu-btn{min-height:36px}
   .docked .chip{height:40px} .docked .chip .tot{font-size:24px}
   .docked.two .chip{height:44px} .docked.two .chip .line{height:23px} .docked.two .chip .tot{font-size:22px}
   .docked .dock{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px) * .8)}
@@ -590,7 +621,8 @@ html.docked{padding-bottom:0}
   .docked .fld.up .own{bottom:12px;font-size:22px} .docked .fld.up.can .own{bottom:18px;font-size:19px} .docked .fld.up.nil .own{bottom:18px;font-size:17px} .docked .fld.up .opp{bottom:0;font-size:13px}
   .docked .even .fld.up .own{bottom:15px;font-size:18px} .docked .even .fld.up .opp{bottom:-1px;font-size:18px}
   .docked .combos{gap:5px;min-height:176px}
-  .docked .over{margin-top:5px;gap:4px} .docked .over-facts{gap:0} .docked .over-facts li{padding:2px}
+  .docked .over{margin-top:6px;gap:4px} .docked .status.end strong{font-size:19px} .docked .status.end span{font-size:13px}
+  .docked .fin{padding:7px 13px} .docked .fin small{margin-bottom:3px} .docked .fin .n{font-size:26px} .docked .fin .dots{grid-template-columns:repeat(5,12px);gap:6px} .docked .fin .dots i{height:12px}
   .docked .fld.lo{grid-template-columns:minmax(0,1fr) 34px 20px;padding:0 6px 0 9px}
   .docked .fld .cat{font-size:13px} .docked .fld .tx{gap:2px} .docked .last .tx{gap:10px}
   .docked .fld .pic i{width:8px;height:8px;border-radius:2.5px;font-size:7px;line-height:8px}
@@ -606,11 +638,15 @@ html.docked{padding-bottom:0}
   .cards .fld.lo,.docked .cards .fld.lo,.docked .even .fld.lo{grid-template-columns:minmax(0,1fr) 25px 19px;padding:0 4px 0 7px}
   .cards .fld .cat,.docked .fld .cat{font-size:12px;letter-spacing:-.01em} .cards .fld.lo .own,.docked .fld.lo .own,.docked .even .fld.lo .own{font-size:18px} .cards .fld.lo .opp,.docked .fld.lo .opp,.docked .even .fld.lo .opp{font-size:14px}
 }
-@media (prefers-reduced-motion: reduce){.fld,.cards .track i{transition:none}.fld.hit,.fld .fresh,.chip .gain{animation:none}}
+@media (prefers-reduced-motion: reduce){.fld,.cards .track i,.cards .goal{transition:none}.fld .fresh,.chip .gain{animation:none}}
 </style>
 </head>
 <body>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="s-old" viewBox="0 0 84 100"><rect x="1" y="1" width="82" height="118" rx="8" fill="var(--paper)"/><rect x="1" y="1" width="82" height="52" rx="8" fill="var(--felt)"/><rect x="7" y="8" width="33" height="11" rx="3" fill="rgba(255,255,255,.2)"/><rect x="44" y="8" width="33" height="11" rx="3" fill="rgba(255,255,255,.2)"/><rect x="9.0" y="25" width="11.6" height="11.6" rx="2.6" fill="var(--die)"/><rect x="22.6" y="25" width="11.6" height="11.6" rx="2.6" fill="var(--die)"/><rect x="36.2" y="25" width="11.6" height="11.6" rx="2.6" fill="var(--die)"/><rect x="49.8" y="25" width="11.6" height="11.6" rx="2.6" fill="var(--die)"/><rect x="63.4" y="25" width="11.6" height="11.6" rx="2.6" fill="var(--die)"/><rect x="17" y="41" width="50" height="8" rx="3" fill="var(--gold)"/><rect x="1" y="61" width="82" height="0.8" rx="0" fill="var(--grid)"/><rect x="7" y="64" width="18" height="2.4" rx="1.2" fill="var(--muted)"/><rect x="45" y="63" width="7" height="4" rx="1.5" fill="var(--ink1)"/><rect x="68" y="63" width="7" height="4" rx="1.5" fill="var(--ink2)"/><rect x="1" y="69" width="82" height="0.8" rx="0" fill="var(--grid)"/><rect x="7" y="72" width="25" height="2.4" rx="1.2" fill="var(--muted)"/><rect x="45" y="71" width="7" height="4" rx="1.5" fill="var(--ink1)"/><rect x="1" y="77" width="82" height="0.8" rx="0" fill="var(--grid)"/><rect x="7" y="80" width="21" height="2.4" rx="1.2" fill="var(--muted)"/><rect x="68" y="79" width="7" height="4" rx="1.5" fill="var(--ink2)"/><rect x="1" y="85" width="82" height="0.8" rx="0" fill="var(--grid)"/><rect x="7" y="88" width="28" height="2.4" rx="1.2" fill="var(--muted)"/><rect x="45" y="87" width="7" height="4" rx="1.5" fill="var(--ink1)"/><rect x="68" y="87" width="7" height="4" rx="1.5" fill="var(--ink2)"/><rect x="1" y="93" width="82" height="0.8" rx="0" fill="var(--grid)"/><rect x="7" y="96" width="24" height="2.4" rx="1.2" fill="var(--muted)"/><rect x="1" y="101" width="82" height="0.8" rx="0" fill="var(--grid)"/><rect x="7" y="104" width="20" height="2.4" rx="1.2" fill="var(--muted)"/><rect x="68" y="103" width="7" height="4" rx="1.5" fill="var(--ink2)"/><rect x="37" y="53" width="0.8" height="60" rx="0" fill="var(--grid)"/><rect x="60" y="53" width="0.8" height="60" rx="0" fill="var(--grid)"/></symbol>
+  <symbol id="s-new" viewBox="0 0 84 100"><rect x="1" y="1" width="82" height="98" rx="8" fill="var(--paper)"/><rect x="1" y="1" width="82" height="18" rx="8" fill="var(--felt)"/><rect x="7" y="6" width="30" height="9" rx="3" fill="rgba(255,255,255,.2)"/><rect x="47" y="6" width="30" height="9" rx="3" fill="rgba(255,255,255,.2)"/><rect x="7" y="23" width="10" height="14" rx="2.5" fill="var(--grid)"/><rect x="9.5" y="29" width="5" height="4" rx="1.5" fill="var(--ink1)"/><rect x="19" y="23" width="10" height="14" rx="2.5" fill="var(--grid)"/><rect x="21.5" y="29" width="5" height="4" rx="1.5" fill="var(--ink1)"/><rect x="31" y="23" width="10" height="14" rx="2.5" fill="var(--grid)"/><rect x="43" y="23" width="10" height="14" rx="2.5" fill="var(--grid)"/><rect x="55" y="23" width="10" height="14" rx="2.5" fill="var(--grid)"/><rect x="57.5" y="29" width="5" height="4" rx="1.5" fill="var(--ink1)"/><rect x="67" y="23" width="10" height="14" rx="2.5" fill="var(--grid)"/><rect x="7" y="40" width="44" height="3" rx="1.5" fill="var(--grid)"/><rect x="7" y="40" width="22" height="3" rx="1.5" fill="var(--ink1)"/><rect x="7" y="46.0" width="34" height="7" rx="2" fill="var(--grid)"/><rect x="31" y="48.0" width="6" height="3" rx="1.2" fill="var(--ink1)"/><rect x="7" y="54.5" width="34" height="7" rx="2" fill="var(--grid)"/><rect x="31" y="56.5" width="6" height="3" rx="1.2" fill="var(--ink2)"/><rect x="7" y="63.0" width="34" height="7" rx="2" fill="var(--grid)"/><rect x="43" y="46.0" width="34" height="7" rx="2" fill="var(--grid)"/><rect x="67" y="48.0" width="6" height="3" rx="1.2" fill="var(--ink2)"/><rect x="43" y="54.5" width="34" height="7" rx="2" fill="var(--grid)"/><rect x="43" y="63.0" width="34" height="7" rx="2" fill="var(--grid)"/><rect x="67" y="65.0" width="6" height="3" rx="1.2" fill="var(--ink2)"/><rect x="1" y="73" width="82" height="26" rx="8" fill="var(--felt)"/><rect x="9.0" y="77" width="9" height="9" rx="2.6" fill="var(--die)"/><rect x="22.6" y="77" width="9" height="9" rx="2.6" fill="var(--die)"/><rect x="36.2" y="77" width="9" height="9" rx="2.6" fill="var(--die)"/><rect x="49.8" y="77" width="9" height="9" rx="2.6" fill="var(--die)"/><rect x="63.4" y="77" width="9" height="9" rx="2.6" fill="var(--die)"/><rect x="17" y="89" width="50" height="7" rx="3" fill="var(--gold)"/></symbol>
+</svg>
 <div class="wrap">
   <section class="tray" aria-label="Würfelbrett">
     <div class="top">
@@ -685,7 +721,7 @@ html.docked{padding-bottom:0}
       <p class="setup-note" id="setupNote"></p>
     </form>
     <div class="share" id="appHint" hidden>
-      <p>Hast du Yatzy auf dem Home-Bildschirm? Links öffnen sich immer hier in Safari. Kopiere den Link und öffne ihn in der App über «☰ Menü › Tisch per Link öffnen».</p>
+      <p>Hast du Yatzy auf dem Home-Bildschirm? Links öffnen sich immer hier in Safari. Kopiere den Link und öffne ihn in der App über «☰ Menü › Tische verwalten › Tisch per Link öffnen».</p>
       <div class="share-row"><button class="btn" type="button" id="appHintCopy">Link kopieren</button><button class="btn ghost" type="button" id="appHintClose">Ausblenden</button></div>
     </div>
     <div class="join" id="join" hidden>
@@ -707,6 +743,11 @@ html.docked{padding-bottom:0}
     </div>
   </section>
 
+  <section class="try-new" id="tryNew" aria-label="Neuer Spielblock" hidden>
+    <svg viewBox="0 0 84 100" aria-hidden="true"><use href="#s-new"/></svg>
+    <div><b>Es gibt einen neuen Spielblock</b><p>Alle Felder auf einen Blick, die Würfel beim Daumen. Zurück geht es jederzeit im Menü.</p>
+      <div class="row"><button class="btn" type="button" id="tryGo">Ausprobieren</button><button class="lnk" type="button" id="tryNo">Nein danke</button></div></div>
+  </section>
   <section class="pad" id="pad" aria-label="Spielblock">
     <h2><span>Spielblock</span><span id="padNote"></span></h2>
     <p class="padhint" id="padHint" hidden></p>
@@ -739,26 +780,52 @@ html.docked{padding-bottom:0}
   </div>
 </div>
 <div class="sheet" id="menuSheet" hidden>
-  <div class="sheet-card tall" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
-    <div class="menu-head"><strong id="menuTitle">Menü</strong><button class="lnk" type="button" id="menuClose">Schliessen</button></div>
-    <section class="menu-sec" id="secTable" hidden>
-      <h3 id="secTableTitle">Dieser Tisch</h3>
-      <div class="menu-list" id="tableActions">
-        <button class="mi" type="button" id="menuShare"><span class="ic" aria-hidden="true">↗</span><span class="grow">Link teilen<small>Damit jemand Platz nehmen kann</small></span></button>
-        <button class="mi" type="button" id="menuNewGame"><span class="ic" aria-hidden="true">↻</span><span class="grow">Neues Spiel</span></button>
-        <button class="mi" type="button" id="menuName"><span class="ic" aria-hidden="true">✎</span><span class="grow" id="menuNameText">Mein Name</span><span class="chev" aria-hidden="true">›</span></button>
-        <button class="mi" type="button" id="menuSwitch"><span class="ic" aria-hidden="true">👥</span><span class="grow">Wer spielt?<small>Andere Personen oder ein anderer Tisch</small></span><span class="chev" aria-hidden="true">›</span></button>
-        <button class="mi danger" type="button" id="menuClear"><span class="ic" aria-hidden="true">✕</span><span class="grow">Plätze freigeben</span></button>
-      </div>
-      <div class="confirm" id="confirm" hidden>
-        <span id="confirmText"></span>
-        <button class="lnk" type="button" id="confirmNo">Weiterspielen</button>
-        <button class="lnk danger" type="button" id="confirmYes">Ja</button>
-      </div>
-    </section>
-    <section class="menu-sec" id="secMore" hidden></section>
-    <section class="menu-sec" id="secTables">
-      <h3>Tische</h3>
+  <div class="sheet-card tall" id="menuCard" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+    <div class="menu-head"><button class="lnk" type="button" id="menuBack" aria-label="Zurück zum Menü" hidden>‹</button><strong id="menuTitle">Menü</strong><button class="lnk" type="button" id="menuClose">Schliessen</button></div>
+    <div data-page="main">
+      <div class="menu-list" id="offFirst" hidden></div>
+      <section class="menu-sec" id="secTable">
+        <h3 id="secTableTitle">Dieser Tisch</h3>
+        <div class="menu-list" id="tableActions">
+          <button class="mi" type="button" id="goStats"><span class="ic" aria-hidden="true">📊</span><span class="grow">Statistik</span><small id="goStatsText"></small><span class="chev" aria-hidden="true">›</span></button>
+          <button class="mi" type="button" id="menuNewGame"><span class="ic" aria-hidden="true">↻</span><span class="grow">Neues Spiel</span></button>
+          <button class="mi" type="button" id="menuName"><span class="ic" aria-hidden="true">✎</span><span class="grow" id="menuNameText">Mein Name</span><span class="chev" aria-hidden="true">›</span></button>
+          <button class="mi" type="button" id="menuShare"><span class="ic" aria-hidden="true">↗</span><span class="grow">Link teilen<small>Damit jemand Platz nehmen kann</small></span></button>
+          <button class="mi" type="button" id="menuSwitch"><span class="ic" aria-hidden="true">👥</span><span class="grow">Wer spielt?<small>Andere Personen oder ein anderer Tisch</small></span><span class="chev" aria-hidden="true">›</span></button>
+          <button class="mi" type="button" id="menuHome"><span class="ic" aria-hidden="true">🌐</span><span class="grow">Zurück zum Online-Tisch</span></button>
+        </div>
+        <div class="confirm" id="confirm" hidden>
+          <span id="confirmText"></span>
+          <button class="lnk" type="button" id="confirmNo">Weiterspielen</button>
+          <button class="lnk danger" type="button" id="confirmYes">Ja</button>
+        </div>
+        <p class="note" id="menuNote"></p>
+      </section>
+      <section class="menu-sec">
+        <h3>Spielblock</h3>
+        <div class="pick-sheet" role="group" aria-label="Spielblock wählen">
+          <button type="button" data-sheet="old" aria-pressed="false"><svg viewBox="0 0 84 100" aria-hidden="true"><use href="#s-old"/></svg><span>Klassisch</span></button>
+          <button type="button" data-sheet="new" aria-pressed="false"><svg viewBox="0 0 84 100" aria-hidden="true"><use href="#s-new"/></svg><span>Alles auf einen Blick</span></button>
+        </div>
+      </section>
+      <section class="menu-sec" id="secSettings">
+        <h3>Einstellungen</h3>
+        <div class="menu-list">
+          <div class="mi" id="soundRow"><span class="ic" aria-hidden="true">🔈</span><span class="grow">Ton, wenn du dran bist</span><button class="switch" type="button" id="soundSwitch" role="switch" aria-checked="true" aria-label="Ton"></button></div>
+          <div class="mi" id="pushRow" hidden><span class="ic" aria-hidden="true">🔔</span><span class="grow">Benachrichtigungen<span class="sub"><small id="pushText"></small><button class="inline-lnk" type="button" id="pushTest" hidden>Test senden</button></span></span><button class="switch" type="button" id="pushSwitch" role="switch" aria-checked="false" aria-label="Benachrichtigungen"></button></div>
+        </div>
+      </section>
+      <section class="menu-sec">
+        <div class="menu-list">
+          <button class="mi" type="button" id="goTables"><span class="ic" aria-hidden="true">🪑</span><span class="grow">Tische verwalten<small>Neuer Tisch, Link, persönlicher Code</small></span><span class="chev" aria-hidden="true">›</span></button>
+          <button class="mi" type="button" id="goOff"><span class="ic" aria-hidden="true">📱</span><span class="grow">Ohne Internet spielen<small>Ein Handy, zwei Handys, echte Würfel</small></span><span class="chev" aria-hidden="true">›</span></button>
+          <button class="mi" type="button" id="goRules"><span class="ic" aria-hidden="true">📖</span><span class="grow">Spielregeln</span><span class="chev" aria-hidden="true">›</span></button>
+        </div>
+      </section>
+      <p class="note" id="verNote"></p>
+    </div>
+    <div data-page="stats" hidden><div id="statsPage"></div></div>
+    <div data-page="tables" hidden>
       <ul class="tables" id="tablesList"></ul>
       <div class="menu-list">
         <button class="mi" type="button" id="tablesNew"><span class="ic" aria-hidden="true">＋</span><span class="grow">Neuer Tisch</span></button>
@@ -785,41 +852,33 @@ html.docked{padding-bottom:0}
           </div>
         </details>
       </div>
-    </section>
-    <section class="menu-sec" id="secOff">
-      <h3>Ohne Internet</h3>
+      <section class="menu-sec" id="secManage">
+        <h3 id="secManageTitle">Dieser Tisch</h3>
+        <div class="menu-list" id="manageActions">
+          <button class="mi" type="button" id="manageShare"><span class="ic" aria-hidden="true">↗</span><span class="grow">Link teilen<small>Um den Tisch auf einem weiteren Handy zu öffnen</small></span></button>
+          <button class="mi danger" type="button" id="menuClear"><span class="ic" aria-hidden="true">✕</span><span class="grow">Plätze freigeben</span></button>
+        </div>
+      </section>
+    </div>
+    <div data-page="offline" hidden>
       <div class="menu-list">
         <button class="mi" type="button" data-view="handy"><span class="ic" aria-hidden="true">📱</span><span class="grow">Ein Handy, weitergeben<small>Ihr würfelt beide auf diesem Handy</small></span><span class="chev" aria-hidden="true">›</span></button>
         <button class="mi" type="button" data-view="qr"><span class="ic" aria-hidden="true">📲</span><span class="grow">Zwei Handys mit QR-Code<small>Jede Person würfelt auf dem eigenen</small></span><span class="chev" aria-hidden="true">›</span></button>
         <button class="mi" type="button" data-view="papier"><span class="ic" aria-hidden="true">🎲</span><span class="grow">Echte Würfel<small>Das Handy ist nur der Spielblock</small></span><span class="chev" aria-hidden="true">›</span></button>
         <button class="mi" type="button" id="menuWays"><span class="ic" aria-hidden="true">💡</span><span class="grow">So funktioniert es<small>Welche Art passt zu euch?</small></span><span class="chev" aria-hidden="true">›</span></button>
       </div>
-    </section>
-    <section class="menu-sec" id="secSettings">
-      <h3>Einstellungen</h3>
-      <div class="menu-list">
-        <div class="mi" id="sheetRow"><span class="ic" aria-hidden="true">📝</span><span class="grow">Neuer Spielblock<small>Alle Felder auf einen Blick, Würfel unten</small></span><button class="switch" type="button" id="sheetSwitch" role="switch" aria-checked="false" aria-label="Neuer Spielblock"></button></div>
-        <div class="mi" id="soundRow"><span class="ic" aria-hidden="true">🔈</span><span class="grow">Ton<small>Ein Gong, wenn du dran bist</small></span><button class="switch" type="button" id="soundSwitch" role="switch" aria-checked="true" aria-label="Ton"></button></div>
-        <div class="mi" id="pushRow" hidden><span class="ic" aria-hidden="true">🔔</span><span class="grow">Benachrichtigungen<small id="pushText"></small><button class="inline-lnk" type="button" id="pushTest" hidden>Test senden</button></span><button class="switch" type="button" id="pushSwitch" role="switch" aria-checked="false" aria-label="Benachrichtigungen"></button></div>
-      </div>
-    </section>
-    <section class="menu-sec">
-      <div class="menu-list">
-        <details>
-          <summary class="mi"><span class="ic" aria-hidden="true">📖</span><span class="grow">Spielregeln</span><span class="chev" aria-hidden="true">›</span></summary>
-          <ul>
-            <li>Pro Zug hast du drei Würfe. Tippe Würfel an, um sie zwischen den Würfen zu halten.</li>
-            <li>Einer bis Sechser: die Summe dieser Augenzahl. Mit 63 oder mehr Punkten im oberen Teil gibt es 50 Bonuspunkte.</li>
-            <li>Ein Paar, Zwei Paare, Dreier- und Viererpasch: die Summe dieser Würfel. Die zwei Paare müssen verschiedene Zahlen sein.</li>
-            <li>Kleine Strasse 1-2-3-4-5 gibt 15 Punkte, grosse Strasse 2-3-4-5-6 gibt 20.</li>
-            <li>Full House: drei gleiche und zwei andere gleiche Würfel. Gezählt wird die Summe aller Würfel.</li>
-            <li>Chance: die Summe aller Würfel. Yatzy, fünf gleiche Würfel: 50.</li>
-            <li>Passt nichts, musst du in einem Feld deiner Wahl eine 0 eintragen.</li>
-          </ul>
-        </details>
-      </div>
-    </section>
-    <p class="note" id="verNote"></p>
+    </div>
+    <div data-page="rules" hidden>
+      <ul class="rules">
+        <li>Pro Zug hast du drei Würfe. Tippe Würfel an, um sie zwischen den Würfen zu halten.</li>
+        <li>Einer bis Sechser: die Summe dieser Augenzahl. Mit 63 oder mehr Punkten im oberen Teil gibt es 50 Bonuspunkte. «Im Plan» bist du mit drei gleichen pro Zahl, das sind zusammen genau 63.</li>
+        <li>Ein Paar, Zwei Paare, Dreier- und Viererpasch: die Summe dieser Würfel. Die zwei Paare müssen verschiedene Zahlen sein.</li>
+        <li>Kleine Strasse 1-2-3-4-5 gibt 15 Punkte, grosse Strasse 2-3-4-5-6 gibt 20.</li>
+        <li>Full House: drei gleiche und zwei andere gleiche Würfel. Gezählt wird die Summe aller Würfel.</li>
+        <li>Chance: die Summe aller Würfel. Yatzy, fünf gleiche Würfel: 50.</li>
+        <li>Passt nichts, musst du in einem Feld deiner Wahl eine 0 eintragen.</li>
+      </ul>
+    </div>
   </div>
 </div>
 <div class="sheet" id="waysSheet" hidden>
@@ -861,7 +920,7 @@ html.docked{padding-bottom:0}
       <p>Passt, wenn beide ihr Handy dabei haben. Niemand muss warten.</p>
       <ol>
         <li><span><b>Erstes Handy:</b> Wähle, wer spielt. Es zeigt jetzt einen Code.</span></li>
-        <li><span><b>Zweites Handy:</b> Tippe im Menü auch auf «Zwei Handys mit QR-Code» und dann auf «Code scannen».</span></li>
+        <li><span><b>Zweites Handy:</b> Tippe auch auf «Menü › Ohne Internet spielen › Zwei Handys mit QR-Code», dann auf «Code scannen».</span></li>
         <li><span><b>Erstes Handy:</b> Tippe auf «Los geht’s». Jetzt füllt jede Person ihre eigene Spalte.</span></li>
         <li><span><b>Am Schluss</b> scannt ihr gegenseitig eure Codes und seht, wer gewonnen hat.</span></li>
       </ol>
@@ -949,14 +1008,14 @@ import {
   CATS, KEYS, SEATS, EMOJIS, REACTIONS, SAYINGS, MSG_MAX, other, score, totals, filled, blank, clean, nameOf,
   rollDice, toggleHeld, enterScore, undoAllowed, undoEntry, newRound, rematch, beginGame, takeSeat, editSeat, loveTeam, computeStats,
   boxOptions, markBox, mergeResults, mergeRooms, normCode, applyPatch, roomFromLink, BOX_MAX, ROOM_RE,
-  offlineGame, enterOwn, takeColumn, typeTotal, gameAt, packCode, readCode, TOTAL_MAX
-} from './game.js?r=16';   // raise the number when game.js changes, so no phone mixes old and new
+  offlineGame, enterOwn, takeColumn, typeTotal, gameAt, packCode, readCode, TOTAL_MAX, bonusPlan
+} from './game.js?r=17';   // raise the number when game.js changes, so no phone mixes old and new
                           // (r, not v: service workers up to version 7 answer an unknown ?v= with an old copy)
 import { encode as qrEncode, decode as qrDecode } from './qr.js?r=1';
 // The own server on Cloudflare (server/). Without it the page runs on one phone only.
 const SERVER_URL = 'https://yatzy.marcel-waelti.workers.dev';
 // Shown at the bottom of the page. Raise it with every change, so each phone shows which one it has.
-const VERSION = '21 · 24.12.2026';
+const VERSION = '22 · 24.12.2026';
 
 (() => {
   const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
@@ -1417,7 +1476,7 @@ const VERSION = '21 · 24.12.2026';
       box.textContent = '';
       const ul = document.createElement('ul'); ul.className = 'tables'; ul.id = 'pickList';
       const links = document.createElement('div'); links.className = 'felt-links';
-      for (const [text, fn] of [['Ohne Internet spielen', () => { openMenu(); $('secOff').scrollIntoView(); }], ['Neuer Tisch', () => $('tablesNew').click()]]){
+      for (const [text, fn] of [['Ohne Internet spielen', () => openMenu('offline')], ['Neuer Tisch', () => $('tablesNew').click()]]){
         const b = document.createElement('button'); b.type = 'button'; b.className = 'felt-lnk'; b.textContent = text; b.addEventListener('click', fn); links.appendChild(b);
       }
       box.append(ul, links);
@@ -1470,12 +1529,60 @@ const VERSION = '21 · 24.12.2026';
     if (e.ports[0]) e.ports[0].postMessage('ok');
     answerCall(newCall(e.data));
   });
+  // An iPhone often only brings Yatzy to the front and doesn't say that a notification was tapped
+  // (bugs.webkit.org/268797). So Yatzy finds out itself: the server knows what it sent to this
+  // phone, and what is no longer on display was tapped. 'yatzy-noted' holds what is dealt with,
+  // 'yatzy-closed' what Yatzy took off the display itself.
+  let finding = null;
+  const tappedTable = () => finding = finding || findTapped().catch(() => []).then(x => { finding = null; return x; });
+  async function findTapped(){
+    if (!isIOS || !pushReady() || Notification.permission !== 'granted') return [];
+    const reg = await navigator.serviceWorker.getRegistration(), sent = [];
+    if (!reg) return [];
+    let silent = Object.keys(pushRooms()).filter(id => ROOM_RE.test(id));
+    // just woken up, the phone may need a moment for its connection
+    for (const ms of [0, 800, 2000]) if (silent.length){
+      if (ms) await new Promise(ok => setTimeout(ok, ms));
+      const ask = silent; silent = [];
+      await Promise.all(ask.map(async id => {
+        try { for (const x of (await cloudCall(`/tables/${id}/push?id=${encodeURIComponent(myId)}`)).sent || []) sent.push({id, tag: x.tag, key: x.tag + '@' + x.at}); }
+        catch(_) { silent.push(id); }
+      }));
+    }
+    const first = !loadJSON('yatzy-noted', null), noted = loadJSON('yatzy-noted', []), closed = loadJSON('yatzy-closed', []);
+    const open = sent.filter(x => !noted.includes(x.key) && !closed.includes(x.tag) && x.id !== here());
+    let gone = [];
+    // the display can lag a moment behind the tap
+    for (const ms of [0, 600, 1200]){
+      if (ms) await new Promise(ok => setTimeout(ok, ms));
+      const shown = (await reg.getNotifications()).map(n => n.tag);
+      gone = open.filter(x => !shown.includes(x.tag));
+      if (gone.length || !open.length) break;
+    }
+    const still = open.filter(x => !gone.includes(x)).map(x => x.key);
+    saveJSON('yatzy-noted', [...sent.map(x => x.key).filter(k => !still.includes(k)), ...noted.filter(k => silent.some(id => k.includes(id + '@')))]);
+    if (!silent.length) saveJSON('yatzy-closed', []);
+    return first ? [] : [...new Set(gone.map(x => x.id))];
+  }
+  // One table: go there. Several (all cleared at once, say): ask at which one. Never away from
+  // something that is being typed; the dot on the table button still shows it.
+  async function followTap(since){
+    const to = await tappedTable();
+    if (!to.length || calledAt >= since || Date.now() - since > 8000) return false;
+    const field = document.activeElement;
+    if (notesAt || (field && /^(INPUT|TEXTAREA)$/.test(field.tagName) && field.value)) return false;
+    if (to.length === 1) return answerCall(to[0]);
+    session('yatzy-ask', '1');
+    bareAddress(); location.reload();
+    return true;
+  }
   // Back after a longer break, and no game is running here: ask as well.
   async function cameBack(){
     const away = longAway(), since = Date.now();
     stillHere();
     if (answerCall(await writtenCall())) return;
     lookAgain();
+    if (await followTap(since)) return;
     if (!away || mode !== 'remote' || myRooms().length < 2 || !navigator.onLine) return;
     let t;
     try { t = await Promise.race([net.read(room), new Promise((_, no) => setTimeout(no, 4000))]); } catch(_) { return; }
@@ -2009,7 +2116,7 @@ const VERSION = '21 · 24.12.2026';
     const head = (title, id) => `<h2><span>${title}</span><small>Summe</small><b class="own" id="${id}Own"></b><b class="opp" id="${id}Opp"></b></h2>`;
     const up = CATS.filter(c => c.up), lo = CATS.filter(c => !c.up);
     $('cards').innerHTML = `<div class="half upper">${head('Einer bis Sechser', 'up')}<div class="six">${up.map(c => box(c, mini(c.up))).join('')}</div>
-      <div class="bonus"><div class="tracks"><div class="track" id="trackOwn"><i></i><u></u></div><div class="track o" id="trackOpp"><i></i></div></div><span id="bonusText"></span><span class="coin" id="bonusCoin">+50</span></div></div>
+      <div class="bonus"><div class="tracks"><div class="track" id="trackOwn"><i></i><u></u></div><div class="track o" id="trackOpp"><i></i></div><span class="goal" id="trackGoal" hidden></span></div><span id="bonusText"></span><span class="coin" id="bonusCoin">+50</span></div></div>
       <div class="tear"></div>
       <div class="half lower">${head('Kombinationen', 'lo')}<div class="combos"><div class="col">${lo.slice(0, 4).map(combo).join('')}</div><div class="col">${lo.slice(4, 8).map(combo).join('')}</div><div class="col last">${combo(lo[8])}</div></div></div>`;
     for (const el of $('cards').querySelectorAll('.fld')) cardEls[el.dataset.k] = {el, own: el.querySelector('.own'), opp: el.querySelector('.opp')};
@@ -2028,12 +2135,15 @@ const VERSION = '21 · 24.12.2026';
   // phone is over the sheet belongs to nobody: both are the same size then.
   const evenSheet = () => paper || !mySeat() || (mode === 'local' && kind !== 'two' && S.status !== 'playing');
   const leadSeat = () => evenSheet() ? 'p1' : mySeat();
+  const seatOrder = () => neo ? [leadSeat(), other(leadSeat())] : SEATS;   // in which order the names stand
 
+  // Between an entry and the next roll: what the last turn was. Its dice stay on the table, dimmed.
+  const lastTurn = st => st && st.status === 'playing' && !paper && kind !== 'two' && !st.dice && st.last && st.last.seat !== st.turn ? st.last : null;
   function replay(el, cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
   function renderCards(st, myTurn){
     const me = leadSeat(), they = other(me), even = evenSheet(), ink = x => `var(--ink${x === 'p1' ? 1 : 2})`;
     const mine = st ? st.scores[me] : {}, theirs = st ? st.scores[they] : {};
-    const editable = paper && !!st && (st.status === 'playing' || st.status === 'over');
+    const editable = paper && !!st && (st.status === 'playing' || st.status === 'over'), late = lastTurn(st);
     const text = v => v == null ? '' : v === 0 ? '–' : String(v);
     const say = v => v == null ? 'leer' : v === 0 ? 'gestrichen' : v + ' Punkte';
     $('cards').classList.toggle('even', even);
@@ -2046,7 +2156,9 @@ const VERSION = '21 · 24.12.2026';
       el.classList.toggle('can', open && pts > 0);
       el.classList.toggle('nil', open && !pts);
       el.classList.toggle('sel', on);
-      if (open) el.classList.remove('hit');
+      el.classList.toggle('weak', open && !!c.up && pts > 0 && pts < 3 * c.up);   // less than the plan for the bonus
+      el.classList.toggle('late', !!late && late.cat === c.k && (even || late.seat === they));
+      if (late && late.cat === c.k) el.style.setProperty('--late', ink(late.seat));
       el.disabled = !open && !editable;
       own.textContent = open ? String(pts) : text(v);
       opp.textContent = text(w);
@@ -2055,28 +2167,39 @@ const VERSION = '21 · 24.12.2026';
       // what has just been written
       if (st && st.last && st.last.cat === c.k && lastWritten !== st.updatedAt){
         replay(st.last.seat === me ? own : opp, 'fresh');
-        if (st.last.seat === they && !even && !open) replay(el, 'hit');
       }
     }
     const a = totals(mine), b = totals(theirs), upFull = KEYS.slice(0, 6).every(k => mine[k] != null);
     $('upOwn').textContent = a.upper + a.bonus; $('upOpp').textContent = b.upper + b.bonus;
     $('loOwn').textContent = a.total - a.upper - a.bonus; $('loOpp').textContent = b.total - b.upper - b.bonus;
     // the way to the bonus, with what the chosen box would add
-    const share = n => Math.min(100, n / 63 * 100), left = 63 - a.upper;
-    const chosen = selected && CATS.find(c => c.k === selected), plus = chosen && chosen.up && myTurn && st.dice && left > 0 ? score(selected, st.dice) : 0;
+    const share = n => Math.min(100, n / 63 * 100), chosen = selected && CATS.find(c => c.k === selected);
+    const upper = !!chosen && !!chosen.up && myTurn && !!st.dice, plus = upper ? score(selected, st.dice) : 0;
+    const now = bonusPlan(mine), plan = upper ? bonusPlan(mine, selected, plus) : now;
     const bar = $('trackOwn'), [done, more] = bar.children;
     bar.classList.toggle('won', !!a.bonus);
     done.style.width = share(a.upper) + '%';
-    more.style.width = plus ? Math.min(100 - share(a.upper), share(plus)) + '%' : '0';
+    more.style.width = plus && !a.bonus ? Math.min(100 - share(a.upper), share(plus)) + '%' : '0';
     $('trackOpp').classList.toggle('won', !!b.bonus);
     $('trackOpp').firstElementChild.style.width = share(b.upper) + '%';
+    // the mark: how far along one should be after these boxes, with three of each number
+    $('trackGoal').hidden = even || now.won || plan.lost || plan.open === 6 || !plan.open;
+    $('trackGoal').style.left = share(plan.par) + '%';
     const bold = (text, cls) => { const e = document.createElement('b'); if (cls) e.className = cls; e.textContent = text; return e; };
     const oppFull = KEYS.slice(0, 6).every(k => theirs[k] != null);
     const goal = (t, full) => t.bonus ? '✓' : full ? '–' : String(63 - t.upper);
+    const words = () => {
+      const then = upper ? 'dann ' : '';
+      if (now.won) return ['Bonus'];
+      if (now.lost) return ['kein Bonus'];
+      if (plan.won) return ['dann Bonus'];
+      if (plan.lost) return ['dann kein Bonus'];
+      if (plan.open === 6 || plan.open === 1) return [then + 'noch ', bold(String(63 - plan.sum))];   // one box left: exactly what it needs
+      return plan.ahead < 0 ? [then, bold(String(-plan.ahead)), ' unter Plan'] : [then, bold(plan.ahead ? plan.ahead + ' über Plan' : 'im Plan', 'ahead')];
+    };
     const open = (!a.bonus && !upFull) || (!b.bonus && !oppFull);
-    $('bonusText').replaceChildren(...even ? [open ? 'noch ' : 'Bonus ', bold(goal(a, upFull), 'own'), ' · ', bold(goal(b, oppFull), 'opp')]
-      : a.bonus ? ['Bonus'] : upFull ? ['kein Bonus'] : plus && left <= plus ? ['dann Bonus'] : [plus ? 'dann noch ' : 'noch ', bold(String(left - plus))]);
-    $('bonusCoin').className = 'coin' + (a.bonus || (even && b.bonus) ? ' won' : upFull && (!even || oppFull) ? ' lost' : '');
+    $('bonusText').replaceChildren(...even ? [open ? 'noch ' : 'Bonus ', bold(goal(a, upFull), 'own'), ' · ', bold(goal(b, oppFull), 'opp')] : words());
+    $('bonusCoin').className = 'coin' + (a.bonus || (even && b.bonus) ? ' won' : (even ? upFull && oppFull : now.lost) ? ' lost' : '');
   }
   // While a game runs, the score, the sheet and the dice share the screen: what belongs to the
   // dice then sits in the dock at the bottom, otherwise in the green part at the top as usual.
@@ -2088,16 +2211,17 @@ const VERSION = '21 · 24.12.2026';
     root.classList.toggle('docked', docked);
     $('dock').hidden = !docked;
     if (was !== docked){ (docked ? $('dock') : tray).append($('play')); scrollTo(0, 0); }
-    // the statistics and the note under the sheet: there they would be out of sight, so they go into the menu
-    const home = neo ? $('secMore') : document.querySelector('.wrap');
-    if ($('foot').parentNode !== home) home.append($('foot'));
   }
   if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--dock', $('dock').offsetHeight + 'px')).observe($('dock'));
-  $('sheetSwitch').addEventListener('click', () => {
-    neo = !neo;
-    try { localStorage.setItem('yatzy-sheet', neo ? 'new' : 'old'); } catch(_) {}
-    render();
-  });
+  function setSheet(on){
+    neo = on;
+    try { localStorage.setItem('yatzy-sheet', on ? 'new' : 'old'); } catch(_) {}
+    sheetChosen();
+  }
+  const sheetChosen = () => { saveJSON('yatzy-sheet-known', true); render(); };   // no more note about the new one
+  for (const b of document.querySelectorAll('[data-sheet]')) b.addEventListener('click', () => setSheet(b.dataset.sheet === 'new'));
+  $('tryGo').addEventListener('click', () => setSheet(true));
+  $('tryNo').addEventListener('click', sheetChosen);
 
   function pick(k){
     if (!isMyTurn() || !S.dice || S.scores[S.turn][k] != null) return;
@@ -2131,17 +2255,18 @@ const VERSION = '21 · 24.12.2026';
     const round = st ? Math.min(15, (two ? filled(st.scores[off.seat]) : Math.min(filled(st.scores.p1), filled(st.scores.p2))) + 1) : 1;
 
     // header + chips
-    const G = gamesOf(st), wins = winsOf(G);
-    $('series').textContent = G.history.length && !choosing ? `Siege ${wins.p1} – ${wins.p2}` : '';
+    const G = gamesOf(st), wins = winsOf(G), order = seatOrder();
+    $('series').textContent = G.history.length && !choosing ? `Siege ${wins[order[0]]} – ${wins[order[1]]}` : '';
     $('players').hidden = choosing;
     $('pad').hidden = choosing || neo;
     $('cards').hidden = choosing || !neo;
+    $('tryNew').hidden = neo || choosing || !st || !(st.status === 'playing' || st.status === 'over') || !(mode === 'local' || me) || loadJSON('yatzy-sheet-known', false);
     const pl = $('players'); pl.textContent = '';
     const playing = !!st && st.status === 'playing';
     const isMe = seat => (mode === 'remote' || two) && me === seat;
     const won = st && st.status === 'over' ? totalOf('p1', st) - totalOf('p2', st) : 0;
     // next to the new sheet the names stand in the same order as the points in it
-    for (const seat of neo ? [leadSeat(), other(leadSeat())] : SEATS){
+    for (const seat of order){
       const taken = !!st && (!!st.seats[seat] || mode === 'local');
       const active = playing && st.turn === seat && !wait && !done;
       const c = document.createElement('div');
@@ -2191,7 +2316,7 @@ const VERSION = '21 · 24.12.2026';
     }
 
     // a long name gets smaller letters before it is cut
-    if (docked) for (const l of pl.querySelectorAll('.label')) for (let px = 14; px > 10 && l.scrollWidth > l.clientWidth; px--) l.style.fontSize = px + 'px';
+    for (const l of pl.querySelectorAll('.label')) for (let px = docked ? 14 : 15; px > 10 && l.scrollWidth > l.clientWidth; px--) l.style.fontSize = px + 'px';
 
     // status: who is playing, then what to do
     const status = $('status'); status.classList.remove('mine');
@@ -2212,14 +2337,15 @@ const VERSION = '21 · 24.12.2026';
     } else if (st.status === 'over'){
       const a = totalOf('p1', st), b = totalOf('p2', st);
       const win = a > b ? 'p1' : 'p2';
-      main = a === b ? 'Unentschieden' : isMe(win) ? 'Du gewinnst!' : `${seatLabel(win)} gewinnt`;
-      sub = '';
+      main = a === b ? 'Unentschieden' : (docked ? '🏆 ' : '') + (isMe(win) ? 'Du gewinnst!' : `${docked ? seatName(win) : seatLabel(win)} gewinnt`);
+      const y = kind === 'two' && off.typed != null ? 0 : yatzysOf('p1', st) + yatzysOf('p2', st), by = Math.abs(a - b);
+      sub = [by ? `${by} ${by === 1 ? 'Punkt' : 'Punkte'} Vorsprung` : `Beide haben ${a} Punkte`, y ? `${y} ${y === 1 ? 'Yatzy' : 'Yatzys'}` : ''].filter(Boolean).join(' · ');
     } else {
       const lastTxt = st.last && st.last.seat !== st.turn ? `${seatName(st.last.seat)} hat ${st.last.pts} bei ${CATS.find(c => c.k === st.last.cat).n} eingetragen.` : '';
       if (wait){
         const o = other(off.seat);
         main = `Lass ${seatLabel(o)} scannen`;
-        sub = `${seatName(o)} tippt im Menü auf «Zwei Handys mit QR-Code» und dann auf «Code scannen».`;
+        sub = `${seatName(o)} tippt auf «Menü › Ohne Internet spielen › Zwei Handys mit QR-Code», dann auf «Code scannen».`;
       } else if (done){
         status.classList.add('mine');
         main = `Fertig! Du hast ${totals(st.scores[off.seat]).total} Punkte`;
@@ -2249,6 +2375,8 @@ const VERSION = '21 · 24.12.2026';
         : st.dice ? ['Halte Würfel fest oder wähle ein Feld.', 'Halten oder eintragen?']
         : l ? [lastTxt, what] : !two ? ['Würfle, um zu beginnen.', 'Würfle.'] : filled(st.scores[off.seat]) ? ['Der runde Knopf tauscht die Stände.', 'Würfle weiter.'] : ['Würfle in deinem Tempo.', 'Würfle.'];
     }
+    status.classList.toggle('late', !!lastTurn(st));
+    status.classList.toggle('end', !!st && st.status === 'over' && !choosing);
     $('statusMain').textContent = main;
     $('statusSub').textContent = sub;
     if (brief && $('statusSub').scrollWidth > $('statusSub').clientWidth) $('statusSub').textContent = brief;
@@ -2263,15 +2391,17 @@ const VERSION = '21 · 24.12.2026';
     const animate = st && lastRollId !== null && st.rollId !== lastRollId;
     if (animate) for (const el of diceEls) el.classList.remove('rolling');
     if (animate) void $('dice').offsetWidth;   // so the tumble starts anew, for all dice at once
+    const late = lastTurn(st);
     diceEls.forEach((el, i) => {
-      const v = st && st.dice ? st.dice[i] : 0;
-      el.classList.toggle('blank', !v);
+      const v = st && st.dice ? st.dice[i] : 0, old = !v && late && late.dice ? late.dice[i] : 0;
+      el.classList.toggle('blank', !v && !old);
+      el.classList.toggle('past', !!old);
       el.classList.toggle('held', !!(v && st.held[i]));
       if (animate && v && !st.held[i]){ tumble(i, v); el.classList.add('rolling'); }
       else if (tumbling[i] && (tumbling[i].v !== v || st.held[i])) stopTumble(i);   // held while rolling: show it now
-      if (!tumbling[i]) drawFace(i, v);
+      if (!tumbling[i]) drawFace(i, v || old);
       el.disabled = !(myTurn && v && st.rollsLeft > 0);
-      el.setAttribute('aria-label', v ? `Würfel ${i+1}: ${v}${st.held[i] ? ', gehalten' : ''}` : `Würfel ${i+1}: noch nicht gewürfelt`);
+      el.setAttribute('aria-label', v ? `Würfel ${i+1}: ${v}${st.held[i] ? ', gehalten' : ''}` : old ? `Würfel ${i+1}: ${old}, letzter Zug von ${seatName(late.seat)}` : `Würfel ${i+1}: noch nicht gewürfelt`);
       el.setAttribute('aria-pressed', v && st.held[i] ? 'true' : 'false');
     });
     if (animate && st.dice) rattle();
@@ -2388,6 +2518,7 @@ const VERSION = '21 · 24.12.2026';
           td.appendChild(b);
         } else td.textContent = '';
         td.classList.toggle('tap', editable);
+        td.classList.toggle('late', !!late && late.cat === c.k && late.seat === seat && seat !== me);
       }
     }
     for (const seat of SEATS){
@@ -2483,6 +2614,8 @@ const VERSION = '21 · 24.12.2026';
   }
 
   // ---------- game over card ----------
+  // every five of a kind counts, in whatever box, like in the statistics (on paper only the 50)
+  const yatzysOf = (x, st) => Math.max((st.seats[x] && st.seats[x].yz) || 0, st.scores[x].yatzy === 50 ? 1 : 0);
   function renderOver(st, isOver){
     const card = $('overCard');
     card.hidden = !isOver;
@@ -2500,21 +2633,25 @@ const VERSION = '21 · 24.12.2026';
     };
     const vs = document.createElement('span'); vs.className = 'vs'; vs.textContent = 'ZU';
     row.append(side('p1'), vs, side('p2'));
-    // every five of a kind counts, in whatever box, like in the statistics (on paper only the 50)
-    const yatzys = x => Math.max((st.seats[x] && st.seats[x].yz) || 0, st.scores[x].yatzy === 50 ? 1 : 0);
-    const facts = [
-      ['Vorsprung', win ? `${Math.abs(t.p1.total - t.p2.total)} Punkte` : 'Gleichstand'],
-      ...kind === 'two' && off.typed != null ? [] : [['Bonus (63+)', SEATS.filter(x => t[x].bonus).map(x => seatName(x)).join(' und ') || 'niemand'],
-      ['Yatzy', SEATS.filter(x => yatzys(x)).map(x => seatName(x) + (yatzys(x) > 1 ? ` (${yatzys(x)}×)` : '')).join(' und ') || 'keins']]
-    ];
-    const ul = document.createElement('ul'); ul.className = 'over-facts';
-    for (const [a, b] of facts){
-      const li = document.createElement('li');
-      const x = document.createElement('span'); x.textContent = a;
-      const y = document.createElement('span'); y.textContent = b;
-      li.append(x, y); ul.appendChild(li);
+    card.append(row);
+    // how you stand after this game, in the order of the names above
+    const G = gamesOf(st), w = winsOf(G), n = Math.min(10, G.history.length), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    if (G.history.length){
+      const box = el('div', 'fin'), wins = el('div'), count = el('div', 'n'), [x, y] = seatOrder();
+      count.append(el(win === x ? 'em' : 'span', '', w[x]), el('i', '', 'zu'), el(win === y ? 'em' : 'span', '', w[y]));
+      wins.append(el('small', '', 'Eure Siege'), count); box.append(wins);
+      if (n > 1){
+        const by = {p1: 0, p2: 0}, last = el('div'), dots = el('div', 'dots');
+        for (const h of G.history.slice(-10)){
+          const who = h.p1 > h.p2 ? 'p1' : h.p2 > h.p1 ? 'p2' : '';
+          if (who) by[who]++;
+          dots.append(el('i', who));
+        }
+        dots.setAttribute('role', 'img'); dots.setAttribute('aria-label', `${seatName(x)} ${by[x]}, ${seatName(y)} ${by[y]}`);
+        last.append(el('small', '', `Letzte ${n} Spiele`), dots); box.append(last);
+      }
+      card.append(box);
     }
-    card.append(row, ul);
     if (kind && off.room){
       const p = document.createElement('p'); p.className = 'felt-note';
       p.textContent = outbox().some(x => x.room === off.room && x.h.at === off.at) ? '📶 Kommt in eure Statistik, sobald ihr wieder Internet habt.' : '✓ Ist in eurer Statistik.';
@@ -2527,6 +2664,7 @@ const VERSION = '21 · 24.12.2026';
     const box = $('statsBox');
     const {history: H, past} = gamesOf(st);
     box.hidden = !H.length;
+    $('statsPage').textContent = '';
     if (!H.length) return;
     const {games, per, avg, draws, streak, months, sheets} = computeStats(H, past);
     const out = $('stats'); out.textContent = '';
@@ -2588,6 +2726,7 @@ const VERSION = '21 · 24.12.2026';
       li.append(d, sc); list.appendChild(li);
     }
     out.append(list);
+    $('statsPage').append(...[...out.children].map(e => e.cloneNode(true)));   // the same in the menu
   }
 
 
@@ -2694,28 +2833,61 @@ const VERSION = '21 · 24.12.2026';
   }));
   // ---------- menu: this table, all tables, settings ----------
   function renderMenu(st, me){
-    const canManage = mode === 'local' ? !!st : !!me;
-    $('secTableTitle').textContent = kind ? 'Dieses Spiel' : 'Dieser Tisch';
-    $('menuSwitch').hidden = !kind;
-    $('menuClear').hidden = !!kind && (kind === 'two' || !!off && !!off.room);
-    $('secTable').hidden = !canManage;
-    $('tableActions').hidden = !!pendingConfirm;
-    $('confirm').hidden = !pendingConfirm;
-    $('menuShare').hidden = mode !== 'remote';
-    $('menuName').hidden = !(mode === 'remote' && !!me && !!st && !!st.seats[me]);
+    const canManage = mode === 'local' ? !!st : !!me, title = kind ? 'Dieses Spiel' : 'Dieser Tisch';
+    const online = canManage && mode === 'remote', full = !!st && !!st.seats.p1 && !!st.seats.p2;
+    $('secTableTitle').textContent = $('secManageTitle').textContent = title;
+    $('goStats').hidden = $('statsBox').hidden;
+    $('goStatsText').textContent = $('series').textContent;
+    $('menuNewGame').hidden = !canManage;
+    $('menuName').hidden = !(online && !!st && !!st.seats[me]);
     $('menuNameText').textContent = secret ? 'Mein Name und Symbol' : 'Mein Name';
+    $('menuShare').hidden = !online || full;      // with both seats taken the link is only for another phone
+    $('manageShare').hidden = !online || !full;
+    $('menuSwitch').hidden = !kind || !canManage;
+    $('menuHome').hidden = !kind || !net || !lastTable();
+    $('menuClear').hidden = !canManage || (!!kind && (kind === 'two' || !!off && !!off.room));
+    $('menuNote').textContent = neo ? $('modeNote').textContent : '';
+    const none = list => ![...list.children].some(b => !b.hidden);
+    $('secTable').hidden = none($('tableActions')) && !$('menuNote').textContent;
+    $('secManage').hidden = none($('manageActions'));
+    for (const list of [$('tableActions'), $('manageActions')]) list.hidden = none(list) || (!!pendingConfirm && list.contains(asked));
+    $('confirm').hidden = !pendingConfirm;
     $('soundRow').hidden = mode !== 'remote' && !(kind && !paper);
+    $('secSettings').hidden = $('soundRow').hidden && $('pushRow').hidden;
     $('soundSwitch').setAttribute('aria-checked', String(soundOn));
-    $('sheetSwitch').setAttribute('aria-checked', String(neo));
-    $('secMore').hidden = !neo || ($('statsBox').hidden && !$('modeNote').textContent);
+    for (const b of document.querySelectorAll('[data-sheet]')) b.setAttribute('aria-pressed', String((b.dataset.sheet === 'new') === neo));
     $('menuDot').hidden = !pushUndecided(st, me);
   }
-  // "Neues Spiel" and "Plätze freigeben" ask first, inside the menu
-  function ask(text, fn){ pendingConfirm = fn; $('confirmText').textContent = text; render(); }
-  $('menuNewGame').addEventListener('click', () => ask('Neues Spiel starten? Der aktuelle Spielstand geht verloren.' + (kind === 'two' ? ` ${seatName(other(off.seat))} muss danach deinen Code scannen.` : ''), newGame));
+  // "Neues Spiel" and "Plätze freigeben" ask first, in the place of the button
+  let asked = null;
+  function ask(button, text, fn){
+    asked = button; pendingConfirm = fn; $('confirmText').textContent = text;
+    button.parentNode.after($('confirm'));
+    render();
+  }
+  $('menuNewGame').addEventListener('click', e => ask(e.currentTarget, 'Neues Spiel starten? Der aktuelle Spielstand geht verloren.' + (kind === 'two' ? ` ${seatName(other(off.seat))} muss danach deinen Code scannen.` : ''), newGame));
+  // the further pages of the menu
+  const PAGES = {main: 'Menü', stats: 'Statistik', tables: 'Tische', offline: 'Ohne Internet', rules: 'Spielregeln'};
+  let page = 'main', mainTop = 0;
+  function showPage(to){
+    const card = $('menuCard');
+    if (page === 'main' && to !== 'main'){ mainTop = card.scrollTop; card.style.minHeight = card.offsetHeight + 'px'; }   // so the sheet doesn't jump
+    page = to; pendingConfirm = null;
+    for (const e of card.querySelectorAll('[data-page]')) e.hidden = e.dataset.page !== to;
+    if (to === 'main') card.style.minHeight = '';
+    $('menuTitle').textContent = PAGES[to];
+    $('menuBack').hidden = to === 'main';
+    card.scrollTop = to === 'main' ? mainTop : 0;
+  }
+  const backToMenu = () => { const from = {stats: 'goStats', tables: 'goTables', offline: 'goOff', rules: 'goRules'}[page]; showPage('main'); render(); $(from).focus({preventScroll: true}); };
+  for (const [id, to] of [['goStats', 'stats'], ['goTables', 'tables'], ['goOff', 'offline'], ['goRules', 'rules']]) $(id).addEventListener('click', () => { showPage(to); render(); $('menuBack').focus({preventScroll: true}); });
+  $('menuBack').addEventListener('click', backToMenu);
+  $('menuHome').addEventListener('click', () => goTo(lastTable()));
+  // the whole line works like its switch
+  for (const [line, sw] of [['soundRow', 'soundSwitch'], ['pushRow', 'pushSwitch']]) $(line).addEventListener('click', e => { if (!e.target.closest('button') && !$(sw).hidden) $(sw).click(); });
   $('menuSwitch').addEventListener('click', chooseAgain);
-  for (const b of $('secOff').querySelectorAll('[data-view]')) b.addEventListener('click', () => goTo(b.dataset.view));
-  $('offHintBtn').addEventListener('click', openMenu);
+  for (const b of $('menuCard').querySelectorAll('[data-view]')) b.addEventListener('click', () => goTo(b.dataset.view));
+  $('offHintBtn').addEventListener('click', () => openMenu('offline'));
 
   // ---------- without internet: the three ways explained ----------
   const viewOf = k => Object.keys(VIEWS).find(v => VIEWS[v] === k);
@@ -2740,10 +2912,10 @@ const VERSION = '21 · 24.12.2026';
   $('waysSheet').addEventListener('click', e => { if (e.target === $('waysSheet')) closeWays(); });
   $('menuWays').addEventListener('click', () => openWays());
   $('codeWays').addEventListener('click', () => openWays('qr'));
-  $('menuClear').addEventListener('click', () => ask('Beide Plätze und die Siegesbilanz löschen? Danach müssen sich alle neu hinsetzen.', clearSeats));
+  $('menuClear').addEventListener('click', e => ask(e.currentTarget, 'Beide Plätze und die Siegesbilanz löschen? Danach müssen sich alle neu hinsetzen.', clearSeats));
   $('confirmNo').addEventListener('click', () => { pendingConfirm = null; render(); });
   $('confirmYes').addEventListener('click', () => { const fn = pendingConfirm; pendingConfirm = null; closeMenu(); fn && fn(); render(); });
-  $('menuShare').addEventListener('click', () => { closeMenu(); shareLink(); });
+  for (const id of ['menuShare', 'manageShare']) $(id).addEventListener('click', () => { closeMenu(); shareLink(); });
   $('menuName').addEventListener('click', () => { const me = mySeat(); closeMenu(); if (me) openSeat(me); });
 
   let toastTimer;
@@ -3010,7 +3182,7 @@ const VERSION = '21 · 24.12.2026';
       || (create ? await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64uBytes(VAPID_PUBLIC)}) : null);
   }
   async function tellServer(at, seat, sub, test = false){
-    const r = await cloudCall(`/tables/${at}/push`, {seat, id: myId, sub: sub ? sub.toJSON() : null, test});
+    const r = await cloudCall(`/tables/${at}/push`, {seat, id: myId, sub: sub ? {...sub.toJSON(), ios: isIOS} : null, test});
     if (!r || !r.ok) throw r;
     return r;
   }
@@ -3047,8 +3219,8 @@ const VERSION = '21 · 24.12.2026';
     const on = pushWanted() && Notification.permission === 'granted';
     if (on && !pushChecked){ pushChecked = true; refreshPush(me); }
     sw.setAttribute('aria-checked', String(on));
-    text.textContent = on ? 'Wenn du dran bist, bei Revanche, Emojis und kurzen Antworten, auch bei gesperrtem Handy. Für alle Tische auf diesem Handy.'
-      : 'Lass dich benachrichtigen, wenn du dran bist, auch bei gesperrtem Handy. Gilt für alle Tische.';
+    text.textContent = on ? 'Für alle Tische'
+      : 'Auch bei gesperrtem Handy';
     $('pushTest').hidden = !on;
   }
   // Not decided yet: a red dot on the menu button, until the menu has been opened once.
@@ -3100,8 +3272,12 @@ const VERSION = '21 · 24.12.2026';
     if (document.visibilityState !== 'visible') return;
     try { if (navigator.clearAppBadge) await navigator.clearAppBadge(); } catch(_) {}
     try {
+      if (finding) await finding;   // it needs to see what is on display
       const reg = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration();
-      if (reg && room) for (const tag of ['yatzy-' + room, 'yatzy-react-' + room, 'yatzy-say-' + room]) for (const n of await reg.getNotifications({tag})) n.close();
+      if (reg && room) for (const tag of ['yatzy-' + room, 'yatzy-react-' + room, 'yatzy-say-' + room]) for (const n of await reg.getNotifications({tag})){
+        saveJSON('yatzy-closed', [...new Set([...loadJSON('yatzy-closed', []), tag])]);
+        n.close();
+      }
     } catch(_) {}
   }
   document.addEventListener('visibilitychange', clearNotifications);
@@ -3162,16 +3338,18 @@ const VERSION = '21 · 24.12.2026';
 
   let menuOpen = false;
   let tablesInfo = {};   // the tables' states as last read for the menu
-  async function openMenu(){
+  async function openMenu(to = 'main'){
     menuOpen = true;
-    pendingConfirm = null;
+    mainTop = 0; showPage(to);
     if (pushUndecided(S, mySeat())) saveJSON('yatzy-push-seen', true);   // the red dot has done its job
     $('menuSheet').hidden = false;
     render();
     renderKey();
-    // without a connection the ways to play offline come first, otherwise after the tables
-    $('secTable').parentNode.insertBefore($('secOff'), !navigator.onLine || (mode === 'remote' && netCached) ? $('secTable') : $('secSettings'));
-    for (const b of $('secOff').querySelectorAll('[data-view]')) b.querySelector('.chev').textContent = VIEWS[b.dataset.view] === kind ? '✓' : '›';
+    // without a connection the ways to play offline come first
+    const cut = !navigator.onLine || (mode === 'remote' && netCached);
+    $('offFirst').hidden = !cut;
+    if (cut) $('offFirst').append($('goOff')); else $('goRules').before($('goOff'));
+    for (const b of $('menuCard').querySelectorAll('[data-view]')) b.querySelector('.chev').textContent = VIEWS[b.dataset.view] === kind ? '✓' : '›';
     drawTables(myRooms(), tablesInfo = {});
     if (!net || !navigator.onLine) return;
     try { await backupRooms(); } catch(_) {}
@@ -3183,7 +3361,7 @@ const VERSION = '21 · 24.12.2026';
     if (menuOpen) drawTables(list, info);
     renderTables();
   }
-  function closeMenu(){ menuOpen = false; pendingConfirm = null; $('menuSheet').hidden = true; render(); }
+  function closeMenu(){ menuOpen = false; showPage('main'); $('menuSheet').hidden = true; render(); }
   function goTo(target){
     try { localStorage.setItem('yatzy-view', VIEWS[target] ? target : 'online'); } catch(_) {}
     // from the menu: go on with a running game, otherwise ask who plays
@@ -3266,16 +3444,16 @@ const VERSION = '21 · 24.12.2026';
       try { localStorage.setItem('yatzy-key', code); } catch(_) {}
       const added = rooms.length - before;
       toast(`Gesichert unter «${code}»: ${rooms.length} ${rooms.length === 1 ? 'Tisch' : 'Tische'}` + (added > 0 ? `, ${added} davon neu von einem anderen Handy.` : '.'));
-      openMenu();
+      openMenu(page);
     } catch(err){
       toast(err && err.code === 'too-many' ? 'Heute wurden hier zu viele neue Codes ausprobiert. Versuche es morgen nochmals.'
         : err && err.code === 'unavailable' ? 'Der Server ist gerade nicht erreichbar. Prüfe die Verbindung und versuche es nochmals.'
         : `Das ging nicht (${(err && (err.code || err.message)) || 'unbekannter Fehler'}). Prüfe die Verbindung und versuche es nochmals.`);
     } finally { $('keyBtn').disabled = false; }
   });
-  secretGesture(document.querySelector('.pad h2'), openMenu);
-  secretGesture(document.querySelector('.cards h2'), openMenu);
-  $('menuBtn').addEventListener('click', openMenu);
+  secretGesture(document.querySelector('.pad h2'), () => openMenu('tables'));
+  secretGesture(document.querySelector('.cards h2'), () => openMenu('tables'));
+  $('menuBtn').addEventListener('click', () => openMenu());
   $('menuClose').addEventListener('click', closeMenu);
   $('menuSheet').addEventListener('click', e => { if (e.target === $('menuSheet')) closeMenu(); });
   // A link from a message opens in Safari, not in the home-screen app (which keeps its own
@@ -3299,12 +3477,12 @@ const VERSION = '21 · 24.12.2026';
     catch(_) { $('linkInput').focus(); toast('Tippe ins Feld und wähle «Einsetzen».'); }
   });
   $('appHintCopy').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(location.href); toast('Link kopiert. Öffne jetzt Yatzy auf dem Home-Bildschirm: ☰ Menü › Tisch per Link öffnen.'); }
+    try { await navigator.clipboard.writeText(location.href); toast('Link kopiert. Öffne jetzt Yatzy auf dem Home-Bildschirm: ☰ Menü › Tische verwalten › Tisch per Link öffnen.'); }
     catch(_) { toast('Kopieren ging nicht. Halte die Adresszeile gedrückt und kopiere den Link dort.'); }
   });
   $('appHintClose').addEventListener('click', () => { saveJSON('yatzy-apphint-off', true); render(); });
   $('tablesNew').addEventListener('click', () => goTo('raum-' + [...crypto.getRandomValues(new Uint8Array(8))].map(x => (x % 36).toString(36)).join('')));
-  addEventListener('keydown', e => { if (e.key === 'Escape' && menuOpen && !notesAt) closeMenu(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && menuOpen && !notesAt && $('waysSheet').hidden) page === 'main' ? closeMenu() : backToMenu(); });
 
   // ---------- the server: our own on Cloudflare (server/) ----------
   // The page uses only these few calls:
@@ -3545,6 +3723,8 @@ const VERSION = '21 · 24.12.2026';
     movePaper();
     const call = await Promise.race([writtenCall(), new Promise(ok => setTimeout(ok, 700))]);   // opened by a notification?
     if (call) history.replaceState(null, '', '#' + call); else lookAgain();
+    if (call || new URL(location.href).searchParams.has('n')) calledAt = Date.now();
+    followTap(calledAt || Date.now());
     // #handy, #qr and #papier play without internet; without an address the phone opens what it showed last.
     let h = (location.hash || '').replace(/^#/, '').toLowerCase();
     let view = '';
