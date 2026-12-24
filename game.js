@@ -62,7 +62,7 @@ export const filled = sc => KEYS.filter(k => sc[k] != null).length;
 export function blank(){
   return {v:1, seats:{p1:null,p2:null}, status:'waiting', turn:'p1', starter:'p1',
     dice:null, held:[false,false,false,false,false], rollsLeft:3, rollId:0,
-    scores:{p1:{},p2:{}}, last:null, history:[], updatedAt:''};
+    scores:{p1:{},p2:{}}, last:null, history:[], past:null, updatedAt:''};
 }
 // Shared data is written by other devices: never trust its shape.
 export function clean(raw){
@@ -113,6 +113,7 @@ export function clean(raw){
       if (s1 && s2) Object.assign(e, {s1, s2});
       return e;
     });
+  s.past = cleanPast(raw.past);
   if (typeof raw.updatedAt === 'string') s.updatedAt = raw.updatedAt.slice(0,40);
   return s;
 }
@@ -157,7 +158,7 @@ function finishIfFull(s, at){
   if (filled(s.scores.p1) < 15 || filled(s.scores.p2) < 15) return false;
   const sheet = seat => KEYS.map(k => s.scores[seat][k] ?? null);
   s.status = 'over';
-  s.history = s.history.concat({...result(s, at), s1: sheet('p1'), s2: sheet('p2')}).slice(-HISTORY_MAX);
+  Object.assign(s, keepLast(s.history.concat({...result(s, at), s1: sheet('p1'), s2: sheet('p2')}), s.past));
   return true;
 }
 function result(s, at){
@@ -177,9 +178,10 @@ export function undoAllowed(st, seat, own = false){
 export function undoEntry(s, seat, own = false){
   if (!undoAllowed(s, seat, own)) return false;
   const L = s.last;
+  // the game that ended with this entry, found by its score sheets: one played without internet may stand after it
+  if (L.over) s.history = s.history.filter(h => ![['p1', h.s1], ['p2', h.s2]].every(([x, sheet]) => sheet && KEYS.every((k, i) => sheet[i] === (s.scores[x][k] ?? null))));
   delete s.scores[L.seat][L.cat];
   if (fiveOfAKind(L.dice)) countYatzy(s, L.seat, -1);
-  if (L.over) s.history = s.history.slice(0, -1);
   s.status = 'playing'; s.turn = L.seat;
   s.dice = L.dice; s.held = L.held; s.rollsLeft = L.rollsLeft;
   s.last = null;
@@ -278,7 +280,7 @@ export function typeTotal(s, seat, total, at){
   if (!(again || s.status === 'playing') || filled(s.scores[other(seat)]) < 15 || !Number.isInteger(total) || total < 0 || total > TOTAL_MAX) return false;
   if (again) s.history = s.history.slice(0, -1);
   s.status = 'over';
-  s.history = s.history.concat({...result(s, at), [seat]: total}).slice(-HISTORY_MAX);
+  Object.assign(s, keepLast(s.history.concat({...result(s, at), [seat]: total}), s.past));
   resetTurn(s);
 }
 // The n-th game since the phones were paired at `sec` (seconds since 1970). Both phones work out
@@ -368,7 +370,7 @@ export function mergeResults(room, results){
     const e = swap ? {at: h.at, p1: h.p2, p2: h.p1, n1: h.n2, n2: h.n1, y1: h.y2, y2: h.y1} : {...h};
     if (swap && h.s1 && h.s2) Object.assign(e, {s1: h.s2, s2: h.s1});
     const i = history.findIndex(x => x.at === e.at);
-    if (i < 0){ history.push(e); changed++; continue; }
+    if (i < 0){ if (!isPast(room.past, e)){ history.push(e); changed++; } continue; }
     if (!e.s1){
       if (history[i].s1) continue;
       e.y1 = Math.max(e.y1, history[i].y1); e.y2 = Math.max(e.y2, history[i].y2);   // each phone knows only its own Yatzys
@@ -376,13 +378,13 @@ export function mergeResults(room, results){
     if (JSON.stringify(history[i]) !== JSON.stringify(e)){ history[i] = e; changed++; }
   }
   history.sort((x, y) => x.at < y.at ? -1 : x.at > y.at ? 1 : 0);
-  return {history: history.slice(-HISTORY_MAX), changed};
+  return {...keepLast(history, room.past), changed};
 }
 
 // ---------- the server ----------
 // Top-level fields of a table that a phone may write.
 export const FIELDS = ['v', 'seats', 'status', 'turn', 'starter', 'dice', 'held',
-  'rollsLeft', 'rollId', 'scores', 'last', 'history', 'updatedAt'];
+  'rollsLeft', 'rollId', 'scores', 'last', 'history', 'past', 'updatedAt'];
 // Changes single fields of a stored table in place: a key such as
 // 'seats.p1.notes' changes a nested field. Phone and server both use it. Returns false (and
 // changes nothing) when a field isn't allowed.
@@ -432,44 +434,74 @@ export function loveTeam(st, sender){
   return !!mine && !!theirs && mine.emoji === '💚' && (theirs.emoji === '🥦' || (theirs.nick || '').includes('🥦'));
 }
 // Statistics over the finished games. The box figures (bonus, scratched boxes)
-// only count games that kept their score sheet.
-export function computeStats(history){
-  const fresh = () => ({wins: 0, best: 0, low: 0, sum: 0, y: 0, run: 0, longest: 0, margin: 0, bonus: 0, zeros: 0});
-  const per = {p1: fresh(), p2: fresh()};
-  let draws = 0, streak = {seat: null, n: 0}, sheets = 0;
-  const months = new Map();
-  history.forEach((h, i) => {
-    for (const seat of SEATS){
-      const v = per[seat];
-      v.best = Math.max(v.best, h[seat]); v.low = i ? Math.min(v.low, h[seat]) : h[seat]; v.sum += h[seat];
+// only count games that kept their score sheet. The table keeps the last HISTORY_MAX games one by
+// one; older ones live on as sums (`past`, up to and including the game `until`), so no number
+// ever shrinks. Both go through addGame, so it makes no difference which games are summed up already.
+const noGames = () => {
+  const seat = () => ({wins: 0, best: 0, low: 0, sum: 0, y: 0, run: 0, longest: 0, margin: 0, bonus: 0, zeros: 0});
+  return {n: 0, until: '', p1: seat(), p2: seat(), draws: 0, sheets: 0, streak: {seat: null, n: 0}, months: {}};
+};
+// The month of a game in Switzerland, the same on every phone and on the server.
+const swiss = new Intl.DateTimeFormat('en-GB', {timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit'}), monthsSeen = new Map();
+function monthOf(at){
+  if (!monthsSeen.has(at)){
+    const d = new Date(at), part = t => swiss.formatToParts(d).find(p => p.type === t).value;
+    monthsSeen.set(at, isNaN(d) ? '' : `${part('year')}-${part('month')}`);
+  }
+  return monthsSeen.get(at);
+}
+function addGame(t, h){
+  for (const seat of SEATS){
+    const v = t[seat];
+    v.best = Math.max(v.best, h[seat]); v.low = t.n ? Math.min(v.low, h[seat]) : h[seat]; v.sum += h[seat];
+  }
+  t.n++;
+  if (h.at > t.until) t.until = h.at;
+  t.p1.y += h.y1; t.p2.y += h.y2;
+  const w = h.p1 === h.p2 ? null : h.p1 > h.p2 ? 'p1' : 'p2', month = monthOf(h.at);
+  if (month) (t.months[month] = t.months[month] || {p1: 0, p2: 0, draws: 0})[w || 'draws']++;
+  if (h.s1 && h.s2){
+    t.sheets++;
+    for (const [seat, sh] of [['p1', h.s1], ['p2', h.s2]]){
+      if (sh.slice(0, 6).reduce((a, x) => a + (x || 0), 0) >= 63) t[seat].bonus++;
+      t[seat].zeros += sh.filter(x => x === 0).length;
     }
-    per.p1.y += h.y1; per.p2.y += h.y2;
-    const w = h.p1 === h.p2 ? null : h.p1 > h.p2 ? 'p1' : 'p2';
-    const d = new Date(h.at);
-    if (!isNaN(d)){
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      const m = months.get(key) || {month: key, p1: 0, p2: 0, draws: 0};
-      m[w || 'draws']++;
-      months.set(key, m);
-    }
-    if (h.s1 && h.s2){
-      sheets++;
-      for (const [seat, sh] of [['p1', h.s1], ['p2', h.s2]]){
-        if (sh.slice(0, 6).reduce((a, x) => a + (x || 0), 0) >= 63) per[seat].bonus++;
-        per[seat].zeros += sh.filter(x => x === 0).length;
-      }
-    }
-    if (!w){ draws++; streak = {seat: null, n: 0}; per.p1.run = per.p2.run = 0; return; }
-    const v = per[w];
-    v.wins++; v.run++; per[other(w)].run = 0;
-    v.longest = Math.max(v.longest, v.run);
-    v.margin = Math.max(v.margin, Math.abs(h.p1 - h.p2));
-    streak = streak.seat === w ? {seat: w, n: streak.n + 1} : {seat: w, n: 1};
-  });
-  const avg = seat => history.length ? Math.round(per[seat].sum / history.length) : 0;
+  }
+  if (!w){ t.draws++; t.streak = {seat: null, n: 0}; t.p1.run = t.p2.run = 0; return; }
+  const v = t[w];
+  v.wins++; v.run++; t[other(w)].run = 0;
+  v.longest = Math.max(v.longest, v.run);
+  v.margin = Math.max(v.margin, Math.abs(h.p1 - h.p2));
+  t.streak = {seat: w, n: t.streak.seat === w ? t.streak.n + 1 : 1};
+}
+// The games that no longer fit into the list move into the sums.
+export function keepLast(history, past = null){
+  const extra = history.length - HISTORY_MAX;
+  if (extra <= 0) return {history, past};
+  const sums = past ? structuredClone(past) : noGames();
+  history.slice(0, extra).forEach(h => addGame(sums, h));
+  return {history: history.slice(extra), past: sums};
+}
+// A game this old that isn't in the list is part of the sums already.
+export const isPast = (past, h) => !!past && h.at <= past.until;
+function cleanPast(t){
+  const num = x => Number.isInteger(x) && x >= 0 && x < 1e7, out = noGames();
+  if (!t || typeof t !== 'object' || !num(t.n) || !t.n) return null;
+  for (const k of ['n', 'draws', 'sheets']) if (num(t[k])) out[k] = t[k];
+  if (typeof t.until === 'string') out.until = t.until.slice(0, 40);
+  for (const seat of SEATS) for (const k of Object.keys(out[seat])) if (t[seat] && num(t[seat][k])) out[seat][k] = t[seat][k];
+  if (t.streak && SEATS.includes(t.streak.seat) && num(t.streak.n)) out.streak = {seat: t.streak.seat, n: t.streak.n};
+  for (const [m, v] of Object.entries(t.months && typeof t.months === 'object' ? t.months : {}).slice(0, 600))
+    if (/^\d{4}-\d\d$/.test(m) && v && [v.p1, v.p2, v.draws].every(num)) out.months[m] = {p1: v.p1, p2: v.p2, draws: v.draws};
+  return out;
+}
+export function computeStats(history, past = null){
+  const t = past ? structuredClone(past) : noGames();
+  history.forEach(h => addGame(t, h));
+  const avg = seat => t.n ? Math.round(t[seat].sum / t.n) : 0;
   return {
-    games: history.length, per, avg: {p1: avg('p1'), p2: avg('p2')}, draws, streak,
-    months: [...months.values()].sort((a, b) => b.month.localeCompare(a.month)),   // newest first
-    sheets
+    games: t.n, per: {p1: t.p1, p2: t.p2}, avg: {p1: avg('p1'), p2: avg('p2')}, draws: t.draws, streak: t.streak,
+    months: Object.entries(t.months).map(([month, v]) => ({month, ...v})).sort((a, b) => b.month.localeCompare(a.month)),   // newest first
+    sheets: t.sheets
   };
 }

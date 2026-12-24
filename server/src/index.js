@@ -11,7 +11,7 @@
 // What the server does with the data is in logic.js, the push sending in push.js.
 
 import { DurableObject } from 'cloudflare:workers';
-import { ROOM_RE, MAX_BYTES, emptyTable, parseMessage, applyMessage, addResults, mergeCode, pushMessages, stillDue, testMessage, turnKey, daytime, reminderMessage } from './logic.js';
+import { ROOM_RE, MAX_BYTES, emptyTable, parseMessage, applyMessage, addResults, mergeCode, connectionOf, pushMessages, stillDue, testMessage, turnKey, daytime, reminderMessage } from './logic.js';
 import { SEATS } from '../../game.js';
 import { subscription, sendPush } from './push.js';
 
@@ -23,6 +23,9 @@ const RECHECK_AFTER = 75000;
 // If it has been your turn this long, one gentle reminder (never at night, see daytime).
 // REMIND_MINUTES in the environment shortens it for tests.
 const remindAfter = env => Number(env.REMIND_MINUTES || 180) * 60000;
+// Whoever knows a personal code gets its tables. So nobody can try them all: this many codes that
+// don't exist yet (a new one, or a wrong guess) per internet connection and day.
+const NEW_CODES = 10;
 
 export default {
   async fetch(request, env){
@@ -37,15 +40,24 @@ export default {
     const c = pathname.match(/^\/codes\/([^/]+)$/);
     const name = (t || c || [])[1];
     if (!name || !ROOM_RE.test(name)) return new Response('Not found', {status: 404, headers: cors});
-    const ns = t ? env.TABLES : env.CODES;
-    const stub = ns.get(ns.idFromName(name));
-    const res = await stub.fetch(request);
+    const res = t ? await env.TABLES.get(env.TABLES.idFromName(name)).fetch(request) : await askCode(env, name, request);
     if (res.status === 101) return res;
     const out = new Response(res.body, res);
     for (const [k, v] of Object.entries(cors)) out.headers.set(k, v);
     return out;
   }
 };
+
+// Every question counts first and is given back if the code exists. The other way round, many
+// guesses at the same moment would all get through.
+async function askCode(env, code, request){
+  const object = n => env.CODES.get(env.CODES.idFromName(n));
+  const tries = object('ip:' + connectionOf(request.headers.get('CF-Connecting-IP')));   // ':' can't be in a code
+  if (!await tries.take(NEW_CODES)) return json({why: 'too-many'}, 429);
+  const res = await object(code).fetch(request);
+  if (res.headers.get('x-known')) await tries.giveBack();
+  return res;
+}
 
 export class Table extends DurableObject {
   constructor(ctx, env){
@@ -54,7 +66,15 @@ export class Table extends DurableObject {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     ctx.blockConcurrencyWhile(async () => {
       this.table = (await ctx.storage.get('table')) || emptyTable();
-      this.push = (await ctx.storage.get('push')) || {};   // seat → push address, never in the game data
+      this.push = (await ctx.storage.get('push')) || {};   // phone id → push address, never in the game data
+      // Until 24.12.2026 the addresses were kept by seat: they belong to the phone sitting there.
+      if (SEATS.some(s => this.push[s])){
+        for (const s of SEATS){
+          if (this.push[s] && this.seatId(s)) this.push[this.seatId(s)] = this.push[s];
+          delete this.push[s];
+        }
+        await ctx.storage.put('push', this.push);
+      }
       this.name = (await ctx.storage.get('name')) || '';   // the room, for the link in a notification
     });
   }
@@ -94,14 +114,17 @@ export class Table extends DurableObject {
     const m = parseMessage(typeof text === 'string' ? text : '');
     if (!m) return ws.send(JSON.stringify({t: 'nack', why: 'bad-message'}));
     const before = this.table.data;
-    const {table, reply} = applyMessage(this.table, m);
+    const {table, reply} = applyMessage(this.table, m, (ws.deserializeAttachment() || {}).id);
     if (table) await this.save(table);
     ws.send(JSON.stringify(reply));
     if (!table) return;
-    if (SEATS.some(s => (before && before.seats[s] && before.seats[s].id) !== (table.data.seats[s] && table.data.seats[s].id))) this.broadcastHere();
-    await this.notify(before, table.data);
+    const moved = SEATS.filter(s => (before && before.seats[s] && before.seats[s].id) !== this.seatId(s));
+    if (moved.length){ this.broadcastHere(); await this.seatsChanged(moved); }
+    // The reminder first: sending takes a while, and the next move may be handled in the meantime.
     await this.planReminder(before, table.data);
+    await this.notify(before, table.data);
   }
+  seatId(seat){ const v = this.table.data && this.table.data.seats[seat]; return v ? v.id : undefined; }
 
   // ---------- who has the app open (the green dot) ----------
   // Per seat: how many milliseconds that stays true without news from the phone.
@@ -114,7 +137,7 @@ export class Table extends DurableObject {
       const pinged = this.ctx.getWebSocketAutoResponseTimestamp(ws);
       const ms = Math.max(a.at || 0, pinged ? pinged.getTime() : 0) + AWAY_AFTER - now;
       for (const seat of SEATS)
-        if (this.table.data && this.table.data.seats[seat] && this.table.data.seats[seat].id === a.id) left[seat] = Math.max(left[seat], ms, 0);
+        if (this.seatId(seat) && this.seatId(seat) === a.id) left[seat] = Math.max(left[seat], ms, 0);
     }
     return left;
   }
@@ -124,26 +147,39 @@ export class Table extends DurableObject {
   }
 
   // ---------- push notifications ----------
-  // Only the phone sitting on a seat may switch its notifications on or off.
+  // An address belongs to a phone, not to a seat: whoever sits down next must not cause messages
+  // on the phone of the person before. Only a phone sitting at the table can switch them on.
   async setPush(body){
     const {seat, id, sub, test} = body || {};
-    const v = this.table.data && this.table.data.seats[seat];
-    if (!v || typeof id !== 'string' || v.id !== id) return {ok: false, why: 'not-your-seat'};
-    if (sub === null){
-      delete this.push[seat];
+    if (sub === null && typeof id === 'string'){   // off: also after the seat is gone
+      delete this.push[id];
       await this.ctx.storage.put('push', this.push);
       return {ok: true};
     }
+    if (!SEATS.includes(seat) || !id || this.seatId(seat) !== id) return {ok: false, why: 'not-your-seat'};
     const s = subscription(sub);
     if (!s) return {ok: false, why: 'bad-subscription'};
-    this.push[seat] = s;
+    this.push[id] = s;
     await this.ctx.storage.put('push', this.push);
     if (!test) return {ok: true};
     const res = await this.send(seat, testMessage(this.room(), this.env.APP_URL));
     return {ok: !!res && res.ok, status: res && res.status};
   }
+  // The push address of the phone sitting there now.
+  address(seat){ return this.push[this.seatId(seat)]; }
+  // Someone left or sat down. What was held back for the person before is dropped. The address of a
+  // phone without a seat stays while a seat is free, as after «Plätze freigeben» the same people
+  // usually sit down again; once both seats are taken it goes.
+  async seatsChanged(seats){
+    await this.schedule([], p => seats.includes(p.seat));
+    const here = SEATS.map(s => this.seatId(s));
+    const gone = here.every(Boolean) ? Object.keys(this.push).filter(id => !here.includes(id)) : [];
+    if (!gone.length) return;
+    for (const id of gone) delete this.push[id];
+    await this.ctx.storage.put('push', this.push);
+  }
   looking(seat){
-    const id = this.table.data && this.table.data.seats[seat] && this.table.data.seats[seat].id;
+    const id = this.seatId(seat);
     const now = Date.now();
     return this.ctx.getWebSockets().some(ws => {
       const a = ws.deserializeAttachment() || {};
@@ -152,19 +188,17 @@ export class Table extends DurableObject {
     });
   }
   async notify(before, after){
-    const later = [];
-    for (const {seat, kind, message} of pushMessages(before, after, this.room(), this.env.APP_URL)){
-      if (!this.looking(seat)) await this.send(seat, message);
-      else if (this.push[seat]) later.push({seat, kind, message, at: Date.now()});
-    }
-    if (later.length) await this.schedule(later.map(l => ({...l, due: l.at + RECHECK_AFTER})), p => later.some(l => l.seat === p.seat && l.kind === p.kind));
+    const at = Date.now(), all = pushMessages(before, after, this.room(), this.env.APP_URL).filter(m => this.address(m.seat));
+    const later = all.filter(m => this.looking(m.seat)), now = all.filter(m => !later.includes(m));
+    if (later.length) await this.schedule(later.map(l => ({...l, at, due: at + RECHECK_AFTER})), p => later.some(l => l.seat === p.seat && l.kind === p.kind));
+    for (const {seat, message} of now) await this.send(seat, message);
   }
   // A new turn gets one reminder, the old turn's reminder goes.
   async planReminder(before, after){
     const key = turnKey(after);
     if (key === turnKey(before)) return;
     const now = Date.now();
-    const add = key && this.push[after.turn] ? [{kind: 'remind', seat: after.turn, key, at: now, due: daytime(now + remindAfter(this.env))}] : [];
+    const add = key && this.address(after.turn) ? [{kind: 'remind', seat: after.turn, key, at: now, due: daytime(now + remindAfter(this.env))}] : [];
     await this.schedule(add, p => p.kind === 'remind');
   }
   // Things to do later (held-back notifications, reminders), all on the table's one alarm.
@@ -177,7 +211,7 @@ export class Table extends DurableObject {
   }
   // Was this phone's app still running after `t`? Then it showed the change on screen.
   sawSince(seat, t){
-    const id = this.table.data && this.table.data.seats[seat] && this.table.data.seats[seat].id;
+    const id = this.seatId(seat);
     return this.ctx.getWebSockets().some(ws => {
       const a = ws.deserializeAttachment() || {};
       const pinged = this.ctx.getWebSocketAutoResponseTimestamp(ws);
@@ -185,27 +219,30 @@ export class Table extends DurableObject {
     });
   }
   async alarm(){
-    const now = Date.now(), st = this.table.data;
-    const keep = [];
+    const now = Date.now(), done = new Set();
     for (const p of (await this.ctx.storage.get('later')) || []){
-      if (now < due(p) - 1000){ keep.push(p); continue; }
+      if (now < due(p) - 1000) continue;
+      done.add(JSON.stringify(p));
+      const st = this.table.data;   // a move may come in while something is being sent
       if (p.kind === 'remind'){
         if (turnKey(st) === p.key && !this.looking(p.seat)) await this.send(p.seat, reminderMessage(st, p.seat, p.at, now, this.room(), this.env.APP_URL));
       } else if (!this.sawSince(p.seat, p.at) && !this.looking(p.seat) && stillDue(p.kind, p.seat, st)) await this.send(p.seat, p.message);
     }
+    // Read again: whatever was planned during the sending must stay.
+    const keep = ((await this.ctx.storage.get('later')) || []).filter(p => !done.has(JSON.stringify(p)));
     await this.ctx.storage.put('later', keep);
     if (keep.length) await this.ctx.storage.setAlarm(Math.min(...keep.map(due)));
   }
   async send(seat, message){
-    const sub = this.push[seat];
+    const id = this.seatId(seat), sub = this.push[id];
     if (!sub) return null;
     console.log(`push ${this.room()} ${seat}: ${message.title}`);   // visible with `wrangler tail`
     if (!this.env.VAPID_PRIVATE_JWK) return null;
     try {
       const res = await sendPush(this.env, sub, message);
       if (!res.ok) console.log(`push ${this.room()} ${seat} failed: ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`);
-      // the phone dropped this address (app deleted, notifications switched off)
-      if (res.status === 404 || res.status === 410){ delete this.push[seat]; await this.ctx.storage.put('push', this.push); }
+      // the phone dropped this address (app deleted, notifications switched off), unless it has sent a new one by now
+      if ((res.status === 404 || res.status === 410) && this.push[id] === sub){ delete this.push[id]; await this.ctx.storage.put('push', this.push); }
       return res;
     } catch (e) { console.log(`push ${this.room()} ${seat} failed: ${e}`); return null; }
   }
@@ -224,13 +261,30 @@ export class Table extends DurableObject {
 export class Codes extends DurableObject {
   async fetch(request){
     let rooms = (await this.ctx.storage.get('rooms')) || [];
+    const known = rooms.length > 0;
     if (request.method === 'POST'){
       const body = await request.json().catch(() => null);
       rooms = mergeCode(rooms, body && body.rooms);
-      await this.ctx.storage.put('rooms', rooms);
+      if (rooms.length) await this.ctx.storage.put('rooms', rooms);
     }
-    return json({rooms});
+    const res = json({rooms});
+    if (known) res.headers.set('x-known', '1');
+    return res;
   }
+  // As 'ip:…' the same class counts the codes one connection has tried (see askCode). A day after
+  // the first one it starts again.
+  async take(max){
+    const n = (await this.ctx.storage.get('tries')) || 0;
+    if (n >= max) return false;
+    if (!await this.ctx.storage.getAlarm()) await this.ctx.storage.setAlarm(Date.now() + 24 * 3600000);
+    await this.ctx.storage.put('tries', n + 1);
+    return true;
+  }
+  async giveBack(){
+    const n = (await this.ctx.storage.get('tries')) || 0;
+    if (n) await this.ctx.storage.put('tries', n - 1);
+  }
+  async alarm(){ await this.ctx.storage.delete('tries'); }
 }
 
 // When a planned item is due (items from before reminders only had `at`).

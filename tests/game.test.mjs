@@ -5,7 +5,7 @@ import {
   KEYS, score, totals, blank, clean, rollDice, toggleHeld, enterScore,
   undoAllowed, undoEntry, newRound, rematch, beginGame, loveTeam, computeStats,
   boxOptions, markBox, mergeResults, mergeRooms, normCode, takeSeat, editSeat, roomFromLink,
-  offlineGame, enterOwn, takeColumn, typeTotal, gameAt, packCode, readCode, filled
+  offlineGame, enterOwn, takeColumn, typeTotal, gameAt, packCode, readCode, filled, keepLast
 } from '../game.js';
 
 // A game in progress: both seats taken, p1's turn, dice already rolled once.
@@ -521,4 +521,69 @@ test('a typed total counts, but never replaces the score sheets', () => {
   takeColumn(s, 'p2', FULL2, 1, at);
   assert.deepEqual([s.history.length, s.history[0].s2[14]], [1, 50]);
   assert.equal(typeTotal(s, 'p2', 100, at), false, 'a read column is not typed over');
+});
+
+test('taking back the last entry removes this game, not one played without internet after it', () => {
+  const s = blank();
+  for (const x of ['p1', 'p2']){ s.seats[x] = {id: x, nick: x, yz: 0}; KEYS.forEach(k => { s.scores[x][k] = 0; }); }
+  delete s.scores.p2.chance;
+  s.status = 'playing'; s.turn = 'p2'; s.dice = [6, 6, 5, 5, 4]; s.rollsLeft = 1;
+  enterScore(s, 'p2', 'chance', '2026-12-24T09:00:00.000Z');
+  assert.equal(s.status, 'over');
+  s.history = mergeResults(s, [{at: '2026-12-24T12:00:00.000Z', p1: 270, p2: 200, n1: 'p1', n2: 'p2', y1: 0, y2: 0}]).history;
+  undoEntry(s, 'p2');
+  assert.deepEqual(s.history.map(h => h.p1), [270]);
+  assert.equal(s.status, 'playing');
+});
+
+// 60 finished games, some with score sheets, with draws and streaks across the 50-game limit.
+function manyGames(n = 60){
+  const sheet = i => KEYS.map((k, j) => (i + j) % 4 ? 5 : 0);
+  return Array.from({length: n}, (_, i) => ({at: new Date(Date.UTC(2026, 0, 1 + i * 6, 23, 30)).toISOString(), p1: 150 + i * 7 % 90, p2: i % 11 ? 150 + i * 13 % 90 : 150 + i * 7 % 90,
+    n1: 'Marcel', n2: 'Brokkoli', y1: i % 3 ? 0 : 1, y2: 0, ...(i % 2 ? {s1: sheet(i), s2: sheet(i + 1)} : {})}));
+}
+
+test('games beyond the last 50 stay in every number of the statistics', () => {
+  const all = manyGames();
+  let list = {history: [], past: null};
+  for (const g of all) list = keepLast(list.history.concat(g), list.past);
+  assert.equal(list.history.length, 50);
+  assert.equal(list.past.n, 10);
+  assert.deepEqual(computeStats(list.history, list.past), computeStats(all));
+  assert.deepEqual(clean(JSON.parse(JSON.stringify({history: list.history, past: list.past}))).past, list.past, 'the sums survive the sync');
+});
+
+test('the 51st game counts, and taking its last entry back loses nothing', () => {
+  const s = game({dice: [6, 6, 5, 5, 4], turn: 'p2', rollsLeft: 1});
+  s.history = manyGames(50);
+  const before = computeStats(s.history).games;
+  fillAllBut(s.scores.p1); fillAllBut(s.scores.p2, 'chance');
+  enterScore(s, 'p2', 'chance', '2027-01-01T10:00:00.000Z');
+  assert.equal(computeStats(s.history, s.past).games, before + 1);
+  undoEntry(s, 'p2');
+  assert.equal(computeStats(s.history, s.past).games, before);
+  enterScore(s, 'p2', 'chance', '2027-01-01T10:01:00.000Z');
+  assert.equal(computeStats(s.history, s.past).games, before + 1);
+});
+
+test('a game that is part of the sums already is not counted again', () => {
+  const all = manyGames(52), {history, past} = keepLast(all);
+  const room = {...clean({seats: {p1: {id: 'a', nick: 'Marcel'}, p2: {id: 'b', nick: 'Brokkoli'}}}), history, past};
+  assert.equal(mergeResults(room, [all[0], all[1], all[30]]).changed, 0);
+  const more = mergeResults(room, [{...all[51], at: '2027-03-01T10:00:00.000Z'}]);
+  assert.equal(more.changed, 1);
+  assert.equal(more.past.n, 3);
+});
+
+test('broken sums are dropped, broken parts of them are not believed', () => {
+  assert.equal(clean({past: 'x'}).past, null);
+  assert.equal(clean({past: {n: -1}}).past, null);
+  const p = clean({past: {n: 3, p1: {wins: 2, best: 'x'}, months: {'2026-01': {p1: 1, p2: 1, draws: 1}, nope: {}}, streak: {seat: 'p9', n: 4}}}).past;
+  assert.deepEqual([p.n, p.p1.wins, p.p1.best, Object.keys(p.months), p.streak.n], [3, 2, 0, ['2026-01'], 0]);
+});
+
+test('a game shortly after midnight counts for the month in Switzerland', () => {
+  const h = at => ({at, p1: 2, p2: 1, n1: '', n2: '', y1: 0, y2: 0});
+  assert.deepEqual(computeStats([h('2026-10-31T23:30:00.000Z')]).months.map(m => m.month), ['2026-11']);
+  assert.deepEqual(computeStats([h('')]).months, []);
 });

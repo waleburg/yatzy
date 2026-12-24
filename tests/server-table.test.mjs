@@ -1,0 +1,171 @@
+// The table on the server (server/src/index.js) with a stand-in for Cloudflare and for the push
+// service: who gets a notification, what happens to moves that come in while one is being sent, and
+// how many personal codes one connection can try.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { blank } from '../game.js';
+
+registerHooks({resolve: (name, ctx, next) => name === 'cloudflare:workers'
+  ? {url: 'data:text/javascript,export class DurableObject { constructor(ctx, env){ this.ctx = ctx; this.env = env; } }', shortCircuit: true} : next(name, ctx)});
+globalThis.WebSocketRequestResponsePair = class {};
+const { Table, Codes, default: worker } = await import('../server/src/index.js');
+
+const b64u = b => Buffer.from(b).toString('base64url');
+const ecdh = await crypto.subtle.generateKey({name: 'ECDH', namedCurve: 'P-256'}, true, ['deriveBits']);
+const vapid = await crypto.subtle.generateKey({name: 'ECDSA', namedCurve: 'P-256'}, true, ['sign']);
+const env = {APP_URL: 'https://example.test/', VAPID_SUBJECT: 'https://example.test/', VAPID_PUBLIC: 'x',
+  VAPID_PRIVATE_JWK: JSON.stringify(await crypto.subtle.exportKey('jwk', vapid.privateKey))};
+const p256dh = b64u(await crypto.subtle.exportKey('raw', ecdh.publicKey)), auth = b64u(new Uint8Array(16));
+const address = name => ({endpoint: 'https://web.push.apple.com/' + name, keys: {p256dh, auth}});
+
+// The push service: remembers which phone got something. `during` runs while the server waits for the answer.
+let sent = [], during = null, answer = 201;
+globalThis.fetch = async url => {
+  sent.push(String(url).split('/').pop());
+  const f = during; during = null;
+  if (f) await f();
+  return new Response(null, {status: answer});
+};
+console.log = () => {};
+
+async function start(data, stored = {}){
+  const box = new Map(Object.entries({table: {rev: 1, data, seen: []}, name: 'raum-test-1', ...stored}));
+  let alarm = null, ready;
+  const storage = {get: async k => structuredClone(box.get(k)), put: async (k, v) => { box.set(k, structuredClone(v)); },
+    getAlarm: async () => alarm, setAlarm: async t => { alarm = t; }};
+  const ctx = {storage, blockConcurrencyWhile: f => { ready = f(); }, setWebSocketAutoResponse(){}, getWebSockets: () => [], getWebSocketAutoResponseTimestamp: () => null};
+  const t = new Table(ctx, env);
+  await ready;
+  sent = []; during = null; answer = 201;
+  let n = 0;
+  const ws = {send(){}, deserializeAttachment: () => ({id: 'a'})};
+  return {
+    box, storage, alarm: () => t.alarm(),
+    update: patch => t.webSocketMessage(ws, JSON.stringify({t: 'update', id: 'u' + ++n, patch})),
+    set: d => t.webSocketMessage(ws, JSON.stringify({t: 'set', id: 's' + ++n, base: t.table.rev, data: d})),
+    push: (seat, id, sub) => t.setPush({seat, id, sub}),
+    data: () => t.table.data
+  };
+}
+const seat = (id, nick) => ({id, nick, emoji: '', react: null, notes: []});
+const game = (a, b, turn = 'p2') => ({...blank(), seats: {p1: a && seat(a, 'Marcel'), p2: b && seat(b, 'Brokkoli')}, status: a && b ? 'playing' : 'waiting', turn});
+const entry = (by, cat, pts) => ({turn: by === 'p1' ? 'p2' : 'p1', last: {seat: by, cat, pts}, [`scores.${by}.${cat}`]: pts});
+
+test('whoever sat there before gets no more notifications', async () => {
+  const t = await start(game('old', 'b'));
+  await t.push('p1', 'old', address('old'));
+  await t.update(entry('p2', 'chance', 20));
+  assert.deepEqual(sent, ['old']);
+  await t.set(blank());                                  // «Plätze freigeben»
+  await t.set(game('new', 'b'));
+  sent = [];
+  await t.update(entry('p2', 'chance', 20));
+  await t.update({'seats.p2.say': {k: 'text', t: 'nur für dich', n: 5}});
+  assert.deepEqual(sent, [], 'neither the turn nor a private message');
+  await t.push('p1', 'new', address('new'));
+  await t.update({'seats.p2.say': {k: 'text', t: 'nur für dich', n: 6}});
+  assert.deepEqual(sent, ['new']);
+  assert.ok(!JSON.stringify(t.box.get('push')).includes('/old'), 'the old address is forgotten');
+});
+
+test('the same people sitting down again keep their notifications, also on the other seat', async () => {
+  const t = await start(game('a', 'b'));
+  await t.push('p1', 'a', address('a'));
+  await t.push('p2', 'b', address('b'));
+  await t.set(blank());
+  await t.set(game('b', null));
+  await t.set(game('b', 'a', 'p1'));
+  sent = [];
+  await t.update(entry('p1', 'chance', 20));             // b wrote something, a is next
+  assert.deepEqual(sent, ['a']);
+});
+
+test('only a phone at the table can switch notifications on, but any phone its own off', async () => {
+  const t = await start(game('a', 'b'));
+  assert.equal((await t.push('p1', 'stranger', address('x'))).ok, false);
+  assert.equal((await t.push('p3', undefined, address('x'))).ok, false);
+  assert.equal((await t.push('p1', 'a', address('a'))).ok, true);
+  await t.set(blank());
+  assert.equal((await t.push('p1', 'a', null)).ok, true);
+  assert.deepEqual(t.box.get('push'), {});
+});
+
+test('addresses stored by seat move to the phone sitting there', async () => {
+  const old = name => ({endpoint: 'https://web.push.apple.com/' + name, p256dh, auth});
+  const t = await start(game('a', null), {push: {p1: old('a'), p2: old('gone')}});
+  assert.deepEqual(Object.keys(t.box.get('push')), ['a']);
+  await t.set(game('a', 'b'));
+  sent = [];
+  await t.update(entry('p2', 'chance', 20));
+  assert.deepEqual(sent, ['a']);
+});
+
+test('a refused address goes, but not a new one sent in the meantime', async () => {
+  const t = await start(game('a', 'b'));
+  await t.push('p1', 'a', address('a'));
+  answer = 410; during = () => t.push('p1', 'a', address('a2'));
+  await t.update(entry('p2', 'chance', 20));
+  assert.ok(t.box.get('push').a.endpoint.endsWith('/a2'));
+  await t.update({'seats.p2.react': {e: '😂', n: 7}});
+  assert.deepEqual(t.box.get('push'), {});
+});
+
+test('a reminder planned while another message is being sent stays', async () => {
+  const t = await start(game('a', 'b', 'p1'));
+  await t.push('p1', 'a', address('a'));
+  await t.push('p2', 'b', address('b'));
+  await t.storage.put('later', [{kind: 'react', seat: 'p1', message: {title: 'x'}, at: Date.now() - 80000, due: Date.now() - 5000}]);
+  during = () => t.update(entry('p1', 'chance', 20));    // a writes something while Apple's server is still busy
+  await t.alarm();
+  assert.deepEqual(t.box.get('later').map(p => p.kind + ' ' + p.seat), ['remind p2']);
+  assert.ok(await t.storage.getAlarm() > Date.now());
+  assert.deepEqual(sent, ['a', 'b']);
+});
+
+test('an entry taken back at once leaves the reminder for the right person', async () => {
+  const t = await start(game('a', 'b', 'p1'));
+  await t.push('p1', 'a', address('a'));
+  await t.push('p2', 'b', address('b'));
+  const before = structuredClone(t.data());
+  during = () => t.set(before);                          // «Rückgängig» while the message about the entry is on its way
+  await t.update(entry('p1', 'chance', 20));
+  assert.deepEqual(t.box.get('later').filter(p => p.kind === 'remind').map(p => p.seat), ['p1']);
+});
+
+// ---------- personal codes ----------
+function codes(){
+  const objects = new Map();
+  const get = name => {
+    if (!objects.has(name)){
+      const box = new Map(); let alarm = null;
+      const storage = {get: async k => structuredClone(box.get(k)), put: async (k, v) => { box.set(k, structuredClone(v)); }, delete: async k => box.delete(k), getAlarm: async () => alarm, setAlarm: async t => { alarm = t; }};
+      // like Cloudflare: nobody else gets in while one call waits for the storage
+      const o = new Codes({storage}, {}); let last = Promise.resolve();
+      objects.set(name, Object.fromEntries(['fetch', 'take', 'giveBack', 'alarm'].map(m => [m, (...a) => last = last.then(() => o[m](...a))])));
+    }
+    return objects.get(name);
+  };
+  const env = {CODES: {idFromName: n => n, get}, ALLOWED_ORIGINS: 'https://a.test'};
+  const ask = (code, ip, rooms) => worker.fetch(new Request('https://s.test/codes/' + code, {method: rooms ? 'POST' : 'GET', headers: {'CF-Connecting-IP': ip, Origin: 'https://a.test'}, body: rooms && JSON.stringify({rooms})}), env);
+  return {ask, get};
+}
+const mine = [{id: 'raum-aaaa1111', at: 1}];
+
+test('nobody can try out many codes, not even all at once', async () => {
+  const {ask, get} = codes();
+  assert.equal((await ask('tiger-lampe-47', '1.1.1.1', mine)).status, 200);
+  const all = await Promise.all(Array.from({length: 40}, (_, i) => ask('tiger-lampe-' + (100 + i), '2.2.2.2')));
+  assert.equal(all.filter(r => r.status === 200).length, 10);
+  const blocked = await ask('tiger-lampe-47', '2.2.2.2');
+  assert.equal(blocked.status, 429, 'now also the right one');
+  assert.equal(blocked.headers.get('access-control-allow-origin'), 'https://a.test', 'the app can read the answer');
+  assert.equal((await ask('tiger-lampe-47', '1.1.1.1')).status, 200, 'others are not affected');
+  await get('ip:2.2.2.2').alarm();                       // a day later
+  assert.deepEqual((await (await ask('tiger-lampe-47', '2.2.2.2')).json()).rooms, mine);
+});
+
+test('an own code can be used as often as needed', async () => {
+  const {ask} = codes();
+  for (let i = 0; i < 50; i++) assert.equal((await ask('tiger-lampe-47', '1.1.1.1', mine)).status, 200);
+});

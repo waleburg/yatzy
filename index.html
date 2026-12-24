@@ -123,8 +123,8 @@ button{font:inherit;color:inherit}
 .die.held{transform:translateY(-6px);box-shadow:inset 0 -4px 0 var(--die-edge),0 0 0 3px var(--gold),0 8px 14px rgba(0,0,0,.35)}
 .die .tag{position:absolute;left:50%;bottom:-19px;transform:translateX(-50%);font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--gold);visibility:hidden}
 .die.held .tag{visibility:visible}
-.die.rolling{animation:tumble .75s ease-out}
-@keyframes tumble{0%{transform:translateY(-16px) rotate(-38deg) scale(.9)}22%{transform:translateY(3px) rotate(26deg)}42%{transform:translateY(-9px) rotate(-17deg)}62%{transform:translateY(2px) rotate(10deg)}80%{transform:translateY(-3px) rotate(-4deg)}100%{transform:none}}
+.die.rolling{animation:tumble .5s cubic-bezier(.3,.7,.4,1)}
+@keyframes tumble{0%{transform:translateY(-14px) rotate(-30deg) scale(.9)}40%{transform:translateY(3px) rotate(18deg)}70%{transform:translateY(-3px) rotate(-6deg)}100%{transform:none}}
 @media (prefers-reduced-motion: reduce){.die.rolling{animation:none}.die,.chip{transition:none}.chip .live{animation:none}}
 
 .controls{display:flex;align-items:center;gap:10px;margin-top:22px}
@@ -364,6 +364,26 @@ details[open] > .mi .chev{transform:rotate(90deg)}
 .inline-lnk:disabled{text-decoration:none;color:var(--muted);cursor:default}
 .menu-sec .confirm{margin-top:8px}
 #verNote{text-align:center;margin:16px 0 0}
+/* the ways to play without internet, explained: three tiles, the chosen one in detail below */
+.ways{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+.ways button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:66px;padding:9px 4px;border-radius:12px;border:1.5px solid var(--grid);background:var(--paper);color:var(--fg);font:inherit;font-size:13.5px;font-weight:600;line-height:1.2;cursor:pointer}
+.ways button span{font-size:21px;line-height:1.2}
+.ways button[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--paper))}
+#waysSheet .sheet-card{height:900px;box-sizing:border-box}   /* always the same height, so nothing jumps when another tile is chosen */
+.way{display:none;margin-top:10px}
+.way.on{display:block}
+.way svg{display:block;width:100%;height:auto;max-height:118px;border-radius:12px;background:color-mix(in srgb,var(--grid) 26%,var(--paper))}
+.way h4{margin:12px 0 2px;font-size:16px;line-height:1.25;color:var(--fg);text-wrap:balance}
+.way > p{margin:0;font-size:13.5px;line-height:1.4;color:var(--muted);text-wrap:pretty}
+.way ol{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:way}
+.way li{counter-increment:way;display:grid;grid-template-columns:24px 1fr;gap:10px;font-size:14.5px;line-height:1.4;text-wrap:pretty}
+.way li::before{content:counter(way);width:24px;height:24px;border-radius:50%;background:var(--print);color:var(--paper);font-size:13px;font-weight:700;line-height:24px;text-align:center}
+.way .tip{margin-top:10px}
+.ways-all{margin-top:14px;padding-top:12px;border-top:1px dashed var(--grid-strong)}
+.ways-all h4{margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ways-all ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.45;color:var(--fg)}
+.ways-all li + li{margin-top:4px}
+#waysGo{width:100%;margin-top:14px}
 .keybox p{margin:0 0 8px}
 .keybox form{display:flex;gap:8px}
 .keybox input{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1.5px solid var(--grid-strong);background:var(--paper);color:var(--fg);font:inherit;font-size:16px;padding:0 10px}
@@ -395,6 +415,198 @@ details li{margin:3px 0}
 .share input{flex:1;min-width:0;min-height:48px;border-radius:12px;border:1.5px solid rgba(255,255,255,.3);background:rgba(0,0,0,.18);color:var(--felt-fg);font:inherit;font-size:14px;padding:0 12px}
 .share .btn{flex:none}
 #share input{min-height:40px;font-size:13px;text-align:center;color:var(--felt-muted)}
+/* ---------- the new score sheet (a setting in the menu) ---------- */
+/* .neo: it is switched on. .docked: a game is running, so the score, the whole sheet and the dice share the
+   screen without scrolling. Joining, names and QR codes keep the usual page. On a screen that is too short
+   the sheet scrolls between the score and the dice. */
+.cards{display:flex;flex-direction:column;margin:16px -6px 0;color:var(--print);filter:drop-shadow(0 1px 0 var(--grid)) drop-shadow(0 5px 12px rgba(20,39,63,.13))}
+.cards .half{display:flex;flex-direction:column;background:var(--paper)}
+.cards .half.upper{flex:none;border-radius:18px 18px 0 0;padding:9px 11px 3px}
+.cards .half.lower{flex:1;border-radius:0 0 18px 18px;padding:2px 11px 11px}
+/* the two halves hang together like a ticket: two notches and a line to tear */
+.cards .tear{flex:none;height:16px;position:relative;background:radial-gradient(circle at 0 50%,transparent 7px,var(--paper) 7.6px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 7px,var(--paper) 7.6px) right/51% 100% no-repeat}
+.cards .tear::after{content:"";position:absolute;left:15px;right:15px;top:7px;border-top:2px dashed var(--grid)}
+.cards h2{flex:none;display:flex;align-items:center;gap:12px;height:27px;margin:0;padding:0 2px 4px;font-size:15px;font-weight:700;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.cards h2 span{flex:1}
+.cards h2 small{font-size:12px;font-weight:400;color:var(--muted)}
+.cards h2 b{min-width:20px;padding-top:5px;font:700 20px/1 var(--font-pen);text-align:center;font-variant-numeric:tabular-nums}
+.cards .own{color:var(--own)} .cards .opp{color:var(--opp)}
+.cards .six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;height:84px}
+/* a box: mine large, the other one small. Tinted when mine is written, gold when the dice give points */
+.fld{position:relative;display:block;width:100%;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:11px;text-align:left;font:inherit;color:inherit;background:var(--paper);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--grid) 75%,transparent);transition:transform .16s ease,background .16s}
+.fld:not(:disabled){cursor:pointer}
+.fld:disabled{color:inherit}
+.fld.done{background:color-mix(in srgb,var(--grid) 20%,var(--paper));box-shadow:none}
+.fld .own,.fld .opp{font-family:var(--font-pen);font-weight:700;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
+.fld.up .own,.fld.up .opp{position:absolute;left:0;right:0}
+.fld.up .own{bottom:15px;font-size:27px}
+.fld.up .opp{bottom:1px;font-size:15px}
+.fld.can .own,.fld.nil .own{font-family:var(--font-ui);color:color-mix(in srgb,var(--gold) 22%,var(--fg))}
+.fld.up.can .own{bottom:23px;font-size:22px}
+.fld.up.nil .own{bottom:23px;font-size:19px}
+.fld.nil .own{font-weight:400;color:var(--muted)}
+.cards:not(.wait) .fld.can{z-index:1;background:color-mix(in srgb,var(--gold) 20%,var(--paper));box-shadow:inset 0 0 0 2px var(--gold)}
+.cards:not(.wait) .fld.sel{z-index:2;background:var(--gold);color:var(--gold-fg);box-shadow:0 6px 14px color-mix(in srgb,var(--gold) 55%,transparent);transform:scale(1.045)}
+.fld.sel .own{color:var(--gold-fg)!important}
+.fld.sel .opp{color:var(--gold-fg);opacity:.65}
+.cards.wait .can .own,.cards.wait .nil .own{visibility:hidden}
+.mini{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:28px;height:28px;padding:4px 4px 6px;border-radius:7px;background:var(--die);box-shadow:inset 0 -2px 0 var(--die-edge),0 0 0 1px rgba(20,39,63,.16)}
+.mini i{width:5px;height:5px;margin:auto;border-radius:50%}
+.mini i.on{background:var(--pip)}
+.fld.up .mini{position:absolute;left:50%;top:8px;margin-left:-14px}
+/* how far each of you is from the 63 points of the bonus */
+.cards .bonus{flex:none;display:flex;align-items:center;gap:10px;height:34px;padding:2px 2px 0;font-size:13px;color:var(--fg)}
+.cards .tracks{flex:1;display:grid;gap:4px}
+.cards .track{--c:var(--own);display:flex;height:10px;border-radius:6px;overflow:hidden;background:color-mix(in srgb,var(--c) 12%,var(--paper))}
+.cards .track.o{--c:var(--opp);height:5px}
+.cards .track i{width:0;border-radius:6px;background:var(--c);transition:width .6s cubic-bezier(.2,.8,.3,1)}
+.cards .track.won{--c:var(--gold)}
+.cards .track u{width:0;border-radius:0 6px 6px 0;background:repeating-linear-gradient(115deg,var(--gold) 0 5px,color-mix(in srgb,var(--gold) 45%,var(--paper)) 5px 9px)}
+.cards .coin{flex:none;display:grid;place-items:center;height:24px;padding:0 9px;border-radius:12px;font-weight:700;color:color-mix(in srgb,var(--gold) 45%,var(--fg));box-shadow:inset 0 0 0 1.5px var(--gold)}
+.cards .coin.won{background:var(--gold);color:var(--gold-fg)}
+.cards .coin.lost{color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--grid);text-decoration:line-through}
+/* combinations: two lists read from top to bottom, Yatzy closes the sheet */
+.cards .combos{flex:1;min-height:215px;display:grid;grid-template:minmax(0,4.25fr) minmax(0,1fr)/minmax(0,.455fr) minmax(0,.545fr);gap:6px}
+.cards .col{position:relative;min-height:0;display:grid;grid-auto-rows:minmax(0,1fr);border-radius:13px;background:var(--paper)}
+.cards .col::after{content:"";position:absolute;inset:0;border-radius:13px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--grid) 75%,var(--paper));pointer-events:none}
+.cards .col.last{grid-column:1/3}
+.fld.lo{display:grid;grid-template-columns:minmax(0,1fr) 38px 21px;align-items:center;padding:0 7px 0 10px;border-radius:0;box-shadow:none}
+.fld.lo+.fld.lo{border-top:1px solid color-mix(in srgb,var(--grid) 60%,transparent)}
+.fld.lo:first-child{border-radius:13px 13px 0 0} .fld.lo:last-child{border-radius:0 0 13px 13px} .last .fld.lo{border-radius:13px}
+.cards:not(.wait) .fld.lo.can{border-radius:11px;border-color:transparent}
+.cards:not(.wait) .fld.lo.sel{transform:scale(1.025)}
+.fld .tx{min-width:0;display:flex;flex-direction:column;gap:4px}
+.fld .cat{font-size:13.5px;font-weight:600;line-height:1;white-space:nowrap}
+.fld.lo .own{grid-column:2;font-size:25px;padding-top:5px}
+.fld.lo.can .own{font-size:20px;padding-top:0} .fld.lo.nil .own{font-size:18px;padding-top:0}
+.fld.lo .opp{grid-column:3;font-size:16px;padding-top:4px}
+/* what the combination looks like, in little dice */
+.fld .pic{display:flex;gap:2px}
+.fld .pic i{width:10px;height:10px;border-radius:3px;font:700 8px/10px var(--font-ui);text-align:center;color:var(--muted);box-shadow:inset 0 0 0 1px var(--grid)}
+.fld .pic .x{background:color-mix(in srgb,var(--print) 58%,var(--paper));box-shadow:none}
+.fld .pic .y{background:color-mix(in srgb,var(--print) 26%,var(--paper));box-shadow:none}
+.fld.done .pic{opacity:.45}
+.last .tx{flex-direction:row;align-items:center;gap:12px}
+.last .cat{font-size:15px;font-weight:700}
+.last .pic{gap:4px}
+.last .mini{width:21px;height:21px;padding:3px 3px 4px;border-radius:5.5px}
+.last .mini i{width:3.6px;height:3.6px;border-radius:50%;box-shadow:none}
+.fld .fresh{animation:pen .6s ease-out}
+.fld.hit{animation:hit 1.6s ease-out}
+@keyframes hit{0%,60%{z-index:1;border-radius:11px;box-shadow:inset 0 0 0 2px var(--opp)}}
+/* nobody's phone in particular (real dice, spectators): both the same size */
+.even .fld.up .own{bottom:19px;font-size:21px} .even .fld.up .opp{bottom:0;font-size:21px}
+.even .fld.lo{grid-template-columns:minmax(0,1fr) 29px 29px;padding-right:5px}
+.even .fld.lo .own,.even .fld.lo .opp{padding-top:5px;font-size:20px}
+.even .track,.even .track.o{height:7px}
+/* the score above, the dice within reach of the thumb */
+.dock{position:sticky;bottom:0;z-index:5;margin:0 calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding:11px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px) * .8) max(16px,env(safe-area-inset-left,0px));
+  background:linear-gradient(var(--felt),var(--felt-deep));color:var(--felt-fg);border-radius:22px 22px 0 0;box-shadow:0 -5px 18px rgba(0,0,0,.2)}
+html.docked{padding-bottom:0}
+.docked .wrap{display:flex;flex-direction:column;padding-block:0;min-height:min(100vh - env(safe-area-inset-top,0px),940px);min-height:min(100dvh - env(safe-area-inset-top,0px),940px)}
+.docked .tray{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;padding-bottom:12px}
+.docked .cards{flex:1;margin:10px -6px}
+.docked .players{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin-top:9px}
+.docked .chip{position:relative;justify-content:center;height:48px;padding:0 10px;gap:1px;border-radius:13px;background:rgba(255,255,255,.07)}
+.docked .chip.idle{opacity:1}
+.docked .chip.turn,.docked .chip.win{border-color:var(--gold);background:rgba(227,167,47,.16)}
+.docked .chip .nm{font-size:15px;flex:1}
+.docked .chip .dot{width:11px;height:11px}
+/* with a symbol the name itself has the player's colour, and no dot takes away its room */
+.docked .chip.sym .dot{display:none} .docked .chip.sym .label{color:var(--seat)}
+.docked .chip .live{position:absolute;top:-4px;right:12px} .docked .chip:first-child .live{right:auto;left:12px}
+.docked .chip .tot{padding-top:5px;font-size:28px}
+.docked .chip .role{display:none}
+.docked .chip:last-child .line,.docked .chip:last-child .nm{flex-direction:row-reverse}
+.docked .chip:last-child .label{text-align:right}
+/* two phones without internet: each side has its own round, so it stays written there */
+.docked.two .chip .role{display:block;font-size:10px;letter-spacing:.06em;line-height:1.1}
+.docked.two .chip .line{height:27px}
+.docked.two .chip:last-child .role{text-align:right}
+.docked.two .chip .tot{font-size:25px}
+.chip .gain{position:absolute;right:60px;top:-11px;padding:4px 6px;border-radius:8px;background:var(--gold);color:var(--gold-fg);font-size:12.5px;font-weight:700;line-height:1;box-shadow:0 2px 5px rgba(0,0,0,.3);animation:pop .2s ease-out}
+.chip:last-child .gain{right:auto;left:60px}
+@keyframes pop{from{opacity:0;transform:scale(.7)}}
+.players .mid{text-align:center;font-size:11px;line-height:1.25;color:var(--felt-muted)}
+.players .mid b{display:block;font-size:15px;color:var(--felt-fg);font-variant-numeric:tabular-nums}
+.docked .status{flex-direction:row;justify-content:center;align-items:baseline;gap:8px;min-height:0;margin-top:0}
+.docked .status strong{flex:none;max-width:100%;font-size:17px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.docked .status span{min-width:0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.docked .status span:empty{display:none}
+.docked .handover{margin:0;padding:4px 10px;font-size:15px}
+.docked .handover:not([hidden]) + .status{display:none}
+.docked .dice{margin-top:15px}
+.docked .controls{margin-top:21px}
+/* a box is chosen: the gold button gets the whole row, only ✕ stays beside it */
+.controls.choice .rolls,.controls.choice .react-btn{display:none}
+.docked #cancel{width:48px;padding:0}
+.docked #primary{padding-inline:8px}
+.docked .react-panel{position:absolute;left:12px;right:12px;bottom:calc(100% + 8px);margin:0;padding:10px;background:var(--felt-deep);box-shadow:0 0 0 1px rgba(255,255,255,.14),0 14px 34px rgba(0,0,0,.45)}
+.dock:has(.react-panel:not([hidden])){z-index:7}   /* on a very low screen the emojis may cover the score */
+.docked .off-hint{margin-top:10px;padding-top:10px}
+.docked .dock:has(#offHint:not([hidden])) .dice{display:none}
+.docked .share{display:none}
+.docked .over{margin-top:8px;gap:6px}
+.docked .over-scores{display:none}
+.docked .over-facts{gap:2px}
+.docked .over-facts li{padding:3px 2px}
+.docked .over .felt-note{margin:0;font-size:13px}
+.docked .over:not([hidden]) ~ .controls{margin-top:12px}
+.docked .over:not([hidden]) ~ .controls .rolls{display:none}
+/* messages appear above the dice, not on them */
+.docked .toast,.docked .note-love{bottom:calc(var(--dock,230px) + 12px)}
+.docked .reaction.mine{bottom:calc(var(--dock,230px) + 20px)}
+/* statistics live in the menu there */
+.menu-sec .foot{margin:0} .menu-sec .foot p:empty{display:none}
+.menu-sec #statsBox{border:1.5px solid var(--grid);border-radius:12px}
+.menu-sec #statsBox summary{gap:10px;min-height:48px;font-size:15px;color:var(--fg);list-style:none}
+.menu-sec #statsBox summary::-webkit-details-marker{display:none}
+.menu-sec #statsBox summary::before{content:"📊";width:22px;text-align:center;font-size:16px}
+.menu-sec #statsBox summary::after{content:"›";margin-left:auto;font-size:18px;color:var(--muted);transition:transform .15s}
+.menu-sec #statsBox[open] summary::after{transform:rotate(90deg)}
+/* real dice: one tap on a box, then whose points they are */
+.pick-seat{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:12px;padding:4px;border-radius:12px;background:color-mix(in srgb,var(--grid) 45%,var(--paper))}
+.pick-seat button{min-height:40px;min-width:0;padding:0 8px;border:none;border-radius:9px;background:none;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.pick-seat button[aria-pressed="true"]{background:var(--seat);color:var(--paper)}
+/* a tall screen (tablet, computer) */
+@media (min-height:960px){.docked .dock{border-radius:22px}}
+/* a short one (iPhone SE, or Safari with its address bar) */
+@media (max-height:760px){
+  .docked .tray{padding-top:8px;padding-bottom:9px}
+  .docked .chip{height:40px} .docked .chip .tot{font-size:24px}
+  .docked.two .chip{height:44px} .docked.two .chip .line{height:23px} .docked.two .chip .tot{font-size:22px}
+  .docked .dock{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px) * .8)}
+  .docked .status strong{line-height:1.3}
+  .docked .dice{grid-template-columns:repeat(5,50px);gap:15px;margin-top:13px}
+  .docked .controls{margin-top:17px}
+  .docked .btn,.docked .react-btn{min-height:42px;height:42px} .docked .react-btn{width:42px}
+  .docked .cards{margin:7px -8px}
+  .docked .half.upper{padding-top:6px} .docked .half.lower{padding-bottom:8px}
+  .docked .cards h2{height:24px;font-size:14px}
+  .docked .six{height:70px;gap:5px}
+  .docked .tear{height:12px} .docked .tear::after{top:5px}
+  .docked .bonus{height:27px}
+  .docked .up .mini{width:23px;height:23px;margin-left:-11.5px;top:5px;padding:3px 3px 5px} .docked .up .mini i{width:4px;height:4px}
+  .docked .fld.up .own{bottom:12px;font-size:22px} .docked .fld.up.can .own{bottom:18px;font-size:19px} .docked .fld.up.nil .own{bottom:18px;font-size:17px} .docked .fld.up .opp{bottom:0;font-size:13px}
+  .docked .even .fld.up .own{bottom:15px;font-size:18px} .docked .even .fld.up .opp{bottom:-1px;font-size:18px}
+  .docked .combos{gap:5px;min-height:176px}
+  .docked .over{margin-top:5px;gap:4px} .docked .over-facts{gap:0} .docked .over-facts li{padding:2px}
+  .docked .fld.lo{grid-template-columns:minmax(0,1fr) 34px 20px;padding:0 6px 0 9px}
+  .docked .fld .cat{font-size:13px} .docked .fld .tx{gap:2px} .docked .last .tx{gap:10px}
+  .docked .fld .pic i{width:8px;height:8px;border-radius:2.5px;font-size:7px;line-height:8px}
+  .docked .last .mini{width:18px;height:18px} .docked .last .mini i{width:3px;height:3px}
+  .docked .fld.lo .own{font-size:21px;padding-top:4px} .docked .fld.lo.can .own{font-size:18px;padding-top:0} .docked .fld.lo.nil .own{font-size:17px;padding-top:0} .docked .fld.lo .opp{font-size:15px;padding-top:3px}
+  .docked .even .fld.lo{grid-template-columns:minmax(0,1fr) 27px 27px;padding-right:4px} .docked .even .fld.lo .own,.docked .even .fld.lo .opp{font-size:18px;padding-top:4px}
+}
+/* a phone on its side: nothing stays fixed, everything scrolls */
+@media (max-height:500px) and (orientation:landscape){.docked .tray,.docked .dock{position:relative;top:0}}
+@media (max-width:359px){
+  .docked .players .mid{display:none} .docked .players{grid-template-columns:1fr 1fr}
+  .docked .dice{gap:9px}
+  .cards .fld.lo,.docked .cards .fld.lo,.docked .even .fld.lo{grid-template-columns:minmax(0,1fr) 25px 19px;padding:0 4px 0 7px}
+  .cards .fld .cat,.docked .fld .cat{font-size:12px;letter-spacing:-.01em} .cards .fld.lo .own,.docked .fld.lo .own,.docked .even .fld.lo .own{font-size:18px} .cards .fld.lo .opp,.docked .fld.lo .opp,.docked .even .fld.lo .opp{font-size:14px}
+}
+@media (prefers-reduced-motion: reduce){.fld,.cards .track i{transition:none}.fld.hit,.fld .fresh,.chip .gain{animation:none}}
 </style>
 </head>
 <body>
@@ -421,6 +633,7 @@ details li{margin:3px 0}
     </div>
     <div class="tables-pop" id="tablesPop" hidden><ul class="tables" id="popList"></ul></div>
     <div class="players" id="players"></div>
+    <div id="play"><!-- moves to the dock below the new score sheet while a game runs -->
     <div class="handover" id="handover" hidden></div>
     <div class="status" id="status" role="status" aria-live="polite"><strong id="statusMain">Der Tisch wird vorbereitet…</strong><span id="statusSub"></span></div>
     <div class="chooser" id="chooser" hidden></div>
@@ -435,6 +648,7 @@ details li{margin:3px 0}
         <button class="felt-lnk" id="codeHome" type="button">Zurück zum Online-Tisch</button>
         <button class="felt-lnk" id="codeUndo" type="button">↶ Rückgängig</button>
         <button class="felt-lnk" id="codeType" type="button">Kamera geht nicht? Punkte eintippen</button>
+        <button class="felt-lnk" id="codeWays" type="button">So funktioniert es</button>
       </div>
       <form class="type-form" id="typeForm" hidden novalidate>
         <input id="typeInput" inputmode="numeric" maxlength="3" autocomplete="off">
@@ -444,7 +658,7 @@ details li{margin:3px 0}
     <div class="controls" id="controls">
       <div class="rolls" id="rolls" aria-label="Verbleibende Würfe"></div>
       <button class="btn" id="primary" type="button" disabled>Würfeln</button>
-      <button class="btn ghost" id="cancel" type="button" hidden>Abbrechen</button>
+      <button class="btn ghost" id="cancel" type="button" aria-label="Abbrechen" hidden>Abbrechen</button>
       <button class="btn ghost" id="undoBtn" type="button" hidden>↶ <span>Rückgängig</span></button>
       <button class="react-btn" id="reactBtn" type="button" aria-expanded="false" aria-controls="reactPanel" aria-label="Reaktion senden" hidden>😊</button>
       <button class="react-btn" id="codeBtn" type="button" aria-label="Stand austauschen" hidden></button>
@@ -490,6 +704,7 @@ details li{margin:3px 0}
       <button class="btn" type="button" id="shareBtn">Link senden</button>
       <input id="shareUrl" readonly aria-label="Link zu eurem Tisch">
     </div>
+    </div>
   </section>
 
   <section class="pad" id="pad" aria-label="Spielblock">
@@ -501,8 +716,10 @@ details li{margin:3px 0}
       <tbody id="rows"></tbody>
     </table>
   </section>
+  <section class="cards" id="cards" aria-label="Spielblock" hidden></section>
+  <section class="dock" id="dock" aria-label="Würfel" hidden></section>
 
-  <div class="foot">
+  <div class="foot" id="foot">
     <details id="statsBox" hidden>
       <summary>Statistik</summary>
       <div id="stats"></div>
@@ -513,6 +730,7 @@ details li{margin:3px 0}
 <div class="sheet" id="picker" hidden>
   <div class="sheet-card" id="pickCard" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
     <div class="sheet-head"><strong id="pickTitle"></strong><span id="pickSub"></span></div>
+    <div class="pick-seat" id="pickSeat" role="group" aria-label="Für wen?" hidden></div>
     <div class="vals" id="pickVals"></div>
     <div class="row">
       <button class="lnk danger" type="button" id="pickClear">Feld leeren</button>
@@ -538,6 +756,7 @@ details li{margin:3px 0}
         <button class="lnk danger" type="button" id="confirmYes">Ja</button>
       </div>
     </section>
+    <section class="menu-sec" id="secMore" hidden></section>
     <section class="menu-sec" id="secTables">
       <h3>Tische</h3>
       <ul class="tables" id="tablesList"></ul>
@@ -559,9 +778,10 @@ details li{margin:3px 0}
           <div class="keybox">
             <p class="note" id="keyText"></p>
             <form id="keyForm">
-              <input id="keyInput" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="z. B. brokkoli-2207" aria-label="Persönlicher Code">
+              <input id="keyInput" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Dein Code" aria-label="Persönlicher Code">
               <button class="lnk" type="submit" id="keyBtn">Sichern</button>
             </form>
+            <button class="inline-lnk" type="button" id="keyIdea">🎲 Sicheren Code vorschlagen</button>
           </div>
         </details>
       </div>
@@ -572,11 +792,13 @@ details li{margin:3px 0}
         <button class="mi" type="button" data-view="handy"><span class="ic" aria-hidden="true">📱</span><span class="grow">Ein Handy, weitergeben<small>Ihr würfelt beide auf diesem Handy</small></span><span class="chev" aria-hidden="true">›</span></button>
         <button class="mi" type="button" data-view="qr"><span class="ic" aria-hidden="true">📲</span><span class="grow">Zwei Handys mit QR-Code<small>Jede Person würfelt auf dem eigenen</small></span><span class="chev" aria-hidden="true">›</span></button>
         <button class="mi" type="button" data-view="papier"><span class="ic" aria-hidden="true">🎲</span><span class="grow">Echte Würfel<small>Das Handy ist nur der Spielblock</small></span><span class="chev" aria-hidden="true">›</span></button>
+        <button class="mi" type="button" id="menuWays"><span class="ic" aria-hidden="true">💡</span><span class="grow">So funktioniert es<small>Welche Art passt zu euch?</small></span><span class="chev" aria-hidden="true">›</span></button>
       </div>
     </section>
     <section class="menu-sec" id="secSettings">
       <h3>Einstellungen</h3>
       <div class="menu-list">
+        <div class="mi" id="sheetRow"><span class="ic" aria-hidden="true">📝</span><span class="grow">Neuer Spielblock<small>Alle Felder auf einen Blick, Würfel unten</small></span><button class="switch" type="button" id="sheetSwitch" role="switch" aria-checked="false" aria-label="Neuer Spielblock"></button></div>
         <div class="mi" id="soundRow"><span class="ic" aria-hidden="true">🔈</span><span class="grow">Ton<small>Ein Gong, wenn du dran bist</small></span><button class="switch" type="button" id="soundSwitch" role="switch" aria-checked="true" aria-label="Ton"></button></div>
         <div class="mi" id="pushRow" hidden><span class="ic" aria-hidden="true">🔔</span><span class="grow">Benachrichtigungen<small id="pushText"></small><button class="inline-lnk" type="button" id="pushTest" hidden>Test senden</button></span><button class="switch" type="button" id="pushSwitch" role="switch" aria-checked="false" aria-label="Benachrichtigungen"></button></div>
       </div>
@@ -598,6 +820,79 @@ details li{margin:3px 0}
       </div>
     </section>
     <p class="note" id="verNote"></p>
+  </div>
+</div>
+<div class="sheet" id="waysSheet" hidden>
+  <div class="sheet-card tall" role="dialog" aria-modal="true" aria-labelledby="waysTitle">
+    <div class="menu-head"><strong id="waysTitle">Ohne Internet spielen</strong><button class="lnk" type="button" id="waysClose">Schliessen</button></div>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="w-who" viewBox="0 0 40 46"><circle cx="20" cy="13" r="10" fill="currentColor"/><path d="M2 46c0-12 8-19 18-19s18 7 18 19z" fill="currentColor"/></symbol>
+      <symbol id="w-phone" viewBox="0 0 52 88"><rect x="2" y="2" width="48" height="84" rx="10" fill="var(--paper)" stroke="var(--fg)" stroke-width="3"/><path d="M20 9h12" stroke="var(--fg)" stroke-width="3" stroke-linecap="round"/></symbol>
+      <symbol id="w-die" viewBox="0 0 30 30"><rect x="1" y="1" width="28" height="28" rx="7" fill="var(--die)" stroke="var(--die-edge)" stroke-width="2"/><g fill="var(--pip)"><circle cx="9" cy="9" r="2.7"/><circle cx="21" cy="9" r="2.7"/><circle cx="15" cy="15" r="2.7"/><circle cx="9" cy="21" r="2.7"/><circle cx="21" cy="21" r="2.7"/></g></symbol>
+    </svg>
+    <div class="ways" id="waysTabs" role="group" aria-label="Arten, ohne Internet zu spielen">
+      <button type="button" data-way="handy"><span aria-hidden="true">📱</span>Ein Handy</button>
+      <button type="button" data-way="qr"><span aria-hidden="true">📲</span>Zwei Handys</button>
+      <button type="button" data-way="papier"><span aria-hidden="true">🎲</span>Echte Würfel</button>
+    </div>
+    <section class="way" data-way="handy">
+      <svg viewBox="0 0 320 118" aria-hidden="true">
+        <use href="#w-who" x="28" y="40" width="48" height="55" style="color:var(--ink1)"/><use href="#w-who" x="244" y="40" width="48" height="55" style="color:var(--ink2)"/>
+        <use href="#w-phone" x="134" y="15" width="52" height="88"/><use href="#w-die" x="146" y="46" width="28" height="28"/>
+        <g fill="none" stroke="var(--gold)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M88 46c10-12 24-16 36-14M117 25l8 7-8 7"/><path d="M232 74c-10 12-24 16-36 14M203 95l-8-7 8-7"/></g>
+      </svg>
+      <h4>Ihr teilt euch ein Handy</h4>
+      <p>Passt, wenn ihr nebeneinander sitzt. Am schnellsten gestartet.</p>
+      <ol>
+        <li><span>Wählt, wer spielt.</span></li>
+        <li><span>Würfle bis zu dreimal und trag deine Punkte ein.</span></li>
+        <li><span>Gib das Handy weiter. Yatzy zeigt, wer dran ist.</span></li>
+      </ol>
+      <p class="tip">Falsches Feld erwischt? «Rückgängig» geht, bis die andere Person würfelt.</p>
+    </section>
+    <section class="way" data-way="qr">
+      <svg viewBox="0 0 320 118" aria-hidden="true">
+        <use href="#w-who" x="16" y="40" width="48" height="55" style="color:var(--ink1)"/><use href="#w-who" x="256" y="40" width="48" height="55" style="color:var(--ink2)"/>
+        <use href="#w-phone" x="78" y="15" width="52" height="88"/><use href="#w-phone" x="190" y="15" width="52" height="88"/>
+        <path fill="var(--fg)" d="M90 44h11v11H90zm3 3v5h5v-5zM107 44h11v11h-11zm3 3v5h5v-5zM90 61h11v11H90zm3 3v5h5v-5zM107 61h4v4h-4zM114 61h4v4h-4zM107 68h4v4h-4zM114 68h4v4h-4zM103 57h3v3h-3z"/>
+        <g fill="none" stroke="var(--gold)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M202 52v-7h7M223 45h7v7M230 64v7h-7M209 71h-7v-7M206 58h20"/><path d="M142 51h34M169 44l8 7-8 7M178 71h-34M151 64l-8 7 8 7"/></g>
+      </svg>
+      <h4>Jede Person würfelt auf dem eigenen Handy</h4>
+      <p>Passt, wenn beide ihr Handy dabei haben. Niemand muss warten.</p>
+      <ol>
+        <li><span><b>Erstes Handy:</b> Wähle, wer spielt. Es zeigt jetzt einen Code.</span></li>
+        <li><span><b>Zweites Handy:</b> Tippe im Menü auch auf «Zwei Handys mit QR-Code» und dann auf «Code scannen».</span></li>
+        <li><span><b>Erstes Handy:</b> Tippe auf «Los geht’s». Jetzt füllt jede Person ihre eigene Spalte.</span></li>
+        <li><span><b>Am Schluss</b> scannt ihr gegenseitig eure Codes und seht, wer gewonnen hat.</span></li>
+      </ol>
+      <p class="tip">Zwischendurch vergleichen? Der runde Knopf neben «Würfeln» zeigt deinen Code. Geht die Kamera nicht, tippt ihr am Schluss die Punkte ein.</p>
+    </section>
+    <section class="way" data-way="papier">
+      <svg viewBox="0 0 320 118" aria-hidden="true">
+        <use href="#w-who" x="16" y="40" width="48" height="55" style="color:var(--ink1)"/><use href="#w-who" x="256" y="40" width="48" height="55" style="color:var(--ink2)"/>
+        <use href="#w-die" x="80" y="58" width="36" height="36" transform="rotate(-12 98 76)"/><use href="#w-die" x="112" y="32" width="36" height="36" transform="rotate(14 130 50)"/>
+        <use href="#w-phone" x="180" y="15" width="52" height="88"/>
+        <g stroke-width="3.5" stroke-linecap="round"><path d="M190 38h10M190 51h10M190 64h10M190 77h10" stroke="var(--grid-strong)"/><path d="M207 38h5M207 51h5M207 64h5" stroke="var(--ink1)"/><path d="M218 38h5M218 51h5" stroke="var(--ink2)"/></g>
+      </svg>
+      <h4>Ihr würfelt mit echten Würfeln</h4>
+      <p>Passt, wenn ihr fünf Würfel dabei habt. Das Handy ersetzt Block und Stift.</p>
+      <ol>
+        <li><span>Wählt, wer spielt, und legt das Handy in die Mitte.</span></li>
+        <li><span>Würfelt am Tisch, bis zu dreimal pro Zug.</span></li>
+        <li><span>Tippt auf das Feld und wählt die Punkte. Yatzy zählt zusammen.</span></li>
+      </ol>
+      <p class="tip">Falsch eingetragen? Tippt das Feld nochmals an und wählt neu.</p>
+    </section>
+    <button class="btn" type="button" id="waysGo"></button>
+    <div class="ways-all">
+      <h4>Gilt für alle drei</h4>
+      <ul>
+        <li>Öffnet Yatzy vorher einmal mit Internet, auf jedem Handy, das mitspielt.</li>
+        <li>Wählt ihr am Anfang einen eurer Tische, kommt das fertige Spiel in eure Statistik, sobald wieder Internet da ist.</li>
+        <li>Euer Online-Spiel bleibt, wie es ist. Auch das Spiel ohne Internet könnt ihr unterbrechen und später weiterspielen.</li>
+        <li>Emojis, Nachrichten und Benachrichtigungen gibt es nur online.</li>
+      </ul>
+    </div>
   </div>
 </div>
 <div class="sheet" id="seatSheet" hidden>
@@ -655,13 +950,13 @@ import {
   rollDice, toggleHeld, enterScore, undoAllowed, undoEntry, newRound, rematch, beginGame, takeSeat, editSeat, loveTeam, computeStats,
   boxOptions, markBox, mergeResults, mergeRooms, normCode, applyPatch, roomFromLink, BOX_MAX, ROOM_RE,
   offlineGame, enterOwn, takeColumn, typeTotal, gameAt, packCode, readCode, TOTAL_MAX
-} from './game.js?r=15';   // raise the number when game.js changes, so no phone mixes old and new
+} from './game.js?r=16';   // raise the number when game.js changes, so no phone mixes old and new
                           // (r, not v: service workers up to version 7 answer an unknown ?v= with an old copy)
 import { encode as qrEncode, decode as qrDecode } from './qr.js?r=1';
 // The own server on Cloudflare (server/). Without it the page runs on one phone only.
 const SERVER_URL = 'https://yatzy.marcel-waelti.workers.dev';
 // Shown at the bottom of the page. Raise it with every change, so each phone shows which one it has.
-const VERSION = '20 · 19.12.2026';
+const VERSION = '21 · 24.12.2026';
 
 (() => {
   const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
@@ -689,6 +984,8 @@ const VERSION = '20 · 19.12.2026';
   let chain = Promise.resolve();
   let hereUntil = {p1: 0, p2: 0}, hereTimer = null;   // until when each seat counts as "in the app"
   let reactOpen = false;                               // the emoji panel behind the 😊 button
+  let neo = false;                                     // the new score sheet, a setting of this phone
+  try { neo = localStorage.getItem('yatzy-sheet') === 'new'; } catch(_) {}
 
   const $ = id => document.getElementById(id);
 
@@ -770,7 +1067,8 @@ const VERSION = '20 · 19.12.2026';
   const rand = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return (a[0] % 6) + 1; };
 
   function roll(){
-    if (!isMyTurn() || S.rollsLeft <= 0 || isTumbling()) return;
+    if (!isMyTurn() || S.rollsLeft <= 0 || performance.now() - rolledAt < ROLL_MS) return;
+    rolledAt = performance.now();
     selected = null;
     const fresh = [0,1,2,3,4].map(rand);
     commit(s => rollDice(s, fresh));
@@ -890,7 +1188,7 @@ const VERSION = '20 · 19.12.2026';
     selected = null;
     commit(s => {
       const fresh = blank();
-      if (mode === 'local'){ fresh.status = 'setup'; fresh.history = s.history; }
+      if (mode === 'local'){ fresh.status = 'setup'; fresh.history = s.history; fresh.past = s.past; }
       Object.keys(s).forEach(k => delete s[k]);
       Object.assign(s, fresh);
     }, true);
@@ -954,7 +1252,7 @@ const VERSION = '20 · 19.12.2026';
   }
   function startOffline(k){
     kind = k; paper = k === 'paper'; mode = 'local';
-    const hash = '#' + Object.keys(VIEWS).find(v => VIEWS[v] === k);
+    const hash = '#' + viewOf(k);
     if (location.hash !== hash) history.replaceState(null, '', hash);
     const game = savedGame(k, loadJSON('yatzy-off-now', {})[k]);
     if (game){ S = game.s; off = game.off; }
@@ -986,7 +1284,7 @@ const VERSION = '20 · 19.12.2026';
       S = offlineGame(free ? null : cachedTable(at));
       off = {room: free ? '' : at, at: null, ...(kind === 'two' ? pairing(seat) : {})};
       if (game){
-        S.history = game.s.history; S.starter = other(game.s.starter);
+        S.history = game.s.history; S.past = game.s.past; S.starter = other(game.s.starter);
         if (free) for (const x of SEATS) if (game.s.seats[x]) S.seats[x] = {...game.s.seats[x], yz: 0};   // the names, to confirm
       }
       S.turn = kind === 'two' ? off.seat : S.starter;
@@ -1055,7 +1353,7 @@ const VERSION = '20 · 19.12.2026';
   function tableCard(id){
     const at = id === here(), t = at ? S : cachedTable(id);
     if (!t || emptyTables.has(id)) return {id, at, name: emptyTables.has(id) ? 'Leerer Tisch' : 'Tisch ' + id.replace('raum-', ''), text: emptyTables.has(id) ? 'Noch niemand am Tisch' : navigator.onLine ? 'Lädt…' : 'Ohne Internet keine Details', rank: 3};
-    const me = ownSeat(t), seated = SEATS.filter(x => t.seats[x]), a = me || 'p1', b = other(a), w = winsOf(t.history);
+    const me = ownSeat(t), seated = SEATS.filter(x => t.seats[x]), a = me || 'p1', b = other(a), w = winsOf(t);
     const name = me && t.seats[b] ? seatLabel(b, t) : bothSeated(t) ? vsText(t) : seated.length && !me ? seatLabel(seated[0], t) : me ? 'Noch allein' : 'Noch niemand am Tisch';
     const wins = t.history.length ? ` · Siege ${w[a]} – ${w[b]}` : '';
     if (t.status !== 'playing' || !bothSeated(t)) return {id, at, name, text: seated.length === 1 ? 'Wartet auf eine zweite Person' : 'Kein Spiel' + wins, rank: 2};
@@ -1219,10 +1517,11 @@ const VERSION = '20 · 19.12.2026';
   addEventListener('online', syncOutbox);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncOutbox(); });
   // The games the statistics show: those of the table, with the ones still waiting here.
-  function historyOf(st){
-    if (!st || !kind || !off || !off.room) return st ? st.history : [];
+  // {history: the last ones, past: the sums of those before}
+  function gamesOf(st){
+    if (!st || !kind || !off || !off.room) return st || {history: [], past: null};
     const t = cachedTable(off.room), mine = outbox().filter(x => x.room === off.room).map(x => x.h);
-    return mergeResults({seats: st.seats, history: []}, (t ? t.history : []).concat(mine)).history;
+    return mergeResults({seats: st.seats, history: [], past: t ? t.past : null}, (t ? t.history : []).concat(mine));
   }
 
   // Up to version 17 there was one paper sheet, and its results went to the table opened last.
@@ -1272,7 +1571,7 @@ const VERSION = '20 · 19.12.2026';
       ul.appendChild(li);
     };
     for (const {id} of known){
-      const t = cachedTable(id), seat = SEATS.find(x => t.seats[x].id === myId), w = winsOf(t.history);
+      const t = cachedTable(id), seat = SEATS.find(x => t.seats[x].id === myId), w = winsOf(t);
       row(vsParts(t), id, 'Zählt in eurer Statistik' + (t.history.length ? ` · Siege ${w.p1} – ${w.p2}` : ''), () => {
         const game = savedGame(kind, id);
         if (kind === 'two' && !seat && !(game && game.s.status === 'playing')){ asking = id; return render(); }
@@ -1280,16 +1579,16 @@ const VERSION = '20 · 19.12.2026';
       });
     }
     row([document.createTextNode('Andere Namen …')], FREE, 'Bleibt nur auf ' + (kind === 'two' ? 'diesen Handys' : 'diesem Handy'), () => openOffline(FREE));
-    const home = lastTable();
-    if (home){
-      const links = add('div', 'felt-links'), b = document.createElement('button');
-      b.type = 'button'; b.className = 'felt-lnk'; b.textContent = 'Zurück zum Online-Tisch'; b.addEventListener('click', () => goTo(home));
+    const home = lastTable(), links = add('div', 'felt-links');
+    for (const [text, fn] of [['So funktioniert es', () => openWays()], ...home ? [['Zurück zum Online-Tisch', () => goTo(home)]] : []]){
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'felt-lnk'; b.textContent = text; b.addEventListener('click', fn);
       links.appendChild(b);
     }
     const missing = rooms.filter(x => !cachedTable(x.id)).length;
     if (missing && !navigator.onLine) add('p', 'note', `${missing === 1 ? 'Ein Tisch fehlt' : missing + ' Tische fehlen'} hier, weil dieses Handy die Namen noch nicht kennt. Öffne Yatzy einmal mit Internet.`);
   }
-  const winsOf = H => H.reduce((w, h) => { if (h.p1 > h.p2) w.p1++; else if (h.p2 > h.p1) w.p2++; return w; }, {p1: 0, p2: 0});
+  const winsOf = ({history, past}) => history.reduce((w, h) => { if (h.p1 > h.p2) w.p1++; else if (h.p2 > h.p1) w.p2++; return w; }, {p1: past ? past.p1.wins : 0, p2: past ? past.p2.wins : 0});
   function vsParts(t){
     const span = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; return e; };
     return [span('span', 'p1', seatLabel('p1', t)), span('i', '', 'gegen'), span('span', 'p2', seatLabel('p2', t))];
@@ -1349,6 +1648,7 @@ const VERSION = '20 · 19.12.2026';
     $('codeJoin').hidden = !wait;
     $('codeHome').hidden = !wait || !lastTable();
     $('codeType').hidden = wait;
+    $('codeWays').hidden = !wait;
     $('codeUndo').hidden = !done || !canUndo();
     $('codeType').textContent = typed ? `Punkte von ${name} korrigieren` : 'Kamera geht nicht? Punkte eintippen';
     if (!done && !typed) typing = false;
@@ -1469,7 +1769,7 @@ const VERSION = '20 · 19.12.2026';
     if (S && same(off)){
       if (c.seat === off.seat) return say(`Das ist dein eigener Code. Nimm den von ${seatLabel(other(off.seat))}.`);
       if (c.n < off.n){ closeScan(); toast(`${name} ist noch beim letzten Spiel. Lass zuerst deinen Code scannen.`); return true; }
-      const next = c.n > off.n;
+      const next = c.n > off.n, was = off;
       closeScan();
       if (next) off = {...off, n: c.n, at: gameAt(c.sec, c.n)};
       off = {...off, wait: false, paired: true, known: c.known, typed: null};
@@ -1477,6 +1777,7 @@ const VERSION = '20 · 19.12.2026';
         if (next){ newRound(s, true); s.turn = off.seat; }
         return takeColumn(s, c.seat, c.scores, c.yz, off.at);
       });
+      if (ok === false) off = was;   // refused: a total typed in before stays
       selected = null;
       if (next) toast(`${name} spielt schon das nächste Spiel, du jetzt auch. Das letzte Ergebnis ist auf dem anderen Handy.`);
       else if (ok === false) toast('Dieser Code ist älter als der Stand auf diesem Handy.');
@@ -1498,7 +1799,7 @@ const VERSION = '20 · 19.12.2026';
       S.seats[x] = {id: 'local-' + x, nick: c.seats[x].nick, emoji: c.seats[x].emoji, react: null, say: null, got: [], notes: known ? known.notes : [], yz: 0};
     }
     S.status = 'playing'; S.turn = seat;
-    if (game) S.history = game.s.history;
+    if (game){ S.history = game.s.history; S.past = game.s.past; }
     off = {room: c.room, sec: c.sec, n: c.n, seat, at: gameAt(c.sec, c.n), wait: false, paired: true, known: c.known, typed: null};
     takeColumn(S, c.seat, c.scores, c.yz, off.at);
     lastRollId = lastStatus = null; asking = null; selected = null;
@@ -1517,6 +1818,7 @@ const VERSION = '20 · 19.12.2026';
     if (scanning) closeScan();
     else if (!$('askSheet').hidden) $('askSheet').hidden = true;
     else if (notesAt){ e.stopImmediatePropagation(); closeNotes(); }   // the menu behind it stays open
+    else if (!$('waysSheet').hidden){ e.stopImmediatePropagation(); closeWays(); }
     else $('codeSheet').hidden = true;
   });
 
@@ -1527,7 +1829,7 @@ const VERSION = '20 · 19.12.2026';
     picking = {seat, cat};
     const c = CATS.find(x => x.k === cat), cur = S.scores[seat][cat];
     $('pickCard').style.setProperty('--seat', `var(--ink${seat === 'p1' ? 1 : 2})`);
-    $('pickTitle').textContent = `${c.n} · ${seatLabel(seat)}`;
+    $('pickTitle').textContent = neo ? c.n : `${c.n} · ${seatLabel(seat)}`;
     $('pickSub').textContent = cur != null ? `Eingetragen: ${cur || '–'}. Wähle einen anderen Wert oder leere das Feld.` : 'Wie viele Punkte?';
     const box = $('pickVals'); box.textContent = '';
     for (const v of boxOptions(cat)){
@@ -1539,6 +1841,16 @@ const VERSION = '20 · 19.12.2026';
       box.appendChild(b);
     }
     $('pickClear').hidden = cur == null;
+    // the new sheet has one box for both, so the person is chosen here
+    $('pickSeat').hidden = !neo;
+    $('pickSeat').replaceChildren(...SEATS.map(x => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = seatLabel(x);
+      b.style.setProperty('--seat', `var(--ink${x === 'p1' ? 1 : 2})`);
+      b.setAttribute('aria-pressed', String(x === seat));
+      b.addEventListener('click', () => openPicker(x, cat));
+      return b;
+    }));
     $('picker').hidden = false;
     (box.querySelector('[aria-pressed="true"]') || box.querySelector('.val:not(.zero)') || box.firstElementChild).focus({preventScroll: true});
   }
@@ -1631,40 +1943,31 @@ const VERSION = '20 · 19.12.2026';
   const diceEls = [0,1,2,3,4].map(dieEl);
   diceEls.forEach(d => $('dice').appendChild(d));
 
-  // A rolling die shows quickly changing numbers before its result. Otherwise a die that lands on
-  // the same number again looks as if it had not been rolled. Only the picture: the result is
-  // already fixed. With "reduce motion" the die is empty for a moment instead.
-  // The numbers change more and more slowly, and the dice come to rest one after the other.
-  const ROLL_MS = 750, NEXT_MS = 110, FACE_MS = 75, SLOWER = 1.2;
+  // The roll is one short tumble, all dice together. As a die takes off it shows another number for a
+  // moment, then its result. Otherwise a die that lands on the same number again looks as if it had
+  // not been rolled. Only the picture: the result is already fixed. With "reduce motion" the die is
+  // empty for that moment instead.
+  const ROLL_MS = 500, FLIP_MS = 110;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const rollTime = n => calm.matches ? 420 : ROLL_MS + Math.max(0, n) * NEXT_MS;   // the n-th rolling die, from 0
-  const tumbling = diceEls.map(() => null);   // {timer, v} while a die is rolling
+  const tumbling = diceEls.map(() => null);   // {timer, v} while a die doesn't show its result yet
+  const faces = diceEls.map(() => 0);         // the number each die shows
   const isTumbling = () => tumbling.some(Boolean);
+  let rolledAt = -ROLL_MS;                    // so a double tap doesn't use up two rolls
   function drawFace(i, v){
+    faces[i] = v;
     diceEls[i].querySelectorAll('.p').forEach((p, j) => p.classList.toggle('on', !!v && PIPS[v].includes(j)));
   }
   function stopTumble(i){
     if (tumbling[i]) clearTimeout(tumbling[i].timer);
     tumbling[i] = null;
-    if (!isTumbling()) $('rows').classList.remove('wait');
+    if (!isTumbling()) for (const id of ['rows', 'cards']) $(id).classList.remove('wait');
   }
-  function tumble(i, v, ms){
+  function tumble(i, v){
     stopTumble(i);
-    const start = performance.now();
-    let shown = 0, pause = FACE_MS;
-    const step = () => {
-      const left = ms - (performance.now() - start);
-      if (left <= 5){ stopTumble(i); return drawFace(i, v); }
-      // never the result itself, so its appearance is always a visible change
-      const faces = [1,2,3,4,5,6].filter(f => f !== v && f !== shown);
-      shown = calm.matches ? 0 : faces[Math.floor(Math.random() * faces.length)];
-      drawFace(i, shown);
-      pause *= SLOWER;
-      tumbling[i].timer = setTimeout(step, left < pause * 1.5 ? left : pause);   // no last number that only flashes
-    };
-    tumbling[i] = {timer: 0, v};
-    $('rows').classList.add('wait');   // the points to choose from would give the result away
-    step();
+    const others = [1,2,3,4,5,6].filter(f => f !== v && f !== faces[i]);
+    tumbling[i] = {v, timer: setTimeout(() => { stopTumble(i); drawFace(i, v); }, calm.matches ? 250 : FLIP_MS)};
+    drawFace(i, calm.matches ? 0 : others[Math.floor(Math.random() * others.length)]);
+    for (const id of ['rows', 'cards']) $(id).classList.add('wait');   // the points to choose from would give the result away
   }
 
   const rowEls = {};
@@ -1695,6 +1998,107 @@ const VERSION = '20 · 19.12.2026';
   }
   buildRows();
 
+  // ---------- the new score sheet (a setting): every box in view, my points large, theirs small ----------
+  const PICS = {pair: 'xx...', twopair: 'xxyy.', three: 'xxx..', four: 'xxxx.', small: '12345', large: '23456', house: 'xxxyy', chance: 'yyyyy'};
+  const cardEls = {};   // box → {el, own, opp}
+  function buildCards(){
+    const mini = n => `<span class="mini">${[0,1,2,3,4,5,6,7,8].map(p => `<i${PIPS[n].includes(p) ? ' class="on"' : ''}></i>`).join('')}</span>`;
+    const pic = k => `<span class="pic">${PICS[k] ? [...PICS[k]].map(x => /\d/.test(x) ? `<i>${x}</i>` : `<i class="${x === '.' ? '' : x}"></i>`).join('') : mini(6).repeat(5)}</span>`;
+    const box = (c, inner) => `<button type="button" class="fld ${c.up ? 'up' : 'lo'}" data-k="${c.k}">${inner}<span class="own"></span><span class="opp"></span></button>`;
+    const combo = c => box(c, `<span class="tx"><span class="cat">${c.n}</span>${pic(c.k)}</span>`);
+    const head = (title, id) => `<h2><span>${title}</span><small>Summe</small><b class="own" id="${id}Own"></b><b class="opp" id="${id}Opp"></b></h2>`;
+    const up = CATS.filter(c => c.up), lo = CATS.filter(c => !c.up);
+    $('cards').innerHTML = `<div class="half upper">${head('Einer bis Sechser', 'up')}<div class="six">${up.map(c => box(c, mini(c.up))).join('')}</div>
+      <div class="bonus"><div class="tracks"><div class="track" id="trackOwn"><i></i><u></u></div><div class="track o" id="trackOpp"><i></i></div></div><span id="bonusText"></span><span class="coin" id="bonusCoin">+50</span></div></div>
+      <div class="tear"></div>
+      <div class="half lower">${head('Kombinationen', 'lo')}<div class="combos"><div class="col">${lo.slice(0, 4).map(combo).join('')}</div><div class="col">${lo.slice(4, 8).map(combo).join('')}</div><div class="col last">${combo(lo[8])}</div></div></div>`;
+    for (const el of $('cards').querySelectorAll('.fld')) cardEls[el.dataset.k] = {el, own: el.querySelector('.own'), opp: el.querySelector('.opp')};
+    $('cards').addEventListener('click', e => {
+      const el = e.target.closest('.fld');
+      if (!el || isTumbling()) return;
+      const k = el.dataset.k;
+      // real dice: for the person whose turn it is, unless only the other one is missing there
+      if (paper) openPicker(S.scores[S.turn][k] != null && S.scores[other(S.turn)][k] == null ? other(S.turn) : S.turn, k);
+      else { reactOpen = false; pick(k); }
+    });
+  }
+  buildCards();
+  // Whose points are the large ones, and whose name stands on the left: mine, or on a phone passed
+  // around those of the person whose turn it is. With real dice, for spectators and once a game on one
+  // phone is over the sheet belongs to nobody: both are the same size then.
+  const evenSheet = () => paper || !mySeat() || (mode === 'local' && kind !== 'two' && S.status !== 'playing');
+  const leadSeat = () => evenSheet() ? 'p1' : mySeat();
+
+  function replay(el, cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  function renderCards(st, myTurn){
+    const me = leadSeat(), they = other(me), even = evenSheet(), ink = x => `var(--ink${x === 'p1' ? 1 : 2})`;
+    const mine = st ? st.scores[me] : {}, theirs = st ? st.scores[they] : {};
+    const editable = paper && !!st && (st.status === 'playing' || st.status === 'over');
+    const text = v => v == null ? '' : v === 0 ? '–' : String(v);
+    const say = v => v == null ? 'leer' : v === 0 ? 'gestrichen' : v + ' Punkte';
+    $('cards').classList.toggle('even', even);
+    $('cards').style.setProperty('--own', ink(me));
+    $('cards').style.setProperty('--opp', ink(they));
+    for (const c of CATS){
+      const {el, own, opp} = cardEls[c.k], v = mine[c.k], w = theirs[c.k];
+      const open = !paper && myTurn && !!st.dice && v == null, pts = open ? score(c.k, st.dice) : 0, on = open && selected === c.k;
+      el.classList.toggle('done', v != null && (!even || w != null));
+      el.classList.toggle('can', open && pts > 0);
+      el.classList.toggle('nil', open && !pts);
+      el.classList.toggle('sel', on);
+      if (open) el.classList.remove('hit');
+      el.disabled = !open && !editable;
+      own.textContent = open ? String(pts) : text(v);
+      opp.textContent = text(w);
+      el.setAttribute('aria-label', open ? `${c.n}: ${pts} eintragen` : `${c.n}: ${st ? `${seatName(me)} ${say(v)}, ${seatName(they)} ${say(w)}` : 'leer'}`);
+      if (open) el.setAttribute('aria-pressed', String(on)); else el.removeAttribute('aria-pressed');
+      // what has just been written
+      if (st && st.last && st.last.cat === c.k && lastWritten !== st.updatedAt){
+        replay(st.last.seat === me ? own : opp, 'fresh');
+        if (st.last.seat === they && !even && !open) replay(el, 'hit');
+      }
+    }
+    const a = totals(mine), b = totals(theirs), upFull = KEYS.slice(0, 6).every(k => mine[k] != null);
+    $('upOwn').textContent = a.upper + a.bonus; $('upOpp').textContent = b.upper + b.bonus;
+    $('loOwn').textContent = a.total - a.upper - a.bonus; $('loOpp').textContent = b.total - b.upper - b.bonus;
+    // the way to the bonus, with what the chosen box would add
+    const share = n => Math.min(100, n / 63 * 100), left = 63 - a.upper;
+    const chosen = selected && CATS.find(c => c.k === selected), plus = chosen && chosen.up && myTurn && st.dice && left > 0 ? score(selected, st.dice) : 0;
+    const bar = $('trackOwn'), [done, more] = bar.children;
+    bar.classList.toggle('won', !!a.bonus);
+    done.style.width = share(a.upper) + '%';
+    more.style.width = plus ? Math.min(100 - share(a.upper), share(plus)) + '%' : '0';
+    $('trackOpp').classList.toggle('won', !!b.bonus);
+    $('trackOpp').firstElementChild.style.width = share(b.upper) + '%';
+    const bold = (text, cls) => { const e = document.createElement('b'); if (cls) e.className = cls; e.textContent = text; return e; };
+    const oppFull = KEYS.slice(0, 6).every(k => theirs[k] != null);
+    const goal = (t, full) => t.bonus ? '✓' : full ? '–' : String(63 - t.upper);
+    const open = (!a.bonus && !upFull) || (!b.bonus && !oppFull);
+    $('bonusText').replaceChildren(...even ? [open ? 'noch ' : 'Bonus ', bold(goal(a, upFull), 'own'), ' · ', bold(goal(b, oppFull), 'opp')]
+      : a.bonus ? ['Bonus'] : upFull ? ['kein Bonus'] : plus && left <= plus ? ['dann Bonus'] : [plus ? 'dann noch ' : 'noch ', bold(String(left - plus))]);
+    $('bonusCoin').className = 'coin' + (a.bonus || (even && b.bonus) ? ' won' : upFull && (!even || oppFull) ? ' lost' : '');
+  }
+  // While a game runs, the score, the sheet and the dice share the screen: what belongs to the
+  // dice then sits in the dock at the bottom, otherwise in the green part at the top as usual.
+  function arrange(docked){
+    const root = document.documentElement, tray = document.querySelector('.tray');
+    const was = root.classList.contains('docked');
+    root.classList.toggle('neo', neo);
+    root.classList.toggle('two', kind === 'two');
+    root.classList.toggle('docked', docked);
+    $('dock').hidden = !docked;
+    if (was !== docked){ (docked ? $('dock') : tray).append($('play')); scrollTo(0, 0); }
+    // the statistics and the note under the sheet: there they would be out of sight, so they go into the menu
+    const home = neo ? $('secMore') : document.querySelector('.wrap');
+    if ($('foot').parentNode !== home) home.append($('foot'));
+  }
+  if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--dock', $('dock').offsetHeight + 'px')).observe($('dock'));
+  $('sheetSwitch').addEventListener('click', () => {
+    neo = !neo;
+    try { localStorage.setItem('yatzy-sheet', neo ? 'new' : 'old'); } catch(_) {}
+    render();
+  });
+
   function pick(k){
     if (!isMyTurn() || !S.dice || S.scores[S.turn][k] != null) return;
     selected = selected === k ? null : k;
@@ -1720,18 +2124,28 @@ const VERSION = '20 · 19.12.2026';
     const two = kind === 'two' && !!st;
     const wait = two && off.wait && st.status === 'playing', done = two && !wait && st.status === 'playing' && ownFull();
 
+    // a QR code on the page needs its room: no dock then, or on a small phone it would hide the sheet
+    const code = wait || done || (two && st.status === 'over' && (off.known < 15 || off.typed != null));
+    const docked = neo && !choosing && !code && !!st && (st.status === 'over' || st.status === 'playing') && (mode === 'local' || !!me);
+    arrange(docked);
+    const round = st ? Math.min(15, (two ? filled(st.scores[off.seat]) : Math.min(filled(st.scores.p1), filled(st.scores.p2))) + 1) : 1;
+
     // header + chips
-    const H = historyOf(st), wins = winsOf(H);
-    $('series').textContent = H.length && !choosing ? `Siege ${wins.p1} – ${wins.p2}` : '';
-    $('players').hidden = $('pad').hidden = choosing;
+    const G = gamesOf(st), wins = winsOf(G);
+    $('series').textContent = G.history.length && !choosing ? `Siege ${wins.p1} – ${wins.p2}` : '';
+    $('players').hidden = choosing;
+    $('pad').hidden = choosing || neo;
+    $('cards').hidden = choosing || !neo;
     const pl = $('players'); pl.textContent = '';
     const playing = !!st && st.status === 'playing';
     const isMe = seat => (mode === 'remote' || two) && me === seat;
-    for (const seat of SEATS){
+    const won = st && st.status === 'over' ? totalOf('p1', st) - totalOf('p2', st) : 0;
+    // next to the new sheet the names stand in the same order as the points in it
+    for (const seat of neo ? [leadSeat(), other(leadSeat())] : SEATS){
       const taken = !!st && (!!st.seats[seat] || mode === 'local');
       const active = playing && st.turn === seat && !wait && !done;
       const c = document.createElement('div');
-      c.className = 'chip' + (seat === 'p2' ? ' s2' : '') + (active ? ' turn' : playing ? ' idle' : '');
+      c.className = 'chip' + (seat === 'p2' ? ' s2' : '') + (active ? ' turn' : playing ? ' idle' : '') + (won && (won > 0) === (seat === 'p1') ? ' win' : '') + (taken && st.seats[seat] && st.seats[seat].emoji ? ' sym' : '');
       const role = document.createElement('span'); role.className = 'role';
       role.textContent = (isMe(seat) ? 'Du · ' : '') + (!taken ? 'Freier Platz' : two && playing ? (isMe(seat) ? (done ? 'Fertig' : `Runde ${filled(st.scores[seat]) + 1}`) : standText(seat)) : active ? 'Am Zug' : playing ? 'Wartet' : st.status === 'over' ? 'Endstand' : 'Bereit');
       // your own name (online) or either name (one phone) can be tapped to change it
@@ -1760,11 +2174,24 @@ const VERSION = '20 · 19.12.2026';
       const tot = document.createElement('span'); tot.className = 'tot';
       tot.textContent = st ? totalOf(seat, st) : 0;
       line.append(nm, tot); c.append(role, line); pl.appendChild(c);
+      if (docked && selected && myTurn && seat === me && st.dice && score(selected, st.dice)){
+        const gain = document.createElement('span'); gain.className = 'gain'; gain.textContent = '+' + score(selected, st.dice);
+        c.appendChild(gain);
+      }
+      if (docked && pl.children.length === 1){
+        const mid = document.createElement('div'), b = document.createElement('b'); mid.className = 'mid';
+        b.textContent = playing ? round + '/15' : 'zu';
+        mid.append(playing ? 'Runde' : '', b);
+        pl.appendChild(mid);
+      }
       const th = $('h-' + seat);
       th.classList.toggle('active', active);
       th.firstElementChild.textContent = seatLabel(seat);
       th.lastElementChild.textContent = [isMe(seat) ? 'Du' : '', two ? (playing && !isMe(seat) ? standText(seat) : '') : active ? 'Am Zug' : ''].filter(Boolean).join(' · ');
     }
+
+    // a long name gets smaller letters before it is cut
+    if (docked) for (const l of pl.querySelectorAll('.label')) for (let px = 14; px > 10 && l.scrollWidth > l.clientWidth; px--) l.style.fontSize = px + 'px';
 
     // status: who is playing, then what to do
     const status = $('status'); status.classList.remove('mine');
@@ -1810,8 +2237,21 @@ const VERSION = '20 · 19.12.2026';
         sub = st.dice ? `Wurf ${3 - st.rollsLeft} von 3` : (lastTxt || 'Noch nicht gewürfelt.');
       }
     }
+    let brief = '';
+    if (docked && playing){
+      // beside the new sheet there is one line for both; `brief` is for long names
+      const l = st.last && st.last.seat !== st.turn ? st.last : null, what = l ? `${l.pts} bei ${CATS.find(c => c.k === l.cat).n}` : '';
+      const lastTxt = l ? `${isMe(l.seat) ? 'Du' : seatName(l.seat)}: ${what}` : '';
+      [sub, brief] = paper ? (l ? [lastTxt, what] : ['Tippt ein Feld an.', ''])
+        : !myTurn ? (st.dice ? [`Wurf ${3 - st.rollsLeft} von 3`, ''] : l ? [lastTxt, what] : ['Noch nicht gewürfelt.', ''])
+        : selected ? ['Bestätige mit dem goldenen Knopf.', 'Jetzt bestätigen.']
+        : st.rollsLeft === 0 ? ['Wähle ein Feld.', '']
+        : st.dice ? ['Halte Würfel fest oder wähle ein Feld.', 'Halten oder eintragen?']
+        : l ? [lastTxt, what] : !two ? ['Würfle, um zu beginnen.', 'Würfle.'] : filled(st.scores[off.seat]) ? ['Der runde Knopf tauscht die Stände.', 'Würfle weiter.'] : ['Würfle in deinem Tempo.', 'Würfle.'];
+    }
     $('statusMain').textContent = main;
     $('statusSub').textContent = sub;
+    if (brief && $('statusSub').scrollWidth > $('statusSub').clientWidth) $('statusSub').textContent = brief;
     // one phone: after an entry, who gets it next
     const pass = playing && mode === 'local' && !paper && !two && !!st.last && st.last.seat !== st.turn && !st.dice;
     $('handover').hidden = !pass;
@@ -1821,22 +2261,21 @@ const VERSION = '20 · 19.12.2026';
 
     // dice
     const animate = st && lastRollId !== null && st.rollId !== lastRollId;
-    let rolled = 0;
+    if (animate) for (const el of diceEls) el.classList.remove('rolling');
+    if (animate) void $('dice').offsetWidth;   // so the tumble starts anew, for all dice at once
     diceEls.forEach((el, i) => {
       const v = st && st.dice ? st.dice[i] : 0;
       el.classList.toggle('blank', !v);
       el.classList.toggle('held', !!(v && st.held[i]));
-      const ms = rollTime(rolled);
-      if (animate && v && !st.held[i]){ tumble(i, v, ms); rolled++; }
+      if (animate && v && !st.held[i]){ tumble(i, v); el.classList.add('rolling'); }
       else if (tumbling[i] && (tumbling[i].v !== v || st.held[i])) stopTumble(i);   // held while rolling: show it now
       if (!tumbling[i]) drawFace(i, v);
       el.disabled = !(myTurn && v && st.rollsLeft > 0);
       el.setAttribute('aria-label', v ? `Würfel ${i+1}: ${v}${st.held[i] ? ', gehalten' : ''}` : `Würfel ${i+1}: noch nicht gewürfelt`);
       el.setAttribute('aria-pressed', v && st.held[i] ? 'true' : 'false');
-      if (animate && !st.held[i]){ el.classList.remove('rolling'); void el.offsetWidth; el.style.animationDuration = ms + 'ms'; el.classList.add('rolling'); }
     });
-    if (animate && rolled) rattle(rollTime(rolled - 1));
-    if (animate && st.dice && st.dice.every(d => d === st.dice[0])) setTimeout(() => { confetti(); chime(SOUND_YATZY); }, rollTime(rolled - 1) + 50);
+    if (animate && st.dice) rattle();
+    if (animate && st.dice && st.dice.every(d => d === st.dice[0])) setTimeout(() => { confetti(); chime(SOUND_YATZY); }, 450);
     if (st && lastStatus === 'playing' && st.status === 'over') setTimeout(confetti, 300);
     lastStatus = st ? st.status : null;
     if (st) lastRollId = st.rollId;
@@ -1847,6 +2286,8 @@ const VERSION = '20 · 19.12.2026';
     for (let i = 0; i < 3; i++){ const d = document.createElement('i'); if (i < left) d.className = 'on'; rolls.appendChild(d); }
     const primary = $('primary'), cancel = $('cancel');
     cancel.hidden = !selected;
+    cancel.textContent = docked ? '✕' : 'Abbrechen';
+    $('controls').classList.toggle('choice', docked && !!selected);
     primary.disabled = true;
     if (st && st.status === 'over'){
       primary.textContent = 'Revanche';
@@ -1860,7 +2301,7 @@ const VERSION = '20 · 19.12.2026';
       primary.textContent = st.rollsLeft === 0 ? 'Feld wählen' : st.rollsLeft === 3 ? 'Würfeln' : 'Nochmals würfeln';
       primary.disabled = st.rollsLeft === 0;
     } else if (st && st.status === 'playing'){
-      primary.textContent = `${seatName(st.turn)} ist dran`;
+      primary.textContent = docked && canUndo() ? 'Eingetragen' : `${seatName(st.turn)} ist dran`;   // beside «Rückgängig» there is no room for a name
     } else {
       primary.textContent = 'Würfeln';
     }
@@ -1981,10 +2422,11 @@ const VERSION = '20 · 19.12.2026';
       hint.hidden = !h;
       hint.textContent = h;
     }
+    if (neo) renderCards(st, myTurn);
     if (st) lastWritten = st.updatedAt;
     document.title = mode === 'remote' && myTurn ? 'Du bist dran · Yatzy' : 'Yatzy zu zweit';
     keepAwake();
-    $('padNote').textContent = st && st.status === 'playing' ? `Runde ${Math.min(15, (two ? filled(st.scores[off.seat]) : Math.min(filled(st.scores.p1), filled(st.scores.p2))) + 1)} von 15` : '';
+    $('padNote').textContent = playing ? `Runde ${round} von 15` : '';
 
     // In Safari on an iPhone a table link may belong in the home-screen app: say how to get it there.
     $('appHint').hidden = !(isIOS && !standalone && mode === 'remote' && !loadJSON('yatzy-apphint-off', false));
@@ -2083,10 +2525,10 @@ const VERSION = '20 · 19.12.2026';
   // ---------- statistics from the finished games ----------
   function renderStats(st){
     const box = $('statsBox');
-    const H = historyOf(st);
+    const {history: H, past} = gamesOf(st);
     box.hidden = !H.length;
     if (!H.length) return;
-    const {per, avg, draws, streak, months, sheets} = computeStats(H);
+    const {games, per, avg, draws, streak, months, sheets} = computeStats(H, past);
     const out = $('stats'); out.textContent = '';
     const num = x => x.toLocaleString('de-CH', {maximumFractionDigits: 1});
     // a table with the two players as columns; a row with one cell is a section title
@@ -2125,9 +2567,9 @@ const VERSION = '20 · 19.12.2026';
         ['Gestrichen pro Spiel', num(per.p1.zeros / sheets), num(per.p2.zeros / sheets)]);
     }
     const note = document.createElement('p'); note.className = 'note';
-    note.textContent = `${H.length} ${H.length === 1 ? 'Spiel' : 'Spiele'}` + (draws ? `, ${draws} unentschieden` : '') +
+    note.textContent = `${games} ${games === 1 ? 'Spiel' : 'Spiele'}` + (draws ? `, ${draws} unentschieden` : '') +
       (streak.n > 1 ? `. ${seatName(streak.seat)} hat die letzten ${streak.n} Spiele gewonnen.` : '.') +
-      (sheets && sheets < H.length ? ' Die Werte aus den Spielblättern gibt es für Spiele ab dem 1.11.2026.' : '');
+      (sheets && sheets < games ? ' Die Werte aus den Spielblättern gibt es für Spiele ab dem 1.11.2026.' : '');
     out.append(table('', rows), note);
     if (months.length > 1){
       const label = m => new Date(Number(m.month.slice(0, 4)), Number(m.month.slice(5)) - 1, 1).toLocaleDateString('de-CH', {month: 'short', year: 'numeric'});
@@ -2213,8 +2655,16 @@ const VERSION = '20 · 19.12.2026';
   });
 
   // ---------- events ----------
+  // After an entry or «Revanche» the buttons mean something else at once, or others take their place.
+  // The second tap of a double tap would then start the next game, roll for the other person or take
+  // the entry back, so for a moment nothing here reacts.
+  const TAP_MS = 600;
+  let doneAt = -TAP_MS;
+  $('controls').addEventListener('click', e => { if (performance.now() - doneAt < TAP_MS) e.stopPropagation(); }, true);
   $('primary').addEventListener('click', () => {
-    if (S && S.status === 'over') return revanche();
+    const over = !!S && S.status === 'over';
+    if (over || selected) doneAt = performance.now();
+    if (over) return revanche();
     if (selected) return writeScore(selected);
     roll();
   });
@@ -2256,7 +2706,8 @@ const VERSION = '20 · 19.12.2026';
     $('menuNameText').textContent = secret ? 'Mein Name und Symbol' : 'Mein Name';
     $('soundRow').hidden = mode !== 'remote' && !(kind && !paper);
     $('soundSwitch').setAttribute('aria-checked', String(soundOn));
-    $('secSettings').hidden = [...$('secSettings').querySelectorAll('.menu-list > *')].every(e => e.hidden);
+    $('sheetSwitch').setAttribute('aria-checked', String(neo));
+    $('secMore').hidden = !neo || ($('statsBox').hidden && !$('modeNote').textContent);
     $('menuDot').hidden = !pushUndecided(st, me);
   }
   // "Neues Spiel" and "Plätze freigeben" ask first, inside the menu
@@ -2265,6 +2716,30 @@ const VERSION = '20 · 19.12.2026';
   $('menuSwitch').addEventListener('click', chooseAgain);
   for (const b of $('secOff').querySelectorAll('[data-view]')) b.addEventListener('click', () => goTo(b.dataset.view));
   $('offHintBtn').addEventListener('click', openMenu);
+
+  // ---------- without internet: the three ways explained ----------
+  const viewOf = k => Object.keys(VIEWS).find(v => VIEWS[v] === k);
+  const WAY_GO = {handy: 'Mit einem Handy spielen', qr: 'Mit zwei Handys spielen', papier: 'Mit echten Würfeln spielen'};
+  let way = 'handy';
+  function openWays(v){
+    drawWays(v || viewOf(kind) || 'handy');
+    $('waysSheet').hidden = false;
+    $('waysSheet').firstElementChild.scrollTop = 0;
+    $('waysClose').focus({preventScroll: true});
+  }
+  function drawWays(v){
+    way = v;
+    for (const b of $('waysTabs').children) b.setAttribute('aria-pressed', String(b.dataset.way === v));
+    for (const s of document.querySelectorAll('.way')) s.classList.toggle('on', s.dataset.way === v);
+    $('waysGo').textContent = VIEWS[v] === kind ? 'Alles klar' : WAY_GO[v];   // already playing that way: only close
+  }
+  const closeWays = () => { $('waysSheet').hidden = true; };
+  for (const b of $('waysTabs').children) b.addEventListener('click', () => drawWays(b.dataset.way));
+  $('waysGo').addEventListener('click', () => { closeWays(); if (VIEWS[way] === kind) closeMenu(); else goTo(way); });
+  $('waysClose').addEventListener('click', closeWays);
+  $('waysSheet').addEventListener('click', e => { if (e.target === $('waysSheet')) closeWays(); });
+  $('menuWays').addEventListener('click', () => openWays());
+  $('codeWays').addEventListener('click', () => openWays('qr'));
   $('menuClear').addEventListener('click', () => ask('Beide Plätze und die Siegesbilanz löschen? Danach müssen sich alle neu hinsetzen.', clearSeats));
   $('confirmNo').addEventListener('click', () => { pendingConfirm = null; render(); });
   $('confirmYes').addEventListener('click', () => { const fn = pendingConfirm; pendingConfirm = null; closeMenu(); fn && fn(); render(); });
@@ -2326,12 +2801,14 @@ const VERSION = '20 · 19.12.2026';
       const o = audio.createOscillator(), g = audio.createGain();
       g.gain.value = 0; o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + 0.01);
     }
-    if (audio.state === 'suspended') audio.resume();
+    wakeAudio();
   }
-  addEventListener('pointerdown', unlockAudio, {passive: true});
+  // Not only 'suspended': after a phone call or the lock screen an iPhone says 'interrupted'.
+  function wakeAudio(){ if (audio.state !== 'running') Promise.resolve(audio.resume()).catch(() => {}); }
+  for (const e of ['pointerdown', 'pointerup']) addEventListener(e, unlockAudio, {passive: true});   // a finger counts as a tap only when it lifts
   function chime(notes){
     if (!soundOn || !audio) return;
-    if (audio.state === 'suspended') audio.resume();
+    wakeAudio();
     const t0 = audio.currentTime + 0.03;
     for (const [freq, at] of notes){
       for (const [mult, vol] of [[1, 0.32], [2.01, 0.08]]){   // a soft bell: tone plus a faint overtone
@@ -2346,21 +2823,20 @@ const VERSION = '20 · 19.12.2026';
     }
   }
   // a short rattle: a few filtered noise clicks, like dice in a cup
-  function rattle(ms){
+  function rattle(){
     if (!soundOn || !audio) return;
-    if (audio.state === 'suspended') audio.resume();
+    wakeAudio();
     const len = Math.floor(audio.sampleRate * 0.025);
     const buf = audio.createBuffer(1, len, audio.sampleRate);
     const d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
     const t0 = audio.currentTime + 0.01;
-    const clicks = Math.round(ms / 65);
-    for (let k = 0; k < clicks; k++){
+    for (let k = 0; k < 9; k++){
       const src = audio.createBufferSource(); src.buffer = buf;
       const f = audio.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800 + Math.random() * 2200; f.Q.value = 3;
-      const g = audio.createGain(); g.gain.value = 0.55 * (1 - k / (clicks + 3));
+      const g = audio.createGain(); g.gain.value = 0.55 * (1 - k / 11);
       src.connect(f).connect(g).connect(audio.destination);
-      src.start(t0 + ms / 1000 * Math.pow(k / clicks, 1.3) + Math.random() * 0.03);   // slower towards the end
+      src.start(t0 + k * 0.035 + Math.random() * 0.03);
     }
   }
   const SOUND_TURN = [[784, 0], [1175, 0.16]];                          // two notes: your turn
@@ -2552,7 +3028,7 @@ const VERSION = '20 · 19.12.2026';
   function renderPush(st, me){
     const show = !!server && mode === 'remote' && !!me && !!st && !!st.seats[me];
     $('pushRow').hidden = !show;
-    if (!show) return;
+    if (!show){ pushChecked = false; return; }   // without a seat; sitting down again sends the address again
     const text = $('pushText'), sw = $('pushSwitch');
     $('pushTest').hidden = true;
     sw.hidden = false; sw.disabled = pushBusy;
@@ -2745,7 +3221,7 @@ const VERSION = '20 · 19.12.2026';
           : seated.length ? [span(seated[0], seatLabel(seated[0], st)), span('i', 'wartet auf eine zweite Person')]
           : [span('', 'Noch niemand am Tisch')];
         const t1 = totals(st.scores.p1).total, t2 = totals(st.scores.p2).total;
-        const w = winsOf(st.history);
+        const w = winsOf(st);
         meta = [
           st.status === 'playing' ? `Läuft ${t1} : ${t2}` : st.status === 'over' ? `Fertig ${t1} : ${t2}` : st.status === 'setup' ? 'Neues Spiel' : 'Offen',
           st.history.length ? `Siege ${w.p1} – ${w.p2}` : '',
@@ -2764,11 +3240,20 @@ const VERSION = '20 · 19.12.2026';
     $('keySum').textContent = code ? `«${code}» sichert deine Tische` : 'Sichert deine Tische für ein neues Handy';
     $('keyText').textContent = !net ? ''
       : code ? `Gesichert unter dem Code «${code}» (${myRooms().length} ${myRooms().length === 1 ? 'Tisch' : 'Tische'}). Auf einem anderen Handy, oder wenn die App gelöscht wurde, gibst du hier genau diesen Code ein. Dann sind alle Tische wieder da.`
-      : 'Lege einen persönlichen Code fest, zum Beispiel ein Wort mit Zahlen (mindestens 8 Zeichen), das niemand errät. Mit demselben Code holst du deine Tische auf jedem Handy zurück, auch wenn die App gelöscht wurde.';
+      : 'Lege einen persönlichen Code fest. Wer ihn kennt, sieht alle deine Tische: Nimm darum am besten einen Vorschlag, ein Name mit Zahlen ist leicht zu erraten. Mit demselben Code holst du deine Tische auf jedem Handy zurück, auch wenn die App gelöscht wurde.';
     $('keyInput').value = '';
-    $('keyInput').placeholder = code ? 'Anderen Code eingeben' : 'z. B. brokkoli-2207';
+    $('keyInput').placeholder = code ? 'Anderen Code eingeben' : 'Dein Code';
     $('keyBtn').textContent = code ? 'Wechseln' : 'Sichern';
   }
+  // Three words and a number: easy to write down, too many to try them all.
+  const WORDS = ('adler ampel anker apfel banane berg besen biene birne blume brief brille dachs delfin donner eimer ente esel fackel falter feder fenster fisch flasche '
+    + 'garten gabel geige hafen hammer hase igel insel jacke kamel kanne karotte kerze kiste koffer krone lampe laterne leiter linde magnet mango melone mond muschel nebel '
+    + 'orange palme pinsel pirat rakete regen robbe schiff segel sonne tiger tulpe wolke zebra').split(' ');
+  $('keyIdea').addEventListener('click', () => {
+    const [a, b, c, d] = crypto.getRandomValues(new Uint32Array(4)), word = n => WORDS[n % WORDS.length];
+    $('keyInput').value = `${word(a)}-${word(b)}-${word(c)}-${10 + d % 90}`;
+    toast('Vorschlag eingesetzt. Notiere ihn und tippe auf «' + $('keyBtn').textContent + '».');
+  });
   $('keyForm').addEventListener('submit', async e => {
     e.preventDefault();
     const code = normCode($('keyInput').value);
@@ -2783,11 +3268,13 @@ const VERSION = '20 · 19.12.2026';
       toast(`Gesichert unter «${code}»: ${rooms.length} ${rooms.length === 1 ? 'Tisch' : 'Tische'}` + (added > 0 ? `, ${added} davon neu von einem anderen Handy.` : '.'));
       openMenu();
     } catch(err){
-      toast(err && err.code === 'unavailable' ? 'Der Server ist gerade nicht erreichbar. Prüfe die Verbindung und versuche es nochmals.'
+      toast(err && err.code === 'too-many' ? 'Heute wurden hier zu viele neue Codes ausprobiert. Versuche es morgen nochmals.'
+        : err && err.code === 'unavailable' ? 'Der Server ist gerade nicht erreichbar. Prüfe die Verbindung und versuche es nochmals.'
         : `Das ging nicht (${(err && (err.code || err.message)) || 'unbekannter Fehler'}). Prüfe die Verbindung und versuche es nochmals.`);
     } finally { $('keyBtn').disabled = false; }
   });
   secretGesture(document.querySelector('.pad h2'), openMenu);
+  secretGesture(document.querySelector('.cards h2'), openMenu);
   $('menuBtn').addEventListener('click', openMenu);
   $('menuClose').addEventListener('click', closeMenu);
   $('menuSheet').addEventListener('click', e => { if (e.target === $('menuSheet')) closeMenu(); });
@@ -2846,6 +3333,8 @@ const VERSION = '20 · 19.12.2026';
     let {rev, data} = load(CK, {rev: 0, data: null});
     let queue = load(QK, []);           // moves not confirmed yet, oldest first
     let ws = null, live = false, listener = null, retry = 0, timer = null, heard = 0, started = false, staleShown = 0, onHere = null;
+    const DEAD_AFTER = 30000, PONG_MS = 1500, QUIET_MS = 3000;
+    let quiet = 0;                      // until when a new connection may take over without «Offline» on the screen
     const waiting = new Map();          // id → callbacks of a promise that waits for the server
     let drainers = [];
 
@@ -2854,7 +3343,12 @@ const VERSION = '20 · 19.12.2026';
       if (!listener) return;
       let view = data && clean(data);
       for (const m of queue) if (view){ const v = structuredClone(view); if (applyPatch(v, m.patch)) view = clean(v); }
-      listener({exists: !!view, data: () => view, cached: !live});
+      listener({exists: !!view, data: () => view, cached: !live && Date.now() >= quiet});
+    }
+    function showCut(){
+      if (live) return;
+      emit();
+      if (onHere) onHere({p1: 0, p2: 0});   // without a connection we don't know who is there
     }
     const send = m => { if (live && ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
     function connect(){
@@ -2877,27 +3371,37 @@ const VERSION = '20 · 19.12.2026';
         try { sock.close(); } catch(_) {}
         dropped();
       }, 8000);
-      sock.onopen = () => clearTimeout(opening);
+      sock.onopen = () => { clearTimeout(opening); heard = Date.now(); };
     }
     function dropped(){
       ws = null;
-      if (live){ live = false; emit(); }
-      if (onHere) onHere({p1: 0, p2: 0});   // without a connection we don't know who is there
+      if (live){
+        live = false;
+        if (Date.now() < quiet) setTimeout(showCut, quiet - Date.now() + 20); else showCut();
+      }
       for (const [id, w] of waiting) if (w.tx){ waiting.delete(id); w.tx({code: 'unavailable'}); }
       timer = setTimeout(connect, Math.min(30000, 1000 * 2 ** retry++));
     }
-    // A connection can die unnoticed (phone asleep, app in the background): start a new one.
+    // A connection can die unnoticed (phone asleep, app in the background): start a new one. That
+    // takes a fraction of a second, so the screen only says «Offline» if it takes longer.
     function restart(){
       if (ws){ const old = ws; old.onclose = old.onmessage = null; try { old.close(); } catch(_) {} }
-      retry = 0; dropped(); clearTimeout(timer); connect();
+      if (live) quiet = Date.now() + QUIET_MS;
+      dropped(); clearTimeout(timer); retry = 0; connect();
+    }
+    async function online(){
+      while (!live && Date.now() < quiet) await new Promise(ok => setTimeout(ok, 50));
+      if (!live) throw {code: 'unavailable'};
     }
     function check(){
       if (!started || !navigator.onLine) return;
       if (!ws) return restart();
       if (ws.readyState !== 1) return;
-      const asked = Date.now();
+      // There is an answer every 25 s. Nothing for longer: the phone slept, and mostly the connection is dead.
+      if (Date.now() - heard > DEAD_AFTER) return restart();
+      const asked = Date.now(), sock = ws;
       ws.send('ping');
-      setTimeout(() => { if (heard < asked && ws && ws.readyState === 1) restart(); }, 4000);
+      setTimeout(() => { if (heard < asked && ws === sock && ws.readyState === 1) restart(); }, PONG_MS);
     }
     function received(m){
       if (m.t === 'state'){
@@ -2962,10 +3466,10 @@ const VERSION = '20 · 19.12.2026';
       // Runs fn on the newest state and stores the result, unless the other phone changed
       // the table in between: then fn runs again on the new state. Needs a connection.
       async transact(fn){
-        if (!live) throw {code: 'unavailable'};
+        await online();
         await drain();
         for (let tries = 0; tries < 5; tries++){
-          if (!live) throw {code: 'unavailable'};
+          await online();
           const next = fn(data ? structuredClone(data) : null);
           if (!next) return false;
           const r = await ask({t: 'set', id: newId(), base: rev, data: next});
@@ -2986,7 +3490,7 @@ const VERSION = '20 · 19.12.2026';
     const limit = setTimeout(() => stop.abort(), 8000);
     try {
       const res = await fetch(server + path, {signal: stop.signal, ...(body ? {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)} : {})});
-      if (!res.ok && res.status !== 404) throw {code: 'unavailable'};
+      if (!res.ok && res.status !== 404) throw {code: res.status === 429 ? 'too-many' : 'unavailable'};
       return await res.json();
     } catch(e){ throw e && e.code ? e : {code: 'unavailable'}; }
     finally { clearTimeout(limit); }

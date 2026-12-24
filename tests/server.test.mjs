@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { blank } from '../game.js';
-import { emptyTable, parseMessage, applyMessage, addResults, mergeCode, SEEN_MAX } from '../server/src/logic.js';
+import { emptyTable, parseMessage, applyMessage, addResults, mergeCode, connectionOf, SEEN_MAX } from '../server/src/logic.js';
 
 // A table both phones sit at, stored once.
 function table(){
@@ -12,7 +12,7 @@ function table(){
   data.status = 'playing';
   return {rev: 3, data, seen: []};
 }
-const send = (t, m) => applyMessage(t, parseMessage(JSON.stringify(m)));
+const send = (t, m, from) => applyMessage(t, parseMessage(JSON.stringify(m)), from);
 
 test('only well-formed messages are read', () => {
   assert.equal(parseMessage('nonsense'), null);
@@ -100,4 +100,72 @@ test('a move made offline before a Revanche or undo is refused', () => {
   assert.ok(send(t, {t: 'update', id: 'm3', patch: {rollId: 9}}).table, 'older apps without base still work');
   const after = send(send(t, {t: 'update', id: 'm4', base: 4, patch: {rollId: 10}}).table, {t: 'update', id: 'm5', base: 4, patch: {rollId: 11}});
   assert.ok(after.table, 'other moves in between do not count as a new state');
+});
+
+test('a late last entry keeps games that were added meanwhile', () => {
+  const g = (at, p1) => ({at, p1, p2: 200, n1: 'Marcel', n2: 'Brokkoli', y1: 0, y2: 0});
+  let t = addResults(table(), [g('2026-12-20T10:00:00.000Z', 250)]).table;
+  const phone = t.data.history.slice(), base = t.rev;                    // what the phone knew when it lost the connection
+  t = addResults(t, [g('2026-12-24T12:00:00.000Z', 270)]).table;         // a game without internet, counted meanwhile
+  const late = {t: 'update', id: 'm1', base, patch: {status: 'over', history: [...phone, g('2026-12-24T09:00:00.000Z', 260)]}};
+  t = send(t, late).table;
+  assert.deepEqual(t.data.history.map(h => h.p1), [250, 260, 270]);
+  t = send(t, {...late, id: 'm2'}).table;                                // the same list once more adds nothing
+  assert.equal(t.data.history.length, 3);
+  t = send(t, {t: 'update', id: 'm3', patch: {history: 'nonsense'}}).table;
+  assert.equal(t.data.history.length, 3);
+});
+
+test('taking the last entry back still removes its game', () => {
+  const g = {at: '2026-12-20T10:00:00.000Z', p1: 250, p2: 200, n1: 'Marcel', n2: 'Brokkoli', y1: 0, y2: 0};
+  const t = addResults(table(), [g]).table;
+  const back = send(t, {t: 'set', id: 'm1', base: t.rev, data: {...t.data, history: []}}).table;
+  assert.equal(back.data.history.length, 0);
+});
+
+const games = n => Array.from({length: n}, (_, i) => ({at: new Date(Date.UTC(2026, 0, 1 + i)).toISOString(), p1: 200 + i, p2: 100, n1: 'Marcel', n2: 'Brokkoli', y1: 0, y2: 0}));
+const wins = t => (t.data.past ? t.data.past.p1.wins : 0) + t.data.history.filter(h => h.p1 > h.p2).length;
+
+test('the server keeps the sums of older games, whatever a phone sends', () => {
+  const [g51, g52, g53] = games(53).slice(50);
+  let t = table(); t.data.history = games(50); t = {...t, data: {...t.data}};
+  const phone = t.data.history.slice();
+  t = send(t, {t: 'update', id: 'm1', base: 3, patch: {status: 'over', history: [...phone, g51].slice(-50)}}).table;   // like a page that doesn't know the sums
+  assert.equal(wins(t), 51);
+  t = addResults(t, [g52]).table;
+  assert.equal(wins(t), 52);
+  t = send(t, {t: 'update', id: 'm2', base: 3, patch: {history: [...phone.slice(1), g53], past: {n: 999}}}).table;     // an old list with its own idea of the sums
+  assert.equal(wins(t), 53);
+  assert.equal(t.data.past.n, 3);
+  assert.equal(addResults(t, [games(1)[0]]).changed, 0, 'the oldest game is counted already');
+});
+
+test('a page from before the sums existed doesn\'t delete them', () => {
+  let t = addResults(table(), games(50)).table;
+  t = addResults(t, games(51).slice(50)).table;
+  const {past, ...old} = t.data;
+  const again = send(t, {t: 'set', id: 's1', base: t.rev, data: {...old, status: 'playing'}}).table;                    // its «Revanche»
+  assert.equal(wins(again), 51);
+  const {past: none, ...empty} = blank();
+  assert.equal(send(again, {t: 'set', id: 's2', base: again.rev, data: empty}).table.data.past, null, '«Plätze freigeben» starts from zero');
+});
+
+test('an emoji or message sent during a Revanche still arrives, but only from who sits there', () => {
+  let t = table();
+  t = send(t, {t: 'set', id: 's1', base: 3, data: {...t.data, status: 'playing'}}).table;
+  const say = {t: 'update', id: 'e1', base: 3, patch: {'seats.p1.react': {e: '😂', n: 5}}};
+  assert.equal(send(t, say, 'a').table.data.seats.p1.react.e, '😂');
+  assert.ok(send(t, {...say, patch: {'seats.p1.say': {k: 'text', t: 'Hoi', n: 6}}}, 'a').table);
+  assert.equal(send(t, say, 'someone-else').reply.why, 'stale');
+  assert.equal(send(t, say).reply.why, 'stale');
+  assert.equal(send(t, {...say, patch: {...say.patch, rollId: 9}}, 'a').reply.why, 'stale', 'a move with it stays refused');
+  const gone = send(t, {t: 'set', id: 's2', base: t.rev, data: blank()}).table;
+  assert.equal(send(gone, {...say, id: 'e2'}, 'a').reply.why, 'stale');
+});
+
+test('guesses count per internet connection', () => {
+  assert.equal(connectionOf('203.0.113.7'), '203.0.113.7');
+  assert.equal(connectionOf('2a02:1210:44:9::1'), connectionOf('2a02:1210:44:9:aaaa:bbbb:cccc:dddd'));
+  assert.equal(connectionOf('2a02::1'), '2a02:0:0:0');
+  assert.equal(connectionOf(null), 'unknown');
 });

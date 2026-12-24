@@ -50,7 +50,7 @@ test('two phones see each other\'s moves', opts, async () => {
 });
 
 test('paper results and personal codes', opts, async () => {
-  const post = (path, body) => fetch(URL_ + path, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)}).then(r => r.json());
+  const post = (path, body) => fetch(URL_ + path, {method: 'POST', headers: {'content-type': 'application/json', 'CF-Connecting-IP': room}, body: JSON.stringify(body)}).then(r => r.json());
   const r = {at: '2026-10-31T20:00:00.000Z', p1: 180, p2: 210, n1: 'Marcel', n2: 'Brokkoli', y1: 0, y2: 0};
   assert.deepEqual(await post(`/tables/${room}/results`, {results: [r]}), {changed: 1});
   assert.deepEqual(await post(`/tables/${room}/results`, {results: [r]}), {changed: 0});
@@ -60,6 +60,17 @@ test('paper results and personal codes', opts, async () => {
   await post('/codes/' + code, {rooms: [{id: room, at: 1}]});
   const {rooms} = await post('/codes/' + code, {rooms: [{id: 'raum-zweiter-1', at: 2}]});
   assert.deepEqual(rooms.map(x => x.id), ['raum-zweiter-1', room]);
+});
+
+test('guessing codes stops after a few, also many at once', opts, async () => {
+  const ip = '198.51.100.' + Math.floor(Math.random() * 256) + '-' + Date.now(), own = 'live-' + Math.random().toString(36).slice(2, 8);
+  const ask = (code, from, body) => fetch(`${URL_}/codes/${code}`, {method: body ? 'POST' : 'GET', headers: {'CF-Connecting-IP': from}, body: body && JSON.stringify(body)});
+  assert.equal((await ask(own, ip + 'b', {rooms: [{id: room, at: 1}]})).status, 200);
+  for (let i = 0; i < 15; i++) assert.equal((await ask(own, ip)).status, 200, 'a code that exists costs nothing');
+  const all = await Promise.all(Array.from({length: 40}, (_, i) => ask(own + i, ip)));
+  assert.equal(all.filter(r => r.status === 200).length, 10);
+  assert.equal((await ask(own, ip)).status, 429);
+  assert.equal((await ask(own, ip + 'b')).status, 200);
 });
 
 test('other websites and bad addresses are turned away', opts, async () => {

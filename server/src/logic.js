@@ -2,7 +2,7 @@
 // tests/server.test.mjs can check it with `node --test`. The rules come from the same
 // game.js the page uses, and every stored state goes through clean(), like a phone reading it.
 
-import { clean, mergeResults, mergeRooms, applyPatch, totals, filled, nameOf, other, CATS, SEATS, REACTIONS, SAYINGS, FIELDS, ROOM_RE } from '../../game.js';
+import { clean, mergeResults, mergeRooms, applyPatch, totals, filled, nameOf, other, CATS, SEATS, REACTIONS, SAYINGS, FIELDS, ROOM_RE, keepLast, isPast } from '../../game.js';
 
 export { ROOM_RE };
 export const MAX_BYTES = 64000;
@@ -29,24 +29,43 @@ export function parseMessage(text){
 //           It fails on a table that doesn't exist yet, and when it was made on a state
 //           older than the last `set` (a move made offline before a Revanche, an undo or a
 //           new game would otherwise bring the old scores back).
+//           Emojis and messages fit any state, as long as the sender (`from`) still sits there.
 //   set:    replaces the whole state, but only if nobody changed it since the phone saw
 //           revision `base`. Otherwise the phone gets the current state and tries again.
-export function applyMessage(table, m){
+export function applyMessage(table, m, from){
   if (table.seen.includes(m.id)) return {table: null, reply: {t: 'ack', id: m.id, rev: table.rev}};
   let next;
   if (m.t === 'update'){
     if (!table.data) return {table: null, reply: {t: 'nack', id: m.id, why: 'not-found'}};
-    if (m.base !== undefined && m.base < (table.setRev || 0)) return {table: null, reply: {t: 'nack', id: m.id, why: 'stale'}};
+    if (m.base !== undefined && m.base < (table.setRev || 0) && !onlyTalk(table, m.patch, from)) return {table: null, reply: {t: 'nack', id: m.id, why: 'stale'}};
     next = structuredClone(table.data);
     if (!applyPatch(next, m.patch)) return {table: null, reply: {t: 'nack', id: m.id, why: 'bad-field'}};
+    next.past = table.data.past;   // the sums are the server's: a phone may have an older list of games
+    if (m.patch.history) Object.assign(next, joinGames(table.data, m.patch.history));
   } else {
     if (m.base !== table.rev) return {table: null, reply: {t: 'nack', id: m.id, why: 'conflict', rev: table.rev, data: table.data}};
     if (m.data.v !== 1 || Object.keys(m.data).some(k => !FIELDS.includes(k))) return {table: null, reply: {t: 'nack', id: m.id, why: 'bad-field'}};
     next = m.data;
+    // A page from before 24.12.2026 doesn't know the sums of the older games: they stay.
+    if (!('past' in next) && table.data && Array.isArray(next.history) && next.history.length) next = {...next, past: table.data.past};
   }
   const out = {rev: table.rev + 1, data: clean(next), seen: [...table.seen, m.id].slice(-SEEN_MAX), setRev: table.setRev || 0};
   if (m.t === 'set') out.setRev = out.rev;
   return {table: out, reply: {t: 'ack', id: m.id, rev: out.rev}};
+}
+
+const onlyTalk = (table, patch, from) => !!from && Object.keys(patch).every(k => {
+  const [, seat] = k.match(/^seats\.(p1|p2)\.(react|say|got)$/) || [];
+  return !!seat && !!table.data.seats[seat] && table.data.seats[seat].id === from;
+});
+
+// The last entry of a game sends the phone's whole list of games. That list can be older than the
+// table's, which got games played without internet in the meantime: so it only adds what is missing.
+// (Taking a game back is a `set`, never an update.)
+function joinGames({history, past}, sent){
+  const known = new Set(history.map(h => h.at));
+  const all = history.concat(clean({history: sent}).history.filter(h => !known.has(h.at) && !isPast(past, h)));
+  return keepLast(all.sort((x, y) => x.at < y.at ? -1 : x.at > y.at ? 1 : 0), past);
 }
 
 // Games finished without internet join the table's history (see syncOutbox in index.html).
@@ -56,12 +75,21 @@ export function addResults(table, results){
   const safe = clean({history: results}).history;
   const merged = mergeResults(table.data, safe);
   if (!merged.changed) return {table: null, changed: 0};
-  const data = {...table.data, history: merged.history, updatedAt: new Date().toISOString()};
+  const data = {...table.data, history: merged.history, past: merged.past, updatedAt: new Date().toISOString()};
   return {table: {...table, rev: table.rev + 1, data}, changed: merged.changed};
 }
 
 // «Meine Tische» under a personal code: the stored list merged with the one a phone sends.
 export const mergeCode = (stored, sent) => mergeRooms(stored, sent);
+
+// Who is guessing personal codes: the internet address, for IPv6 the first half, which is one
+// connection (a home, a phone) and not one device.
+export function connectionOf(ip){
+  const [a, b] = String(ip || '').split('::'), parts = t => t ? t.split(':') : [];
+  if (!String(ip).includes(':')) return a || 'unknown';
+  const head = parts(a), tail = parts(b);
+  return [...head, ...Array(b === undefined ? 0 : Math.max(0, 8 - head.length - tail.length)).fill('0'), ...tail].slice(0, 4).join(':');
+}
 
 // ---------- push notifications ----------
 // What to tell whom after a change: the person whose turn it now is, both when a game ends,
