@@ -112,10 +112,14 @@ button{font:inherit;color:inherit}
 .status strong{font-size:20px;line-height:1.2;color:var(--felt-fg);text-wrap:balance}
 .status span{font-size:14px;color:var(--felt-muted);text-wrap:balance}
 .status.mine strong{color:var(--gold)}
+/* during a game there is always room for two lines of text, so the dice don't jump when it changes; the banner on a
+   phone passed around takes the place of the first one */
+.status.play{min-height:66px}
+.handover:not([hidden]) + .status.play{margin-top:4px;min-height:21.6px} .handover:not([hidden]) + .status.play strong{display:none}
 
 .dice{display:grid;grid-template-columns:repeat(5,minmax(0,64px));justify-content:center;gap:10px;margin-top:10px}
 .die{position:relative;aspect-ratio:1;max-width:100%;border:none;padding:0;border-radius:22%;background:var(--die);box-shadow:inset 0 -4px 0 var(--die-edge),0 3px 6px rgba(0,0,0,.3);
-  display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:16%;cursor:pointer;transition:transform .18s ease, box-shadow .18s ease}
+  display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:16%;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,rotate .28s ease}
 .die:disabled{cursor:default}
 .die .p{width:62%;aspect-ratio:1;margin:auto;border-radius:50%;background:var(--pip);visibility:hidden}
 .die .p.on{visibility:visible}
@@ -128,9 +132,24 @@ button{font:inherit;color:inherit}
 .die.held{transform:translateY(-6px);box-shadow:inset 0 -4px 0 var(--die-edge),0 0 0 3px var(--gold),0 8px 14px rgba(0,0,0,.35)}
 .die .tag{position:absolute;left:50%;bottom:-19px;transform:translateX(-50%);font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--gold);visibility:hidden}
 .die.held .tag{visibility:visible}
-.die.rolling{animation:tumble .5s cubic-bezier(.3,.7,.4,1)}
-@keyframes tumble{0%{transform:translateY(-14px) rotate(-30deg) scale(.9)}40%{transform:translateY(3px) rotate(18deg)}70%{transform:translateY(-3px) rotate(-6deg)}100%{transform:none}}
-@media (prefers-reduced-motion: reduce){.die.rolling{animation:none}.die,.chip{transition:none}.chip .live{animation:none}}
+/* loose dice lie a little crooked, a held one stands straight; every throw sets a new --rest */
+.die{rotate:var(--rest,0deg)} .die.held,.die.blank{rotate:0deg}
+/* a rolling die: a cube takes the place of the flat one until it lies still (see startRoll) */
+.die .roll{position:absolute;inset:0;display:none;perspective:calc(var(--half,32px)*28)}
+.die.rolling{z-index:3;background:none;box-shadow:none;transition:rotate .28s ease}
+.die.rolling>.p{visibility:hidden}
+.die.rolling .roll{display:block}
+.roll .cast{position:absolute;border-radius:30%;background:#071a17;opacity:0}
+.roll .far{inset:6% 2% -2%;filter:blur(8px)} .roll .near{inset:8% 3% -3%;filter:blur(3px)}
+.cube{position:absolute;inset:0;transform-style:preserve-3d}
+.cube .side,.cube .core{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.cube .core{inset:1.5%;border-radius:11%;background:var(--die-edge)} .cube .core:first-child{border-radius:20%}
+.cube .side{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:16%;border-radius:22%;background:var(--die);box-shadow:inset 0 -4px 0 var(--die-edge)}
+.cube .shade{position:absolute;inset:0;border-radius:inherit;background:#1a1c21;opacity:0}
+/* a finger on the roll button: the dice that will fly duck (held longer they are shaken, see stopShake) */
+.ready .die:not(.held,.blank,.rolling){transform:translateY(4px) scale(.965);transition:transform .07s ease-out} .ready .die.past:not(.rolling){transform:translateY(4px) scale(.85)}
+#primary{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+@media (prefers-reduced-motion: reduce){.die,.chip{transition:none}.chip .live{animation:none}}
 
 .controls{display:flex;align-items:center;gap:10px;margin-top:22px}
 .rolls{display:flex;gap:5px;flex:none}
@@ -1015,7 +1034,7 @@ import { encode as qrEncode, decode as qrDecode } from './qr.js?r=1';
 // The own server on Cloudflare (server/). Without it the page runs on one phone only.
 const SERVER_URL = 'https://yatzy.marcel-waelti.workers.dev';
 // Shown at the bottom of the page. Raise it with every change, so each phone shows which one it has.
-const VERSION = '22 · 24.12.2026';
+const VERSION = '23 · 25.12.2026';
 
 (() => {
   const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
@@ -1126,7 +1145,7 @@ const VERSION = '22 · 24.12.2026';
   const rand = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return (a[0] % 6) + 1; };
 
   function roll(){
-    if (!isMyTurn() || S.rollsLeft <= 0 || performance.now() - rolledAt < ROLL_MS) return;
+    if (!isMyTurn() || S.rollsLeft <= 0 || isTumbling() || performance.now() - rolledAt < AGAIN_MS) return;
     rolledAt = performance.now();
     selected = null;
     const fresh = [0,1,2,3,4].map(rand);
@@ -2044,38 +2063,183 @@ const VERSION = '22 · 24.12.2026';
     b.type = 'button'; b.className = 'die';
     for (let p = 0; p < 9; p++){ const s = document.createElement('span'); s.className = 'p'; b.appendChild(s); }
     const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = 'GEHALTEN'; b.appendChild(tag);
+    // the cube for rolling: six sides, and a core so that no gap shows between their round corners
+    const roll = b.appendChild(document.createElement('span')); roll.className = 'roll';
+    const sides = ['X(0', 'X(90', 'Y(90', 'Y(-90', 'X(-90', 'X(180'].map(t => `transform:rotate${t}deg) translateZ(`);   // as in SIDES
+    roll.innerHTML = '<span class="cast far"></span><span class="cast near"></span><span class="cube">'
+      + sides.map(t => `<span class="core" style="${t}calc(var(--half) * .95))"></span>`).join('')
+      + sides.map(t => `<span class="side" style="${t}var(--half))">${'<span class="p"></span>'.repeat(9)}<span class="shade"></span></span>`).join('') + '</span>';
     b.addEventListener('click', () => toggleHold(i));
     return b;
   }
   const diceEls = [0,1,2,3,4].map(dieEl);
   diceEls.forEach(d => $('dice').appendChild(d));
 
-  // The roll is one short tumble, all dice together. As a die takes off it shows another number for a
-  // moment, then its result. Otherwise a die that lands on the same number again looks as if it had
-  // not been rolled. Only the picture: the result is already fixed. With "reduce motion" the die is
-  // empty for that moment instead.
-  const ROLL_MS = 500, FLIP_MS = 110;
+  // The roll: a low throw. Every die is a cube that starts on the number it showed, flies up, bounces
+  // once and tips over its front edge into its place. Each flies to its own height, so they stop one by
+  // one, in any order. Only the picture: the result is already fixed. With "reduce motion" a die is
+  // empty for a moment instead.
+  const AGAIN_MS = 400;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const tumbling = diceEls.map(() => null);   // {timer, v} while a die doesn't show its result yet
+  const tumbling = diceEls.map(() => null);   // {timer, v, moves} while a die is rolling
   const faces = diceEls.map(() => 0);         // the number each die shows
   const isTumbling = () => tumbling.some(Boolean);
-  let rolledAt = -ROLL_MS;                    // so a double tap doesn't use up two rolls
+  let rolledAt = -AGAIN_MS;                   // so a double tap doesn't use up two rolls
+  let whenStill = null;                       // what to do once the last die lies still
+  const drawPips = (dots, v) => dots.forEach((p, j) => p.classList.toggle('on', !!v && PIPS[v].includes(j)));
   function drawFace(i, v){
     faces[i] = v;
-    diceEls[i].querySelectorAll('.p').forEach((p, j) => p.classList.toggle('on', !!v && PIPS[v].includes(j)));
+    drawPips(diceEls[i].querySelectorAll(':scope > .p'), v);
   }
   function stopTumble(i){
-    if (tumbling[i]) clearTimeout(tumbling[i].timer);
+    const t = tumbling[i], el = diceEls[i];
+    if (!t) return;
+    clearTimeout(t.timer);
     tumbling[i] = null;
-    if (!isTumbling()) for (const id of ['rows', 'cards']) $(id).classList.remove('wait');
+    el.style.transition = 'none';   // the flat die is there at once, without fading in its edge
+    el.classList.remove('rolling');
+    void el.offsetWidth;
+    el.style.transition = '';
+    for (const m of t.moves) m.cancel();
+    if (isTumbling()) return;
+    for (const id of ['rows', 'cards']) $(id).classList.remove('wait');
+    const then = whenStill; whenStill = null;
+    if (then) setTimeout(then, 80);
   }
-  function tumble(i, v){
+
+  // Turning a cube, as 3 x 3 matrices in the page's directions: x right, y down, z towards you.
+  const DEG = Math.PI / 180, between = (a, b) => a + Math.random() * (b - a), either = () => Math.random() < .5 ? 1 : -1;
+  const mul = (a, b) => a.map(r => [0, 1, 2].map(j => r[0] * b[0][j] + r[1] * b[1][j] + r[2] * b[2][j]));
+  const flip = m => [0, 1, 2].map(i => [0, 1, 2].map(j => m[j][i]));   // the same turn backwards
+  const unit = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
+  function turn([x, y, z], a){
+    const c = Math.cos(a), s = Math.sin(a), k = 1 - c;
+    return [[c + x*x*k, x*y*k - z*s, x*z*k + y*s], [y*x*k + z*s, c + y*y*k, y*z*k - x*s], [z*x*k - y*s, z*y*k + x*s, c + z*z*k]];
+  }
+  const turnX = a => turn([1, 0, 0], a), turnY = a => turn([0, 1, 0], a), turnZ = a => turn([0, 0, 1], a);
+  // The one turn (axis and angle) that does the same as m.
+  function axisOf(m){
+    const a = Math.acos(Math.max(-1, Math.min(1, (m[0][0] + m[1][1] + m[2][2] - 1) / 2)));
+    let u = [m[2][1] - m[1][2], m[0][2] - m[2][0], m[1][0] - m[0][1]];
+    if (a > Math.PI - .03 || Math.hypot(...u) < 1e-4){   // half a turn: read it off the diagonal
+      u = [0, 1, 2].map(i => Math.sqrt(Math.max(0, (m[i][i] + 1) / 2)));
+      if (m[0][1] < 0) u[1] *= -1;
+      if (m[0][2] < 0) u[2] *= -1;
+    }
+    return [unit(u), a];
+  }
+  const SIDES = [turnX(0), turnX(90 * DEG), turnY(90 * DEG), turnY(-90 * DEG), turnX(-90 * DEG), turnX(180 * DEG)];   // front, top, right, left, bottom, back
+  const AROUND = [0, [3,2,4,5], [1,3,6,4], [2,1,5,6], [2,6,5,1], [1,4,6,3], [3,5,4,2]];   // a real die: the numbers clockwise around 1, 2, 3 …
+  const LIGHT = [-.35, -.55, .76];   // from the top left
+  const GRAVITY = 45;                // all lengths in die widths, times in seconds
+
+  // The throw of one die from the number old to v. power 0 to 1: how high it goes. place -1 to 1: where it
+  // lies in the row; the outer ones fly inwards and stay on the screen. hand -1 or 1: the side the throw
+  // comes from, the same for all. room: how much space there is above the middle of the die.
+  // Returns the numbers on the six sides, how long it takes and how it stands and lies at each moment.
+  function throwPlan(v, old, power, place, hand, room){
+    // The end first: it stands on its front edge and tips over it. Now and then one hesitates there.
+    const unsure = Math.random() < .08, r2 = (unsure ? 54 : between(20, 36)) * DEG, dt = 1 / 480, tip = [r2];
+    const yaw = (hand * place > .8 ? between(2, 8) : between(10, 30)) * hand * DEG;
+    for (let r = r2, w = unsure ? 3.3 : between(3, 4.6); r > 0; ){ w = Math.max(.9, w + 1.06 * GRAVITY * Math.cos(Math.PI / 4 + r) * dt); r -= w * dt; tip.push(Math.max(0, r)); }
+    // so far its middle is from its place while it stands on the edge: it moves as far as it turns
+    const off = r => -.5 + Math.SQRT1_2 * Math.cos(Math.PI / 4 + r), stands = mul(turnZ(yaw), turnX(r2)), p2 = [-Math.sin(yaw) * off(r2), Math.cos(yaw) * off(r2)];
+    // before that a low bounce that turns the same way
+    const high = .58 + .55 * power, low = high * between(.11, .16), T1 = Math.sqrt(8 * high / GRAVITY), T2 = Math.sqrt(8 * low / GRAVITY), T3 = (tip.length - 1) * dt;
+    const hopAxis = unit([1, between(-.6, .6), between(-.3, .3)]), hop = between(40, 75) * DEG, lands = mul(turn(hopAxis, hop), stands);
+    const p1 = [p2[0] + between(-.08, .08) - place * .14, p2[1] - between(.26, .42)];
+    // And first the flight, evenly round one axis. There are many ways to get from old to there: take one
+    // that turns about 700 degrees a second, mostly forwards and not like a top.
+    const from = old || v % 6 + 1, first = Math.floor(Math.random() * 4);   // an empty place must not show the result
+    let best = null;
+    for (let k = 0; k < 4; k++){
+      const [top, right, bottom, left] = [0, 1, 2, 3].map(j => AROUND[v][(first + k + j) % 4]), numbers = [v, top, right, left, bottom, 7 - v];
+      for (const upright of [1, 4, 5].includes(from) ? [0, 1, 2, 3] : [0, 2]){   // 2, 3 and 6 look different when turned by a quarter
+        const start = mul(turnZ(upright * 90 * DEG), flip(SIDES[numbers.indexOf(from)])), [axis, a] = axisOf(mul(lands, flip(start)));
+        for (const way of [1, -1]) for (const more of [0, 2 * Math.PI]){
+          const u = axis.map(x => x * way), angle = (way > 0 ? a : 2 * Math.PI - a) + more;
+          const bad = Math.abs(angle / T1 / DEG - 700) / 336 + Math.abs(u[2]) * 1.6 + (u[0] + .75) * .5 + (Math.abs(u[1]) < .2 ? .3 : 0) + Math.random() * .5;
+          if (!best || bad < best.bad) best = {bad, numbers, start, u, angle};
+        }
+      }
+    }
+    // how far it flies up the screen: the same rule for both sheets, the classic one has less room
+    const up = Math.max(.95, .04 - p1[1], Math.min(1.65, room / (1 + high / 14) - .8) - .75 * (1 - power));
+    const a = -2 * (up + Math.sqrt(up * up + up * p1[1])), b = p1[1] - a, drift = between(-.06, .06) + hand * .06 - place * .34;
+    const pose = t => {
+      if (t <= T1){ const f = t / T1; return {m: mul(turn(best.u, best.angle * f), best.start), x: p1[0] * f + drift * 4 * f * (1 - f), y: a * f + b * f * f, z: 4 * high * f * (1 - f)}; }
+      if (t <= T1 + T2){ const f = (t - T1) / T2; return {m: mul(turn(hopAxis, hop * (1 - f)), stands), x: p1[0] + (p2[0] - p1[0]) * f, y: p1[1] + (p2[1] - p1[1]) * f, z: 4 * low * f * (1 - f)}; }
+      const q = Math.min(tip.length - 1, (t - T1 - T2) / dt), k = Math.floor(q), r = tip[k] + ((tip[k + 1] || 0) - tip[k]) * (q - k), part = yaw * (1 - q / (tip.length - 1));
+      return {m: mul(turnZ(part), turnX(r)), x: -Math.sin(part) * off(r), y: Math.cos(part) * off(r), z: 0};
+    };
+    const end = T1 + T2 + T3, marks = [0, T1, T1 + T2, end], times = [...marks];
+    for (let t = 0; t < end; t += 1 / 75) if (marks.every(m => Math.abs(m - t) > .004)) times.push(t);
+    // on an edge or a corner its middle is higher above the table than lying flat
+    const frames = times.sort((x, y) => x - y).map(t => { const p = pose(t), [i, j, k] = p.m[2]; return {at: Math.min(1, t / end), ...p, z: p.z + (Math.abs(i) + Math.abs(j) + Math.abs(k) - 1) / 2}; });
+    return {numbers: best.numbers, ms: end * 1000, frames};
+  }
+  // How high each of n dice goes: neighbours differ, and it changes with every throw.
+  function throwPowers(n){
+    const odd = Math.random() < .5, out = [];
+    for (const part of [0, 1]){
+      const those = Array.from({length: n}, (_, i) => i).filter(i => (i % 2 === 0) === odd === !!part);
+      those.map(i => [Math.random(), i]).sort((a, b) => a[0] - b[0]).forEach(([, i], k) => { out[i] = part * .54 + (k + between(.2, .8)) / those.length * .46; });
+    }
+    return out;
+  }
+  function startRoll(i, v, power, hand){
     stopTumble(i);
-    const others = [1,2,3,4,5,6].filter(f => f !== v && f !== faces[i]);
-    tumbling[i] = {v, timer: setTimeout(() => { stopTumble(i); drawFace(i, v); }, calm.matches ? 250 : FLIP_MS)};
-    drawFace(i, calm.matches ? 0 : others[Math.floor(Math.random() * others.length)]);
+    const el = diceEls[i], old = faces[i], moves = [], done = () => { stopTumble(i); drawFace(i, v); };
+    const t = tumbling[i] = {v, moves, timer: 0};
     for (const id of ['rows', 'cards']) $(id).classList.add('wait');   // the points to choose from would give the result away
+    if (calm.matches || !el.animate){ drawFace(i, 0); t.timer = setTimeout(done, 250); return; }
+    const size = el.offsetWidth, row = $('dice').getBoundingClientRect(), room = ((row.top + row.bottom) / 2 - document.querySelector('.top').getBoundingClientRect().top) / size;
+    const plan = throwPlan(v, old, power, (i - 2) / 2, hand, room), sides = [...el.querySelectorAll('.side')];
+    plan.numbers.forEach((f, k) => drawPips(sides[k].querySelectorAll('.p'), f));
+    el.style.setProperty('--half', size / 2 + 'px');
+    el.style.setProperty('--rest', (between(1, 4) * either()).toFixed(1) + 'deg');
+    drawFace(i, v);
+    el.classList.add('rolling');
+    const px = x => (x * size).toFixed(2) + 'px', go = (node, frame) => { const m = node.animate(plan.frames.map(f => ({offset: f.at, ...frame(f)})), {duration: plan.ms, fill: 'both'}); moves.push(m); return m; };
+    go(el.querySelector('.cube'), ({m, x, y, z}) => ({transform: `translate3d(${px(x)},${px(y)},${px(z - .5)}) matrix3d(${[0, 1, 2].map(j => [m[0][j], m[1][j], m[2][j]].map(q => q.toFixed(5)).join() + ',0').join()},0,0,0,1)`})).onfinish = done;
+    t.timer = setTimeout(done, plan.ms + 150);   // a hidden page doesn't report the end of an animation
+    // two shadows on the table: a wide one that moves away as the die rises, a dark one only where it touches
+    go(el.querySelector('.far'), ({x, y, z}) => ({transform: `translate(${px(x + z * .2)},${px(y + z * .3)}) scale(${(1 + z * .1).toFixed(3)})`, opacity: Math.max(0, .36 - z * .07).toFixed(3)}));
+    go(el.querySelector('.near'), ({x, y, z}) => ({transform: `translate(${px(x)},${px(y + .04)})`, opacity: Math.max(0, .42 - z * 1.1).toFixed(3)}));
+    // a side that turns away from the light gets darker
+    sides.forEach((node, k) => go(node.querySelector('.shade'), ({m}) => {
+      const s = mul(m, SIDES[k]), lit = s[0][2] * LIGHT[0] + s[1][2] * LIGHT[1] + s[2][2] * LIGHT[2];
+      return {opacity: Math.max(0, Math.min(.55, (LIGHT[2] - lit) * .5)).toFixed(3)};
+    }));
   }
+  // In a hurry: a tap anywhere finishes the throw quickly. Not the second tap of a double tap.
+  document.addEventListener('pointerdown', () => {
+    if (isTumbling() && performance.now() - rolledAt > AGAIN_MS) for (const t of tumbling) if (t) for (const m of t.moves) m.updatePlaybackRate(4);
+  }, {capture: true, passive: true});
+  // A finger on the roll button: the loose dice duck, and if it stays they are shaken until it lifts.
+  // That changes nothing about the result.
+  let shaking = null;
+  function stopShake(){
+    if (!shaking) return;
+    clearTimeout(shaking.timer);
+    for (const m of shaking.moves) m.cancel();
+    shaking = null;
+    document.documentElement.classList.remove('ready');
+  }
+  $('primary').addEventListener('pointerdown', () => {
+    if (paper || selected || !isMyTurn() || S.rollsLeft <= 0 || isTumbling() || calm.matches || $('primary').disabled) return;
+    stopShake();
+    document.documentElement.classList.add('ready');
+    const own = shaking = {moves: [], timer: setTimeout(() => {
+      for (const el of diceEls){
+        if (!el.animate || el.matches('.held,.blank')) continue;
+        const rest = parseFloat(el.style.getPropertyValue('--rest')) || 0, still = {translate: '0 0', rotate: rest + 'deg'};
+        const shake = Array.from({length: 7}, () => ({translate: `${between(-3, 3).toFixed(1)}px ${between(-3.5, 3.5).toFixed(1)}px`, rotate: (rest + between(-6, 6)).toFixed(1) + 'deg'}));
+        own.moves.push(el.animate([still, ...shake, still], {duration: between(430, 520), iterations: Infinity}));
+      }
+    }, 170)};
+  });
+  for (const e of ['pointerup', 'pointercancel', 'pointerleave']) $('primary').addEventListener(e, stopShake);
 
   const rowEls = {};
   function buildRows(){
@@ -2376,6 +2540,7 @@ const VERSION = '22 · 24.12.2026';
         : l ? [lastTxt, what] : !two ? ['Würfle, um zu beginnen.', 'Würfle.'] : filled(st.scores[off.seat]) ? ['Der runde Knopf tauscht die Stände.', 'Würfle weiter.'] : ['Würfle in deinem Tempo.', 'Würfle.'];
     }
     status.classList.toggle('late', !!lastTurn(st));
+    status.classList.toggle('play', playing && !choosing && !paper);
     status.classList.toggle('end', !!st && st.status === 'over' && !choosing);
     $('statusMain').textContent = main;
     $('statusSub').textContent = sub;
@@ -2389,15 +2554,15 @@ const VERSION = '22 · 24.12.2026';
 
     // dice
     const animate = st && lastRollId !== null && st.rollId !== lastRollId;
-    if (animate) for (const el of diceEls) el.classList.remove('rolling');
-    if (animate) void $('dice').offsetWidth;   // so the tumble starts anew, for all dice at once
+    if (animate) stopShake();
+    const powers = animate && st.dice ? throwPowers(st.held.filter(h => !h).length) : [], hand = either();
     const late = lastTurn(st);
     diceEls.forEach((el, i) => {
       const v = st && st.dice ? st.dice[i] : 0, old = !v && late && late.dice ? late.dice[i] : 0;
       el.classList.toggle('blank', !v && !old);
       el.classList.toggle('past', !!old);
       el.classList.toggle('held', !!(v && st.held[i]));
-      if (animate && v && !st.held[i]){ tumble(i, v); el.classList.add('rolling'); }
+      if (animate && v && !st.held[i]) startRoll(i, v, powers.shift(), hand);
       else if (tumbling[i] && (tumbling[i].v !== v || st.held[i])) stopTumble(i);   // held while rolling: show it now
       if (!tumbling[i]) drawFace(i, v || old);
       el.disabled = !(myTurn && v && st.rollsLeft > 0);
@@ -2405,7 +2570,10 @@ const VERSION = '22 · 24.12.2026';
       el.setAttribute('aria-pressed', v && st.held[i] ? 'true' : 'false');
     });
     if (animate && st.dice) rattle();
-    if (animate && st.dice && st.dice.every(d => d === st.dice[0])) setTimeout(() => { confetti(); chime(SOUND_YATZY); }, 450);
+    if (animate && st.dice && st.dice.every(d => d === st.dice[0])){
+      const party = () => { confetti(); chime(SOUND_YATZY); };
+      if (isTumbling()) whenStill = party; else party();
+    }
     if (st && lastStatus === 'playing' && st.status === 'over') setTimeout(confetti, 300);
     lastStatus = st ? st.status : null;
     if (st) lastRollId = st.rollId;
