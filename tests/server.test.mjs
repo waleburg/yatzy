@@ -1,8 +1,8 @@
 // Run with: node --test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blank } from '../game.js';
-import { emptyTable, parseMessage, applyMessage, addResults, mergeCode, connectionOf, SEEN_MAX } from '../server/src/logic.js';
+import { blank, clean, keepLast } from '../game.js';
+import { emptyTable, parseMessage, applyMessage, addResults, mergeCode, connectionOf, keepEmptied, keptInfo, restoreKept, KEEP_MS, SEEN_MAX } from '../server/src/logic.js';
 
 // A table both phones sit at, stored once.
 function table(){
@@ -168,4 +168,37 @@ test('guesses count per internet connection', () => {
   assert.equal(connectionOf('2a02:1210:44:9::1'), connectionOf('2a02:1210:44:9:aaaa:bbbb:cccc:dddd'));
   assert.equal(connectionOf('2a02::1'), '2a02:0:0:0');
   assert.equal(connectionOf(null), 'unknown');
+});
+
+test('a backup brings the sums of older games along, once', () => {
+  const all = Array.from({length: 60}, (_, i) => ({at: new Date(Date.UTC(2026, 10, 1, 12, i)).toISOString(), p1: 200, p2: 190, n1: 'Anna', n2: 'Ben', y1: 0, y2: 0}));
+  const {history, past} = keepLast(all);
+  const {table: t, changed} = addResults(table(), history, past);
+  assert.deepEqual([changed, t.data.history.length, t.data.past.n], [60, 50, 10]);
+  assert.equal(addResults(t, history, past).changed, 0);
+  assert.equal(addResults(table(), [], {n: 'x'}).changed, 0);
+});
+
+test('an emptied table can be put back for 30 days', () => {
+  const full = table(); full.data.history = [{at: '2026-11-01T12:00:00.000Z', p1: 200, p2: 190, n1: 'Anna', n2: 'Ben', y1: 0, y2: 0}];
+  full.data.seats.p1.notes = ['Kuss'];
+  const empty = send(full, {t: 'set', id: 'm1', base: 3, data: blank()}).table;
+  const kept = keepEmptied([], full.data, empty.data, 1000);
+  assert.deepEqual(keptInfo(kept, empty.data, 2000), [{at: 1000, until: 1000 + KEEP_MS, names: ['Anna', 'Ben'], games: 1, wins: [1, 0], running: true, notes: true}]);
+  assert.deepEqual(keptInfo(kept, full.data, 2000), [], 'someone sits there: nothing to offer');
+  assert.deepEqual(keptInfo(kept, empty.data, 1000 + KEEP_MS), [], 'too late');
+  const back = restoreKept(empty, kept, 1000, 2000);
+  assert.deepEqual([back.table.data.seats.p1.notes, back.table.data.history.length, back.kept], [['Kuss'], 1, []]);
+  assert.ok(back.table.rev > empty.rev && back.table.setRev === back.table.rev, 'older moves no longer count');
+  assert.equal(restoreKept(full, kept, 1000, 2000), null, 'never over someone sitting there');
+  assert.equal(restoreKept(empty, kept, 999, 2000), null);
+});
+
+test('only what is worth it is kept, and the last five', () => {
+  const alone = clean({seats: {p1: {id: 'a', nick: 'Anna'}}}), full = table().data; full.scores.p1.chance = 20;
+  assert.equal(keepEmptied([], alone, blank(), 1), null, 'somebody only sat down');
+  assert.equal(keepEmptied([], full, full, 1), null, 'nobody left');
+  let kept = [];
+  for (let i = 1; i <= 7; i++) kept = keepEmptied(kept, full, blank(), i);
+  assert.deepEqual(kept.map(k => k.at), [7, 6, 5, 4, 3]);
 });

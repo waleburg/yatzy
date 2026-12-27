@@ -387,8 +387,7 @@ export function mergeResults(room, results){
   let changed = 0;
   for (const h of results){
     const swap = !!(norm(h.n1) && norm(h.n1) === nick('p2')) || !!(norm(h.n2) && norm(h.n2) === nick('p1'));
-    const e = swap ? {at: h.at, p1: h.p2, p2: h.p1, n1: h.n2, n2: h.n1, y1: h.y2, y2: h.y1} : {...h};
-    if (swap && h.s1 && h.s2) Object.assign(e, {s1: h.s2, s2: h.s1});
+    const e = swap ? turnGame(h) : {...h};
     const i = history.findIndex(x => x.at === e.at);
     if (i < 0){ if (!isPast(room.past, e)){ history.push(e); changed++; } continue; }
     if (!e.s1){
@@ -421,16 +420,20 @@ export function applyPatch(data, patch){
 
 // ---------- my tables ----------
 // The tables a phone has opened: [{id, at}], newest first. Lists from several phones
-// (or from the backup under a personal code) merge into one.
+// (or from the backup under a personal code) merge into one. A table taken off the list stays in
+// it as {id, at, gone: true} with the time it had, otherwise the next merge would bring it back.
+// Opened again later it has a newer time and is back.
 export const ROOM_RE = /^[a-z0-9-]{8,40}$/;
 export const ROOMS_MAX = 50;
 export function mergeRooms(...lists){
   const best = new Map();
   for (const list of lists) for (const r of Array.isArray(list) ? list : []){
     if (!r || !ROOM_RE.test(r.id) || !Number.isFinite(r.at)) continue;
-    if (!best.has(r.id) || best.get(r.id) < r.at) best.set(r.id, r.at);
+    const b = best.get(r.id), gone = r.gone === true;
+    if (!b || b.at < r.at || (b.at === r.at && gone)) best.set(r.id, {id: r.id, at: r.at, ...(gone ? {gone} : {})});
   }
-  return [...best].map(([id, at]) => ({id, at})).sort((a, b) => b.at - a.at).slice(0, ROOMS_MAX);
+  const all = [...best.values()].sort((a, b) => b.at - a.at), some = f => all.filter(f).slice(0, ROOMS_MAX);
+  return [...some(r => !r.gone), ...some(r => r.gone)];
 }
 // The table in a link someone sent (…/yatzy/#raum-k3x9q2mf), or just the address itself.
 export function roomFromLink(text){
@@ -550,3 +553,38 @@ export function computeStats(history, past = null){
     sheets: t.sheets
   };
 }
+
+// ---------- the statistics as a file ----------
+// «Statistik sichern» writes the finished games with the names, never the link to the table or the
+// own messages: such a file gets sent around.
+const gamesIn = st => (st.past ? st.past.n : 0) + st.history.length;
+export function packStats(st, at){
+  return {yatzy: 'statistik', v: 1, at, names: SEATS.map(seat => nameOf(seat, st)), games: gamesIn(st), history: st.history, past: st.past};
+}
+// A file someone picked: {at, names, games, history, past}, or null when it isn't one of ours.
+export function readStats(text){
+  let f;
+  try { f = JSON.parse(text); } catch { return null; }
+  if (!f || f.yatzy !== 'statistik' || f.v !== 1) return null;
+  const {history, past} = clean({history: f.history, past: f.past});
+  const names = [0, 1].map(i => Array.isArray(f.names) && typeof f.names[i] === 'string' ? f.names[i].slice(0, 16) : '');
+  return history.length || past ? {at: typeof f.at === 'string' ? f.at.slice(0, 40) : '', names, games: gamesIn({history, past}), history, past} : null;
+}
+// What the file has and the table doesn't: {results, past, count, match}. The two people may sit the
+// other way round by now; then every game is turned round. match: the names fit the people at the
+// table (a free seat fits anyone).
+export function missingGames(st, file){
+  const key = t => (t || '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase(), f = file.names.map(key), t = SEATS.map(seat => st.seats[seat] ? key(nameOf(seat, st)) : null);
+  const fits = (a, b) => [a, b].every((n, i) => t[i] === null || t[i] === n), straight = fits(f[0], f[1]);
+  const turned = !straight && (f[0] === t[1] || f[1] === t[0]) && f[0] !== t[0] && f[1] !== t[1];
+  const known = new Set(st.history.map(h => h.at));
+  const results = file.history.filter(h => !known.has(h.at) && !isPast(st.past, h)).map(h => turned ? turnGame(h) : h);
+  const past = file.past && takesPast(st, file.past) ? (turned ? turnPast(file.past) : file.past) : null;
+  return {results, past, count: results.length + (past ? past.n : 0), match: straight || (turned && fits(f[1], f[0]))};
+}
+const turnGame = h => ({...h, p1: h.p2, p2: h.p1, n1: h.n2, n2: h.n1, y1: h.y2, y2: h.y1, ...(h.s1 && h.s2 ? {s1: h.s2, s2: h.s1} : {})});
+const turnPast = t => ({...t, p1: t.p2, p2: t.p1, streak: {...t.streak, seat: t.streak.seat && other(t.streak.seat)},
+  months: Object.fromEntries(Object.entries(t.months).map(([m, v]) => [m, {p1: v.p2, p2: v.p1, draws: v.draws}]))});
+// The sums of the older games fit only a table that has none, and no single game from that time:
+// otherwise those would count twice.
+export const takesPast = (st, past) => !st.past && !st.history.some(h => isPast(past, h));

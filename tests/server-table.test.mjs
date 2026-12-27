@@ -46,6 +46,7 @@ async function start(data, stored = {}){
     set: d => t.webSocketMessage(ws, JSON.stringify({t: 'set', id: 's' + ++n, base: t.table.rev, data: d})),
     push: (seat, id, sub, test) => t.setPush({seat, id, sub, test}),
     sentTo: async id => (await (await t.fetch(new Request(`https://x/tables/raum-test-1/push?id=${id}`))).json()).sent,
+    restore: async at => (await t.fetch(new Request('https://x/tables/raum-test-1/restore', {method: 'POST', body: JSON.stringify({at})}))).json(),
     data: () => t.table.data
   };
 }
@@ -187,4 +188,20 @@ test('nobody can try out many codes, not even all at once', async () => {
 test('an own code can be used as often as needed', async () => {
   const {ask} = codes();
   for (let i = 0; i < 50; i++) assert.equal((await ask('tiger-lampe-47', '1.1.1.1', mine)).status, 200);
+});
+
+test('«Plätze freigeben» can be taken back, and after 30 days it is gone for good', async () => {
+  const before = {...game('a', 'b'), history: [{at: '2026-11-01T12:00:00.000Z', p1: 200, p2: 190, n1: 'Anna', n2: 'Ben', y1: 0, y2: 0}]};
+  const t = await start(before);
+  await t.set(blank());
+  assert.equal(t.box.get('kept').length, 1);
+  const {at} = t.box.get('kept')[0];
+  assert.deepEqual(await t.restore(at), {ok: true});
+  assert.equal(t.data().seats.p2.nick, 'Ben');
+  assert.equal(t.data().history.length, 1);
+  assert.deepEqual(await t.restore(at), {ok: false}, 'only once');
+  await t.set(blank());
+  const real = Date.now;
+  try { Date.now = () => real() + 30 * 24 * 3600000 + 1000; await t.alarm(); } finally { Date.now = real; }
+  assert.deepEqual(t.box.get('kept'), []);
 });

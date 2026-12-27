@@ -1,0 +1,46 @@
+# Runs all tests for every pull request and once more on main. It publishes nothing.
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Rules, server and QR code
+        run: node --test
+      - name: Start the server on this machine
+        working-directory: server
+        run: |
+          npm ci
+          npx wrangler dev --port 8787 > ../server.log 2>&1 &
+          curl --retry 60 --retry-delay 1 --retry-all-errors --silent --fail --output /dev/null http://localhost:8787/tables/raum-start
+      - name: Two phones over the server
+        run: node --test tests/server-live.test.mjs
+        env:
+          SERVER_URL: http://localhost:8787
+      - name: Install the browser
+        working-directory: tests
+        run: |
+          npm ci
+          npx playwright install --with-deps webkit
+      - name: Two people in the browser (WebKit, iPhone size)
+        run: node --test tests/browser.test.mjs
+        env:
+          BROWSER: webkit
+      - name: Server log
+        if: failure()
+        run: cat server.log
