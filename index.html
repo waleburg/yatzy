@@ -529,47 +529,57 @@ details li{margin:3px 0}
 /* .neo: it is switched on. .docked: a game is running, so the score, the whole sheet and the dice share the
    screen without scrolling. Joining, names and QR codes keep the usual page. On a screen that is too short
    the sheet scrolls between the score and the dice. */
-.cards{display:flex;flex-direction:column;margin:16px -6px 0;color:var(--print);filter:drop-shadow(0 1px 0 var(--grid)) drop-shadow(0 5px 12px rgba(20,39,63,.13))}
+.cards{--shade:color-mix(in srgb,var(--grid) 34%,var(--paper));--line:color-mix(in srgb,var(--grid) 60%,transparent);--w1:39px;--w2:31px;--row:23px;   /* w1, w2: the columns for the points, row: the line for the other person in the upper half */
+  display:flex;flex-direction:column;margin:16px -6px 0;color:var(--print);filter:drop-shadow(0 1px 0 var(--grid)) drop-shadow(0 5px 12px rgba(20,39,63,.13))}
 .cards .half{display:flex;flex-direction:column;background:var(--paper)}
 .cards .half.upper{flex:none;border-radius:18px 18px 0 0;padding:9px 11px 3px}
 .cards .half.lower{flex:1;border-radius:0 0 18px 18px;padding:2px 11px 11px}
 /* the two halves hang together like a ticket: two notches and a line to tear */
 .cards .tear{flex:none;height:16px;position:relative;background:radial-gradient(circle at 0 50%,transparent 7px,var(--paper) 7.6px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 7px,var(--paper) 7.6px) right/51% 100% no-repeat}
 .cards .tear::after{content:"";position:absolute;left:15px;right:15px;top:7px;border-top:2px dashed var(--grid)}
-.cards h2{flex:none;display:flex;align-items:center;gap:12px;height:27px;margin:0;padding:0 2px 4px;font-size:15px;font-weight:700;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
-.cards h2 span{flex:1}
-.cards h2 small{font-size:12px;font-weight:400;color:var(--muted)}
-.cards h2 b{min-width:20px;padding-top:5px;font:700 20px/1 var(--font-pen);text-align:center;font-variant-numeric:tabular-nums}
+.cards h2{flex:none;display:flex;align-items:center;gap:9px;height:27px;margin:0;padding:0 2px 4px;font-size:15px;font-weight:700;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.cards h2 > span:first-child{flex:1 0 auto;white-space:nowrap}
+.cards .who{flex:0 1 auto;min-width:0;max-width:112px;display:flex;align-items:baseline;gap:5px;font-size:12.5px;font-weight:600}
+.cards .who.opp{margin-right:-3px;padding:0 7px;border-radius:7px;background:var(--shade)}
+.cards .who span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cards .who b{flex:none;font:700 18px/1 var(--font-pen);font-variant-numeric:tabular-nums}
 .cards .own{color:var(--own)} .cards .opp{color:var(--opp)}
-.cards .six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;height:84px}
-/* a box: mine large, the other one small. Tinted when mine is written, gold when the dice give points */
-.fld{position:relative;display:block;width:100%;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:11px;text-align:left;font:inherit;color:inherit;background:var(--paper);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--grid) 75%,transparent);transition:transform .16s ease,background .16s}
+/* one small table: the die, my points, below them the line of the other person */
+.cards .six{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));height:84px}
+.cards .six::after,.cards .col::after{content:"";position:absolute;z-index:3;inset:0;border-radius:13px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--grid) 75%,var(--paper));pointer-events:none}
+/* a box: mine large on white paper, the other one small on the shade, also while both are empty. --mine and --side are
+   the two areas, --cell is the part of mine that holds the points. Gold only ever covers my area. */
+.fld{--mine:var(--paper);--cell:var(--mine);--side:var(--shade);position:relative;display:block;width:100%;min-width:0;min-height:0;margin:0;padding:0;border:0;text-align:left;font:inherit;color:inherit;transition:transform .16s ease}
 .fld:not(:disabled){cursor:pointer}
 .fld:disabled{color:inherit}
-.fld.done{background:color-mix(in srgb,var(--grid) 20%,var(--paper));box-shadow:none}
-.fld .own,.fld .opp{font-family:var(--font-pen);font-weight:700;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
+.fld .own,.fld .opp{display:grid;place-items:center;font-family:var(--font-pen);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.fld.up{background:linear-gradient(to top,var(--side) var(--row),var(--cell) var(--row))}
+.fld.up+.fld.up{border-left:1px solid var(--line)}
+.fld.up:first-child{border-radius:13px 0 0 13px} .fld.up:last-child{border-radius:0 13px 13px 0}
 .fld.up .own,.fld.up .opp{position:absolute;left:0;right:0}
-.fld.up .own{bottom:15px;font-size:27px}
-.fld.up .opp{bottom:1px;font-size:15px}
-.fld.can .own,.fld.nil .own{font-family:var(--font-ui);color:color-mix(in srgb,var(--gold) 22%,var(--fg))}
-.fld.up.can .own{bottom:23px;font-size:22px}
-.fld.up.nil .own{bottom:23px;font-size:19px}
+.fld.up .own{bottom:var(--row);height:25px;padding-top:4px;font-size:24px}
+.fld.up .opp{bottom:0;height:var(--row);padding-top:3px;font-size:16px}
+.fld.can .own,.fld.nil .own{padding-top:0!important;font-family:var(--font-ui);color:color-mix(in srgb,var(--gold) 22%,var(--fg))}
+.fld.up.can .own{font-size:20px}
+.fld.up.nil .own{font-size:17px}
 .fld.nil .own{font-weight:400;color:var(--muted)}
-.cards:not(.wait) .fld.can{z-index:1;background:color-mix(in srgb,var(--gold) 20%,var(--paper));box-shadow:inset 0 0 0 2px var(--gold)}
-.cards:not(.wait) .fld.sel{z-index:2;background:var(--gold);color:var(--gold-fg);box-shadow:0 6px 14px color-mix(in srgb,var(--gold) 55%,transparent);transform:scale(1.045)}
-.fld.sel:not(.nil) .own{color:var(--gold-fg)!important}
-.fld.sel:not(.nil) .opp{color:var(--gold-fg);opacity:.65}
-.cards:not(.wait) .fld.sel.nil{background:color-mix(in srgb,var(--grid) 45%,var(--paper));color:var(--fg);box-shadow:none;outline:2px dashed var(--print);outline-offset:-2px}
-.fld.sel.nil .own{color:var(--fg)}
+.cards:not(.wait) .fld.can{--mine:color-mix(in srgb,var(--gold) 26%,var(--paper))}
 /* in the upper half: three or more of a number are worth it for the bonus, less is only possible */
-.cards:not(.wait) .fld.up.can:not(.weak):not(.sel){background:color-mix(in srgb,var(--gold) 46%,var(--paper));box-shadow:inset 0 0 0 2.5px var(--gold)}
-.cards:not(.wait) .fld.up.weak:not(.sel){background:var(--paper);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--gold) 60%,var(--grid))}
+.cards:not(.wait) .fld.up.can:not(.sel){--mine:color-mix(in srgb,var(--gold) 40%,var(--paper))}
+.cards:not(.wait) .fld.up.weak:not(.sel){--mine:var(--paper)}
 .fld.up.weak:not(.sel) .own{font-weight:500;color:var(--muted)}
+.cards:not(.wait) .fld.sel{--mine:var(--gold);z-index:4;border-radius:11px;color:var(--gold-fg);box-shadow:0 6px 14px color-mix(in srgb,var(--gold) 55%,transparent);transform:scale(1.045)}
+.fld.sel:not(.nil) .own{color:var(--gold-fg)!important}
+.cards:not(.wait) .fld.sel.nil{--mine:color-mix(in srgb,var(--grid) 45%,var(--paper));color:var(--fg);box-shadow:none;outline:2px dashed var(--print);outline-offset:-2px}
+.fld.sel.nil .own{color:var(--fg)}
 .cards.wait .can .own,.cards.wait .nil .own{visibility:hidden}
+/* what the other person has just written: a breath of their ink on their side */
+.fld.late{--side:color-mix(in srgb,var(--opp) 13%,var(--paper))}
+.fld.late.mine{--side:var(--shade);--cell:color-mix(in srgb,var(--own) 13%,var(--paper))}
 .mini{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:28px;height:28px;padding:4px 4px 6px;border-radius:7px;background:var(--die);box-shadow:inset 0 -2px 0 var(--die-edge),0 0 0 1px rgba(20,39,63,.16)}
 .mini i{width:5px;height:5px;margin:auto;border-radius:50%}
 .mini i.on{background:var(--pip)}
-.fld.up .mini{position:absolute;left:50%;top:8px;margin-left:-14px}
+.fld.up .mini{position:absolute;left:50%;top:7px;margin-left:-14px}
 /* how far each of you is from the 63 points of the bonus */
 .cards .bonus{flex:none;display:flex;align-items:center;gap:10px;height:34px;padding:2px 2px 0;font-size:13px;color:var(--fg)}
 .cards .tracks{position:relative;flex:1;display:grid;gap:4px}
@@ -584,20 +594,18 @@ details li{margin:3px 0}
 .cards .coin.won{background:var(--gold);color:var(--gold-fg)}
 .cards .coin.lost{color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--grid);text-decoration:line-through}
 /* combinations: two lists read from top to bottom, Yatzy closes the sheet */
-.cards .combos{flex:1;min-height:215px;display:grid;grid-template:minmax(0,4.25fr) minmax(0,1fr)/minmax(0,.455fr) minmax(0,.545fr);gap:6px}
+.cards .combos{flex:1;min-height:215px;display:grid;grid-template:minmax(0,4.25fr) minmax(0,1fr)/minmax(0,.475fr) minmax(0,.525fr);gap:6px}
 .cards .col{position:relative;min-height:0;display:grid;grid-auto-rows:minmax(0,1fr);border-radius:13px;background:var(--paper)}
-.cards .col::after{content:"";position:absolute;inset:0;border-radius:13px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--grid) 75%,var(--paper));pointer-events:none}
 .cards .col.last{grid-column:1/3}
-.fld.lo{display:grid;grid-template-columns:minmax(0,1fr) 38px 21px;align-items:center;padding:0 7px 0 10px;border-radius:0;box-shadow:none}
-.fld.lo+.fld.lo{border-top:1px solid color-mix(in srgb,var(--grid) 60%,transparent)}
+.fld.lo{display:grid;grid-template-columns:minmax(0,1fr) var(--w1) var(--w2);align-items:center;padding-left:10px;background:linear-gradient(to left,var(--side) var(--w2),var(--cell) var(--w2) calc(var(--w1) + var(--w2)),var(--mine) 0)}
+.fld.lo+.fld.lo{border-top:1px solid var(--line)}
 .fld.lo:first-child{border-radius:13px 13px 0 0} .fld.lo:last-child{border-radius:0 0 13px 13px} .last .fld.lo{border-radius:13px}
-.cards:not(.wait) .fld.lo.can{border-radius:11px;border-color:transparent}
-.cards:not(.wait) .fld.lo.sel{transform:scale(1.025)}
+.cards:not(.wait) .fld.lo.sel{border-color:transparent;transform:scale(1.025)}
 .fld .tx{min-width:0;display:flex;flex-direction:column;gap:4px}
 .fld .cat{font-size:13.5px;font-weight:600;line-height:1;white-space:nowrap}
-.fld.lo .own{grid-column:2;font-size:25px;padding-top:5px}
-.fld.lo.can .own{font-size:20px;padding-top:0} .fld.lo.nil .own{font-size:18px;padding-top:0}
-.fld.lo .opp{grid-column:3;font-size:16px;padding-top:4px}
+.fld.lo .own{grid-column:2;padding-top:5px;font-size:25px}
+.fld.lo.can .own{font-size:20px} .fld.lo.nil .own{font-size:18px}
+.fld.lo .opp{grid-column:3;padding-top:4px;font-size:17px}
 /* what the combination looks like, in little dice */
 .fld .pic{display:flex;gap:2px}
 .fld .pic i{width:10px;height:10px;border-radius:3px;font:700 8px/10px var(--font-ui);text-align:center;color:var(--muted);box-shadow:inset 0 0 0 1px var(--grid)}
@@ -610,12 +618,9 @@ details li{margin:3px 0}
 .last .mini{width:21px;height:21px;padding:3px 3px 4px;border-radius:5.5px}
 .last .mini i{width:3.6px;height:3.6px;border-radius:50%;box-shadow:none}
 .fld .fresh{animation:pen .6s ease-out}
-.cards .fld.late{z-index:1;border-radius:11px;border-color:transparent;background:color-mix(in srgb,var(--late) 10%,var(--paper));box-shadow:inset 0 0 0 2px var(--late)}
-.cards:not(.even) .fld.lo.late:not(.done) .opp{margin-left:-14px;font-size:24px}
-.cards:not(.even) .fld.up.late:not(.done) .opp{bottom:4px;font-size:23px}
 /* nobody's phone in particular (real dice, spectators): both the same size */
-.even .fld.up .own{bottom:19px;font-size:21px} .even .fld.up .opp{bottom:0;font-size:21px}
-.even .fld.lo{grid-template-columns:minmax(0,1fr) 29px 29px;padding-right:5px}
+.cards.even{--w1:31px;--w2:31px;--row:24px}
+.even .fld.up .own,.even .fld.up .opp{padding-top:3px;font-size:20px}
 .even .fld.lo .own,.even .fld.lo .opp{padding-top:5px;font-size:20px}
 .even .track,.even .track.o{height:7px}
 /* the score above, the dice within reach of the thumb */
@@ -691,32 +696,34 @@ html.docked{padding-bottom:0}
   .docked .dice{grid-template-columns:repeat(5,50px);gap:15px;margin-top:13px}
   .docked .controls{margin-top:17px}
   .docked .btn,.docked .react-btn{min-height:42px;height:42px} .docked .react-btn{width:42px}
-  .docked .cards{margin:7px -8px}
+  .docked .cards{--w1:35px;--w2:28px;--row:19px;margin:7px -8px} .docked .cards.even{--w1:28px;--w2:28px;--row:21px}
   .docked .half.upper{padding-top:6px} .docked .half.lower{padding-bottom:8px}
-  .docked .cards h2{height:24px;font-size:14px}
-  .docked .six{height:70px;gap:5px}
+  .docked .cards h2{height:24px;font-size:14px} .docked .who b{font-size:16px}
+  .docked .six{height:70px}
   .docked .tear{height:12px} .docked .tear::after{top:5px}
   .docked .bonus{height:27px}
-  .docked .up .mini{width:23px;height:23px;margin-left:-11.5px;top:5px;padding:3px 3px 5px} .docked .up .mini i{width:4px;height:4px}
-  .docked .fld.up .own{bottom:12px;font-size:22px} .docked .fld.up.can .own{bottom:18px;font-size:19px} .docked .fld.up.nil .own{bottom:18px;font-size:17px} .docked .fld.up .opp{bottom:0;font-size:13px}
-  .docked .even .fld.up .own{bottom:15px;font-size:18px} .docked .even .fld.up .opp{bottom:-1px;font-size:18px}
+  .docked .up .mini{width:23px;height:23px;margin-left:-11.5px;top:4px;padding:3px 3px 5px} .docked .up .mini i{width:4px;height:4px}
+  .docked .fld.up .own{height:23px;font-size:21px} .docked .fld.up.can .own{font-size:18px} .docked .fld.up.nil .own{font-size:16px} .docked .fld.up .opp{font-size:15px}
+  .docked .even .fld.up .own,.docked .even .fld.up .opp{height:21px;font-size:18px}
   .docked .combos{gap:5px;min-height:176px}
   .docked .over{margin-top:6px;gap:4px} .docked .status.end strong{font-size:19px} .docked .status.end span{font-size:13px}
   .docked .fin{padding:7px 13px} .docked .fin small{margin-bottom:3px} .docked .fin .n{font-size:26px} .docked .fin .dots{grid-template-columns:repeat(5,12px);gap:6px} .docked .fin .dots i{height:12px}
-  .docked .fld.lo{grid-template-columns:minmax(0,1fr) 34px 20px;padding:0 6px 0 9px}
+  .docked .fld.lo{padding-left:9px}
   .docked .fld .cat{font-size:13px} .docked .fld .tx{gap:2px} .docked .last .tx{gap:10px}
   .docked .fld .pic i{width:8px;height:8px;border-radius:2.5px;font-size:7px;line-height:8px}
   .docked .last .mini{width:18px;height:18px} .docked .last .mini i{width:3px;height:3px}
-  .docked .fld.lo .own{font-size:21px;padding-top:4px} .docked .fld.lo.can .own{font-size:18px;padding-top:0} .docked .fld.lo.nil .own{font-size:17px;padding-top:0} .docked .fld.lo .opp{font-size:15px;padding-top:3px}
-  .docked .even .fld.lo{grid-template-columns:minmax(0,1fr) 27px 27px;padding-right:4px} .docked .even .fld.lo .own,.docked .even .fld.lo .opp{font-size:18px;padding-top:4px}
+  .docked .fld.lo .own{font-size:21px;padding-top:4px} .docked .fld.lo.can .own{font-size:18px} .docked .fld.lo.nil .own{font-size:17px} .docked .fld.lo .opp{font-size:16px;padding-top:3px}
+  .docked .even .fld.lo .own,.docked .even .fld.lo .opp{font-size:18px;padding-top:4px}
 }
 /* a phone on its side: nothing stays fixed, everything scrolls */
 @media (max-height:500px) and (orientation:landscape){.docked .tray,.docked .dock{position:relative;top:0}}
+@media (max-width:380px){.cards{--w1:35px;--w2:28px}}
 @media (max-width:359px){
   .docked .players .mid{display:none} .docked .players{grid-template-columns:1fr 1fr}
   .docked .dice{gap:9px}
-  .cards .fld.lo,.docked .cards .fld.lo,.docked .even .fld.lo{grid-template-columns:minmax(0,1fr) 25px 19px;padding:0 4px 0 7px}
-  .cards .fld .cat,.docked .fld .cat{font-size:12px;letter-spacing:-.01em} .cards .fld.lo .own,.docked .fld.lo .own,.docked .even .fld.lo .own{font-size:18px} .cards .fld.lo .opp,.docked .fld.lo .opp,.docked .even .fld.lo .opp{font-size:14px}
+  .cards,.docked .cards{--w1:26px;--w2:21px} .cards.even,.docked .cards.even{--w1:23px;--w2:23px}
+  .cards .fld.lo,.docked .cards .fld.lo{padding-left:7px} .cards .who{max-width:78px}
+  .cards .fld .cat,.docked .fld .cat{font-size:12px;letter-spacing:-.01em} .cards .fld.lo .own,.docked .fld.lo .own,.docked .even .fld.lo .own{font-size:18px} .cards .fld.lo .opp,.docked .fld.lo .opp{font-size:14px} .cards.even .fld.lo .own,.cards.even .fld.lo .opp,.docked .even .fld.lo .own,.docked .even .fld.lo .opp{font-size:16px}
 }
 @media (prefers-reduced-motion: reduce){.fld,.cards .track i,.cards .goal{transition:none}.fld .fresh,.chip .gain{animation:none}}
 </style>
@@ -725,7 +732,7 @@ html.docked{padding-bottom:0}
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="s-old" viewBox="0 0 84 100"><rect x="1" y="1" width="82" height="118" rx="8" fill="var(--paper)"/><rect x="1" y="1" width="82" height="52" rx="8" fill="var(--felt)"/><rect x="7" y="8" width="33" height="11" rx="3" fill="rgba(255,255,255,.2)"/><rect x="44" y="8" width="33" height="11" rx="3" fill="rgba(255,255,255,.2)"/><rect x="9.0" y="25" width="11.6" height="11.6" rx="2.6" fill="var(--die)"/><rect x="22.6" y="25" width="11.6" height="11.6" rx="2.6" fill="var(--die)"/><rect x="36.2" y="25" width="11.6" height="11.6" rx="2.6" fill="var(--die)"/><rect x="49.8" y="25" width="11.6" height="11.6" rx="2.6" fill="var(--die)"/><rect x="63.4" y="25" width="11.6" height="11.6" rx="2.6" fill="var(--die)"/><rect x="17" y="41" width="50" height="8" rx="3" fill="var(--gold)"/><rect x="1" y="61" width="82" height="0.8" rx="0" fill="var(--grid)"/><rect x="7" y="64" width="18" height="2.4" rx="1.2" fill="var(--muted)"/><rect x="45" y="63" width="7" height="4" rx="1.5" fill="var(--ink1)"/><rect x="68" y="63" width="7" height="4" rx="1.5" fill="var(--ink2)"/><rect x="1" y="69" width="82" height="0.8" rx="0" fill="var(--grid)"/><rect x="7" y="72" width="25" height="2.4" rx="1.2" fill="var(--muted)"/><rect x="45" y="71" width="7" height="4" rx="1.5" fill="var(--ink1)"/><rect x="1" y="77" width="82" height="0.8" rx="0" fill="var(--grid)"/><rect x="7" y="80" width="21" height="2.4" rx="1.2" fill="var(--muted)"/><rect x="68" y="79" width="7" height="4" rx="1.5" fill="var(--ink2)"/><rect x="1" y="85" width="82" height="0.8" rx="0" fill="var(--grid)"/><rect x="7" y="88" width="28" height="2.4" rx="1.2" fill="var(--muted)"/><rect x="45" y="87" width="7" height="4" rx="1.5" fill="var(--ink1)"/><rect x="68" y="87" width="7" height="4" rx="1.5" fill="var(--ink2)"/><rect x="1" y="93" width="82" height="0.8" rx="0" fill="var(--grid)"/><rect x="7" y="96" width="24" height="2.4" rx="1.2" fill="var(--muted)"/><rect x="1" y="101" width="82" height="0.8" rx="0" fill="var(--grid)"/><rect x="7" y="104" width="20" height="2.4" rx="1.2" fill="var(--muted)"/><rect x="68" y="103" width="7" height="4" rx="1.5" fill="var(--ink2)"/><rect x="37" y="53" width="0.8" height="60" rx="0" fill="var(--grid)"/><rect x="60" y="53" width="0.8" height="60" rx="0" fill="var(--grid)"/></symbol>
-  <symbol id="s-new" viewBox="0 0 84 100"><rect x="1" y="1" width="82" height="98" rx="8" fill="var(--paper)"/><rect x="1" y="1" width="82" height="18" rx="8" fill="var(--felt)"/><rect x="7" y="6" width="30" height="9" rx="3" fill="rgba(255,255,255,.2)"/><rect x="47" y="6" width="30" height="9" rx="3" fill="rgba(255,255,255,.2)"/><rect x="7" y="23" width="10" height="14" rx="2.5" fill="var(--grid)"/><rect x="9.5" y="29" width="5" height="4" rx="1.5" fill="var(--ink1)"/><rect x="19" y="23" width="10" height="14" rx="2.5" fill="var(--grid)"/><rect x="21.5" y="29" width="5" height="4" rx="1.5" fill="var(--ink1)"/><rect x="31" y="23" width="10" height="14" rx="2.5" fill="var(--grid)"/><rect x="43" y="23" width="10" height="14" rx="2.5" fill="var(--grid)"/><rect x="55" y="23" width="10" height="14" rx="2.5" fill="var(--grid)"/><rect x="57.5" y="29" width="5" height="4" rx="1.5" fill="var(--ink1)"/><rect x="67" y="23" width="10" height="14" rx="2.5" fill="var(--grid)"/><rect x="7" y="40" width="44" height="3" rx="1.5" fill="var(--grid)"/><rect x="7" y="40" width="22" height="3" rx="1.5" fill="var(--ink1)"/><rect x="7" y="46.0" width="34" height="7" rx="2" fill="var(--grid)"/><rect x="31" y="48.0" width="6" height="3" rx="1.2" fill="var(--ink1)"/><rect x="7" y="54.5" width="34" height="7" rx="2" fill="var(--grid)"/><rect x="31" y="56.5" width="6" height="3" rx="1.2" fill="var(--ink2)"/><rect x="7" y="63.0" width="34" height="7" rx="2" fill="var(--grid)"/><rect x="43" y="46.0" width="34" height="7" rx="2" fill="var(--grid)"/><rect x="67" y="48.0" width="6" height="3" rx="1.2" fill="var(--ink2)"/><rect x="43" y="54.5" width="34" height="7" rx="2" fill="var(--grid)"/><rect x="43" y="63.0" width="34" height="7" rx="2" fill="var(--grid)"/><rect x="67" y="65.0" width="6" height="3" rx="1.2" fill="var(--ink2)"/><rect x="1" y="73" width="82" height="26" rx="8" fill="var(--felt)"/><rect x="9.0" y="77" width="9" height="9" rx="2.6" fill="var(--die)"/><rect x="22.6" y="77" width="9" height="9" rx="2.6" fill="var(--die)"/><rect x="36.2" y="77" width="9" height="9" rx="2.6" fill="var(--die)"/><rect x="49.8" y="77" width="9" height="9" rx="2.6" fill="var(--die)"/><rect x="63.4" y="77" width="9" height="9" rx="2.6" fill="var(--die)"/><rect x="17" y="89" width="50" height="7" rx="3" fill="var(--gold)"/></symbol>
+  <symbol id="s-new" viewBox="0 0 84 100"><rect x="1" y="1" width="82" height="98" rx="8" fill="var(--paper)"/><rect x="1" y="1" width="82" height="18" rx="8" fill="var(--felt)"/><rect x="7" y="6" width="30" height="9" rx="3" fill="rgba(255,255,255,.2)"/><rect x="47" y="6" width="30" height="9" rx="3" fill="rgba(255,255,255,.2)"/><g fill="none" stroke="var(--grid)"><rect x="7.5" y="23.5" width="69" height="14" rx="2.5"/><rect x="7.5" y="46.5" width="33" height="23" rx="2.5"/><rect x="43.5" y="46.5" width="33" height="23" rx="2.5"/><path d="M8 54h32M8 62h32M44 54h32M44 62h32"/></g><path d="M8 32.5h68v2.5a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2zM33 47h5a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2h-5zM69 47h5a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2h-5z" fill="var(--grid)" opacity=".75"/><rect x="11" y="27" width="5" height="3.5" rx="1.5" fill="var(--ink1)"/><rect x="23" y="27" width="5" height="3.5" rx="1.5" fill="var(--ink1)"/><rect x="59" y="27" width="5" height="3.5" rx="1.5" fill="var(--ink1)"/><rect x="23.5" y="33.7" width="4" height="2.2" rx="1" fill="var(--ink2)"/><rect x="47.5" y="33.7" width="4" height="2.2" rx="1" fill="var(--ink2)"/><rect x="7" y="40.5" width="44" height="3" rx="1.5" fill="var(--grid)"/><rect x="7" y="40.5" width="22" height="3" rx="1.5" fill="var(--ink1)"/><rect x="26" y="48.7" width="5.5" height="3" rx="1.2" fill="var(--ink1)"/><rect x="62" y="56.7" width="5.5" height="3" rx="1.2" fill="var(--ink1)"/><rect x="34.5" y="57" width="4" height="2.4" rx="1" fill="var(--ink2)"/><rect x="70.5" y="49" width="4" height="2.4" rx="1" fill="var(--ink2)"/><rect x="70.5" y="64.7" width="4" height="2.4" rx="1" fill="var(--ink2)"/><rect x="1" y="73" width="82" height="26" rx="8" fill="var(--felt)"/><rect x="9.0" y="77" width="9" height="9" rx="2.6" fill="var(--die)"/><rect x="22.6" y="77" width="9" height="9" rx="2.6" fill="var(--die)"/><rect x="36.2" y="77" width="9" height="9" rx="2.6" fill="var(--die)"/><rect x="49.8" y="77" width="9" height="9" rx="2.6" fill="var(--die)"/><rect x="63.4" y="77" width="9" height="9" rx="2.6" fill="var(--die)"/><rect x="17" y="89" width="50" height="7" rx="3" fill="var(--gold)"/></symbol>
 </svg>
 <div class="wrap">
   <section class="tray" aria-label="Würfelbrett">
@@ -1126,7 +1133,7 @@ import { encode as qrEncode, decode as qrDecode } from './qr.js?r=1';
 // The own server on Cloudflare (server/). Without it the page runs on one phone only.
 const SERVER_URL = 'https://yatzy.marcel-waelti.workers.dev';
 // Shown at the bottom of the page. Raise it with every change, so each phone shows which one it has.
-const VERSION = '25.1 · 27.12.2026';
+const VERSION = '26 · 27.12.2026';
 
 (() => {
   const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
@@ -2359,7 +2366,8 @@ const VERSION = '25.1 · 27.12.2026';
     const pic = k => `<span class="pic">${PICS[k] ? [...PICS[k]].map(x => /\d/.test(x) ? `<i>${x}</i>` : `<i class="${x === '.' ? '' : x}"></i>`).join('') : mini(6).repeat(5)}</span>`;
     const box = (c, inner) => `<button type="button" class="fld ${c.up ? 'up' : 'lo'}" data-k="${c.k}">${inner}<span class="own"></span><span class="opp"></span></button>`;
     const combo = c => box(c, `<span class="tx"><span class="cat">${c.n}</span>${pic(c.k)}</span>`);
-    const head = (title, id) => `<h2><span>${title}</span><small>Summe</small><b class="own" id="${id}Own"></b><b class="opp" id="${id}Opp"></b></h2>`;
+    const who = (side, id) => `<span class="who ${side}"><span></span><b id="${id}"></b></span>`;
+    const head = (title, id) => `<h2><span>${title}</span>${who('own', id + 'Own')}${who('opp', id + 'Opp')}</h2>`;
     const up = CATS.filter(c => c.up), lo = CATS.filter(c => !c.up);
     $('cards').innerHTML = `<div class="half upper">${head('Einer bis Sechser', 'up')}<div class="six">${up.map(c => box(c, mini(c.up))).join('')}</div>
       <div class="bonus"><div class="tracks"><div class="track" id="trackOwn"><i></i><u></u></div><div class="track o" id="trackOpp"><i></i></div><span class="goal" id="trackGoal" hidden></span></div><span id="bonusText"></span><span class="coin" id="bonusCoin">+50</span></div></div>
@@ -2395,6 +2403,7 @@ const VERSION = '25.1 · 27.12.2026';
     $('cards').classList.toggle('even', even);
     $('cards').style.setProperty('--own', ink(me));
     $('cards').style.setProperty('--opp', ink(they));
+    for (const n of $('cards').querySelectorAll('.who > span')) n.textContent = seatName(n.parentNode.classList.contains('own') ? me : they, st);
     for (const c of CATS){
       const {el, own, opp} = cardEls[c.k], v = mine[c.k], w = theirs[c.k];
       const open = !paper && myTurn && !!st.dice && v == null, pts = open ? score(c.k, st.dice) : 0, on = open && selected === c.k;
@@ -2404,7 +2413,7 @@ const VERSION = '25.1 · 27.12.2026';
       el.classList.toggle('sel', on);
       el.classList.toggle('weak', open && !!c.up && pts > 0 && pts < 3 * c.up);   // less than the plan for the bonus
       el.classList.toggle('late', !!late && late.cat === c.k && (even || late.seat === they));
-      if (late && late.cat === c.k) el.style.setProperty('--late', ink(late.seat));
+      el.classList.toggle('mine', !!late && late.cat === c.k && late.seat === me);
       el.disabled = !open && !editable;
       own.textContent = open ? String(pts) : text(v);
       opp.textContent = text(w);
