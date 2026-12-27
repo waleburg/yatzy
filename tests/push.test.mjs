@@ -9,15 +9,15 @@ import { pushMessages, stillDue, turnKey, daytime, reminderMessage, forPhone, ad
 const APP = 'https://waleburg.github.io/yatzy/';
 function game(over = {}){
   const s = blank();
-  s.seats.p1 = {id: 'a', nick: 'Marcel', emoji: '💚', react: null, notes: [], yz: 0};
-  s.seats.p2 = {id: 'b', nick: 'Brokkoli', emoji: '🥦', react: null, notes: [], yz: 0};
+  s.seats.p1 = {id: 'a', nick: 'Anna', emoji: '💚', react: null, notes: [], yz: 0};
+  s.seats.p2 = {id: 'b', nick: 'Ben', emoji: '🥦', react: null, notes: [], yz: 0};
   return Object.assign(s, {status: 'playing', turn: 'p2'}, over);
 }
 
 test('the person whose turn it now is hears what the other entered', () => {
   const next = game({turn: 'p1', last: {seat: 'p2', cat: 'house', pts: 25}});
   const out = pushMessages(game(), next, 'raum-test1234', APP);
-  assert.deepEqual(out, [{seat: 'p1', kind: 'turn', message: {tag: 'yatzy-raum-test1234', url: APP + '#raum-test1234', title: 'Du bist dran 🎲', body: '🥦 Brokkoli hat 25 bei Full House eingetragen.'}}]);
+  assert.deepEqual(out, [{seat: 'p1', kind: 'turn', message: {tag: 'yatzy-raum-test1234', url: APP + '#raum-test1234', title: 'Du bist dran 🎲', body: '🥦 Ben hat 25 bei Full House eingetragen.'}}]);
 });
 
 test('a roll or a reaction tells nobody anything', () => {
@@ -29,14 +29,14 @@ test('when the partner sits down, the starter hears it', () => {
   prev.seats.p2 = null;
   const out = pushMessages(prev, game({turn: 'p1'}), 'raum-test1234', APP);
   assert.equal(out.length, 1);
-  assert.equal(out[0].message.body, '🥦 Brokkoli ist am Tisch. Das Spiel beginnt mit dir.');
+  assert.equal(out[0].message.body, '🥦 Ben ist am Tisch. Das Spiel beginnt mit dir.');
 });
 
 test('game over goes to both and names the winner, bonus included', () => {
   const next = game({status: 'over', scores: {p1: {ones: 3, twos: 6, threes: 9, fours: 12, fives: 15, sixes: 18}, p2: {chance: 30}}});
   const out = pushMessages(game(), next, 'raum-test1234', APP);
   assert.deepEqual(out.map(x => x.seat), ['p1', 'p2']);
-  assert.equal(out[0].message.body, '💚 Marcel gewinnt 113 zu 30.');
+  assert.equal(out[0].message.body, '💚 Anna gewinnt 113 zu 30.');
   assert.deepEqual(pushMessages(next, next, 'raum-test1234', APP), [], 'only once');
 });
 
@@ -44,9 +44,20 @@ test('a Revanche reaches the other person, whoever begins', () => {
   const over = game({status: 'over'});
   const out = pushMessages(over, game({turn: 'p1', scores: {p1: {}, p2: {}}}), 'raum-test1234', APP);
   assert.deepEqual(out.map(x => [x.seat, x.message.title, x.message.body]), [
-    ['p1', 'Revanche! 🎲', '🥦 Brokkoli will eine Revanche. Du beginnst.'],
-    ['p2', 'Revanche! 🎲', '💚 Marcel will eine Revanche und beginnt.']
+    ['p1', 'Revanche! 🎲', '🥦 Ben will eine Revanche. Du beginnst.'],
+    ['p2', 'Revanche! 🎲', '💚 Anna will eine Revanche und beginnt.']
   ]);
+});
+
+test('starting over in the middle of a game reaches the other person', () => {
+  const before = game({turn: 'p2', scores: {p1: {chance: 20}, p2: {}}});
+  const out = pushMessages(before, game({turn: 'p2', starter: 'p2', scores: {p1: {}, p2: {}}}), 'raum-test1234', APP);
+  assert.deepEqual(out.map(x => [x.seat, x.kind, x.message.title, x.message.body]), [
+    ['p1', 'again', 'Neues Spiel 🎲', '🥦 Ben hat neu begonnen, das angefangene Spiel zählt nicht. Ben beginnt.'],
+    ['p2', 'again', 'Neues Spiel 🎲', '💚 Anna hat neu begonnen, das angefangene Spiel zählt nicht. Du beginnst.']
+  ]);
+  assert.equal(stillDue('again', 'p1', game()), true);
+  assert.equal(stillDue('again', 'p1', game({status: 'over'})), false);
 });
 
 test('every reaction survives the sync and has a name for the notification', () => {
@@ -63,7 +74,7 @@ test('a reaction reaches the other person as a message from the sender', () => {
   const next = game();
   next.seats.p1.react = {e: '😘', n: 1000};
   const out = pushMessages(game(), next, 'raum-test1234', APP);
-  assert.deepEqual(out, [{seat: 'p2', kind: 'react', message: {tag: 'yatzy-react-raum-test1234', url: APP + '#raum-test1234', title: '💚 Marcel', body: '😘 Kuss'}}]);
+  assert.deepEqual(out, [{seat: 'p2', kind: 'react', message: {tag: 'yatzy-react-raum-test1234', url: APP + '#raum-test1234', title: '💚 Anna', body: '😘 Kuss'}}]);
   assert.deepEqual(pushMessages(next, next, 'raum-test1234', APP), [], 'the same reaction only once');
 });
 
@@ -79,7 +90,7 @@ test('a quick reply reaches the other person as a message from the sender', () =
   const next = game();
   next.seats.p2.say = {k: 'later', n: 2000};
   const out = pushMessages(game(), next, 'raum-test1234', APP);
-  assert.deepEqual(out, [{seat: 'p1', kind: 'say', message: {tag: 'yatzy-say-raum-test1234', url: APP + '#raum-test1234', title: '🥦 Brokkoli', body: 'Spöter hüt 🌙'}}]);
+  assert.deepEqual(out, [{seat: 'p1', kind: 'say', message: {tag: 'yatzy-say-raum-test1234', url: APP + '#raum-test1234', title: '🥦 Ben', body: 'Spöter hüt 🌙'}}]);
   assert.deepEqual(pushMessages(next, next, 'raum-test1234', APP), [], 'the same reply only once');
 });
 
@@ -87,11 +98,11 @@ test('an own message arrives as a notification with its text', () => {
   const next = game();
   next.seats.p1.say = {k: 'text', t: 'Du schaffsch das, Babe! 💪', n: 3000};
   const out = pushMessages(game(), next, 'raum-test1234', APP);
-  assert.deepEqual(out.map(x => [x.seat, x.kind, x.message.title, x.message.body]), [['p2', 'say', '💚 Marcel', 'Du schaffsch das, Babe! 💪']]);
+  assert.deepEqual(out.map(x => [x.seat, x.kind, x.message.title, x.message.body]), [['p2', 'say', '💚 Anna', 'Du schaffsch das, Babe! 💪']]);
 });
 
 test('an iPhone gets the address of the table in the form it opens by itself', () => {
-  const msg = {tag: 'yatzy-raum-abc12345', url: 'https://example.test/yatzy/#raum-abc12345', title: 'Du bist dran 🎲', body: 'Emma ist am Tisch.'};
+  const msg = {tag: 'yatzy-raum-abc12345', url: 'https://example.test/yatzy/#raum-abc12345', title: 'Du bist dran 🎲', body: 'Cleo ist am Tisch.'};
   const apple = {endpoint: 'https://web.push.apple.com/x', p256dh: 'p', auth: 'a'};
   const d = forPhone(msg, {...apple, ios: true});
   assert.equal(d.web_push, 8030);
@@ -169,7 +180,7 @@ test('reminders wait for the morning in Switzerland', () => {
 test('the reminder says who waits and how long', () => {
   const m = reminderMessage(game({turn: 'p1'}), 'p1', 0, 3 * 3600000, 'raum-test1234', APP);
   assert.equal(m.title, 'Du bist noch dran 🎲');
-  assert.equal(m.body, '🥦 Brokkoli wartet seit 3 Stunden auf deinen Zug.');
+  assert.equal(m.body, '🥦 Ben wartet seit 3 Stunden auf deinen Zug.');
   assert.equal(m.url, APP + '#raum-test1234');
 });
 

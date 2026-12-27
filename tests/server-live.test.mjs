@@ -38,9 +38,9 @@ test('two phones see each other\'s moves', opts, async () => {
   b.send({t: 'set', id: 'b1', base: 0, data: blank()});                   // b saw an old state
   assert.equal((await b.next(m => m.t === 'nack')).why, 'conflict');
 
-  b.send({t: 'update', id: 'b2', patch: {'seats.p2': {id: 'b', nick: 'Brokkoli'}}});
-  b.send({t: 'update', id: 'b2', patch: {'seats.p2': {id: 'b', nick: 'Brokkoli'}}});   // sent again after a lost connection
-  assert.equal((await a.next(m => m.t === 'state' && m.rev === 2)).data.seats.p2.nick, 'Brokkoli');
+  b.send({t: 'update', id: 'b2', patch: {'seats.p2': {id: 'b', nick: 'Ben'}}});
+  b.send({t: 'update', id: 'b2', patch: {'seats.p2': {id: 'b', nick: 'Ben'}}});   // sent again after a lost connection
+  assert.equal((await a.next(m => m.t === 'state' && m.rev === 2)).data.seats.p2.nick, 'Ben');
   assert.equal((await b.next(m => m.t === 'ack')).rev, 2);
   assert.equal((await b.next(m => m.t === 'ack')).rev, 2);
 
@@ -51,7 +51,7 @@ test('two phones see each other\'s moves', opts, async () => {
 
 test('paper results and personal codes', opts, async () => {
   const post = (path, body) => fetch(URL_ + path, {method: 'POST', headers: {'content-type': 'application/json', 'CF-Connecting-IP': room}, body: JSON.stringify(body)}).then(r => r.json());
-  const r = {at: '2026-10-31T20:00:00.000Z', p1: 180, p2: 210, n1: 'Marcel', n2: 'Brokkoli', y1: 0, y2: 0};
+  const r = {at: '2026-10-31T20:00:00.000Z', p1: 180, p2: 210, n1: 'Anna', n2: 'Ben', y1: 0, y2: 0};
   assert.deepEqual(await post(`/tables/${room}/results`, {results: [r]}), {changed: 1});
   assert.deepEqual(await post(`/tables/${room}/results`, {results: [r]}), {changed: 0});
   assert.deepEqual(await post('/tables/raum-nichtda-000/results', {results: [r]}), {changed: -1});
