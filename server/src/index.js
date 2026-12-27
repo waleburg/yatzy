@@ -3,7 +3,8 @@
 // Each personal code («Meine Tische») is a second, smaller Durable Object.
 //
 //   GET  /tables/<room>          WebSocket (live) or the current state as JSON
-//   POST /tables/<room>/results  games finished without internet {results: [...]}
+//   POST /tables/<room>/results  finished games to add {results: [...], past}
+//   POST /tables/<room>/restore  what was there before «Plätze freigeben» {at}
 //   POST /tables/<room>/push     notifications for a seat {seat, id, sub|null, test}
 //   GET  /tables/<room>/push?id= what was sent to this phone in the last day {sent: [{tag, at}]}
 //   GET  /codes/<code>           the tables saved under a code
@@ -12,7 +13,7 @@
 // What the server does with the data is in logic.js, the push sending in push.js.
 
 import { DurableObject } from 'cloudflare:workers';
-import { ROOM_RE, MAX_BYTES, emptyTable, parseMessage, applyMessage, addResults, mergeCode, connectionOf, pushMessages, stillDue, testMessage, forPhone, addSent, SENT_KEEP, turnKey, daytime, reminderMessage } from './logic.js';
+import { ROOM_RE, MAX_BYTES, emptyTable, parseMessage, applyMessage, addResults, keepEmptied, stillKept, keptInfo, restoreKept, KEEP_MS, mergeCode, connectionOf, pushMessages, stillDue, testMessage, forPhone, addSent, SENT_KEEP, turnKey, daytime, reminderMessage } from './logic.js';
 import { SEATS } from '../../game.js';
 import { subscription, sendPush } from './push.js';
 
@@ -37,7 +38,7 @@ export default {
     if (Number(request.headers.get('Content-Length') || 0) > MAX_BYTES) return new Response('Too large', {status: 413, headers: cors});
 
     const {pathname} = new URL(request.url);
-    const t = pathname.match(/^\/tables\/([^/]+)(\/results|\/push)?$/);
+    const t = pathname.match(/^\/tables\/([^/]+)(\/results|\/restore|\/push)?$/);
     const c = pathname.match(/^\/codes\/([^/]+)$/);
     const name = (t || c || [])[1];
     if (!name || !ROOM_RE.test(name)) return new Response('Not found', {status: 404, headers: cors});
@@ -77,6 +78,7 @@ export class Table extends DurableObject {
         await ctx.storage.put('push', this.push);
       }
       this.sent = (await ctx.storage.get('sent')) || {};   // phone id → its last notifications {tag, at}
+      this.kept = (await ctx.storage.get('kept')) || [];   // copies from before «Plätze freigeben» {at, data}
       this.name = (await ctx.storage.get('name')) || '';   // the room, for the link in a notification
     });
   }
@@ -97,16 +99,17 @@ export class Table extends DurableObject {
     if (request.method === 'GET'){
       const url = new URL(request.url);
       if (url.pathname.endsWith('/push')) return json({sent: this.sentTo(url.searchParams.get('id'))});
-      if (url.pathname.endsWith('/results')) return new Response('Not found', {status: 404});
+      if (/\/(results|restore)$/.test(url.pathname)) return new Response('Not found', {status: 404});
       return json({rev: this.table.rev, data: this.table.data});
     }
     if (request.method === 'POST' && request.url.endsWith('/results')){
       const body = await request.json().catch(() => null);
-      const {table, changed} = addResults(this.table, body && body.results);
+      const {table, changed} = addResults(this.table, body && body.results, body && body.past);
       if (changed < 0) return json({changed}, 404);
       if (table) await this.save(table);
       return json({changed});
     }
+    if (request.method === 'POST' && request.url.endsWith('/restore')) return json(await this.restore(await request.json().catch(() => null)));
     if (request.method === 'POST' && request.url.endsWith('/push')) return json(await this.setPush(await request.json().catch(() => null)));
     return new Response('Not found', {status: 404});
   }
@@ -122,7 +125,7 @@ export class Table extends DurableObject {
     if (!m) return ws.send(JSON.stringify({t: 'nack', why: 'bad-message'}));
     const before = this.table.data;
     const {table, reply} = applyMessage(this.table, m, (ws.deserializeAttachment() || {}).id);
-    if (table) await this.save(table);
+    if (table){ await this.keepCopy(before, table.data); await this.save(table); }
     ws.send(JSON.stringify(reply));
     if (!table) return;
     const moved = SEATS.filter(s => (before && before.seats[s] && before.seats[s].id) !== this.seatId(s));
@@ -130,6 +133,27 @@ export class Table extends DurableObject {
     // The reminder first: sending takes a while, and the next move may be handled in the meantime.
     await this.planReminder(before, table.data);
     await this.notify(before, table.data);
+  }
+
+  // ---------- «Plätze freigeben» can be taken back for 30 days ----------
+  // Written before the empty table, so nothing is lost in between.
+  async keepCopy(before, after){
+    const kept = keepEmptied(this.kept, before, after, Date.now());
+    if (!kept) return;
+    this.kept = kept;
+    await this.ctx.storage.put('kept', kept);
+    await this.schedule([{kind: 'forget', at: Date.now(), due: Date.now() + KEEP_MS}], () => false);
+  }
+  async restore(body){
+    const back = restoreKept(this.table, this.kept, body && body.at, Date.now());
+    if (!back) return {ok: false};
+    const before = this.table.data;
+    await this.save(back.table);   // the copy goes only once the table is stored
+    this.kept = back.kept;
+    await this.ctx.storage.put('kept', back.kept);
+    this.broadcastHere();
+    await this.planReminder(before, back.table.data);
+    return {ok: true};
   }
   seatId(seat){ const v = this.table.data && this.table.data.seats[seat]; return v ? v.id : undefined; }
 
@@ -237,7 +261,10 @@ export class Table extends DurableObject {
       if (now < due(p) - 1000) continue;
       done.add(JSON.stringify(p));
       const st = this.table.data;   // a move may come in while something is being sent
-      if (p.kind === 'remind'){
+      if (p.kind === 'forget'){
+        this.kept = stillKept(this.kept, now + 1000);   // the alarm may come a moment early
+        await this.ctx.storage.put('kept', this.kept);
+      } else if (p.kind === 'remind'){
         if (turnKey(st) === p.key && !this.looking(p.seat)) await this.send(p.seat, reminderMessage(st, p.seat, p.at, now, this.room(), this.env.APP_URL));
       } else if (!this.sawSince(p.seat, p.at) && !this.looking(p.seat) && stillDue(p.kind, p.seat, st)) await this.send(p.seat, p.message);
     }
@@ -263,7 +290,10 @@ export class Table extends DurableObject {
   room(){ return this.name; }
   webSocketClose(ws, code){ try { ws.close(code); } catch {} this.broadcastHere(ws); }
   webSocketError(ws){ this.broadcastHere(ws); }
-  stateMessage(){ return {t: 'state', rev: this.table.rev, data: this.table.data}; }
+  stateMessage(){
+    const kept = keptInfo(this.kept, this.table.data, Date.now());
+    return {t: 'state', rev: this.table.rev, data: this.table.data, ...(kept.length ? {kept} : {})};
+  }
   async save(table){
     this.table = table;
     await this.ctx.storage.put('table', table);

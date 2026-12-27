@@ -2,7 +2,7 @@
 // connection (the games without internet then work fully), and it shows the push notifications
 // the server sends. The server's live data itself is never cached.
 
-const CACHE = 'yatzy-v10';
+const CACHE = 'yatzy-v11';
 const CALLS = 'yatzy-call';   // which table a tapped notification belongs to (index.html reads it)
 const SHELL = ['./', 'index.html', 'game.js', 'qr.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'fonts/familjen-grotesk.woff2', 'fonts/kalam-400.woff2', 'fonts/kalam-700.woff2'];

@@ -2,7 +2,7 @@
 // tests/server.test.mjs can check it with `node --test`. The rules come from the same
 // game.js the page uses, and every stored state goes through clean(), like a phone reading it.
 
-import { clean, mergeResults, mergeRooms, applyPatch, totals, filled, nameOf, other, startedOver, CATS, SEATS, REACTIONS, SAYINGS, FIELDS, ROOM_RE, keepLast, isPast } from '../../game.js';
+import { clean, mergeResults, mergeRooms, applyPatch, totals, filled, nameOf, other, startedOver, CATS, SEATS, REACTIONS, SAYINGS, FIELDS, ROOM_RE, computeStats, keepLast, isPast, takesPast } from '../../game.js';
 
 export { ROOM_RE };
 export const MAX_BYTES = 64000;
@@ -68,15 +68,46 @@ function joinGames({history, past}, sent){
   return keepLast(all.sort((x, y) => x.at < y.at ? -1 : x.at > y.at ? 1 : 0), past);
 }
 
-// Games finished without internet join the table's history (see syncOutbox in index.html).
+// Games finished without internet join the table's history (see syncOutbox in index.html), and so
+// do the ones from a file («Sicherung einsetzen»), which can bring the sums of older games (`past`).
 // Returns {table, changed}; table is null when the table doesn't exist or nothing changed.
-export function addResults(table, results){
+export function addResults(table, results, past){
   if (!table.data || !Array.isArray(results)) return {table: null, changed: table.data ? 0 : -1};
-  const safe = clean({history: results}).history;
-  const merged = mergeResults(table.data, safe);
-  if (!merged.changed) return {table: null, changed: 0};
+  const safe = clean({history: results, past}), sums = safe.past && takesPast(table.data, safe.past) ? safe.past : null;
+  const merged = mergeResults(sums ? {...table.data, past: sums} : table.data, safe.history);
+  const changed = merged.changed + (sums ? sums.n : 0);
+  if (!changed) return {table: null, changed: 0};
   const data = {...table.data, history: merged.history, past: merged.past, updatedAt: new Date().toISOString()};
-  return {table: {...table, rev: table.rev + 1, data}, changed: merged.changed};
+  return {table: {...table, rev: table.rev + 1, data}, changed};
+}
+
+// ---------- «Plätze freigeben» can be taken back ----------
+// When a table is emptied, the server keeps what was there for 30 days: [{at, data}], newest first.
+export const KEEP_MS = 30 * 24 * 3600000;
+const KEPT_MAX = 5;
+const seated = data => !!data && SEATS.some(s => data.seats[s]);
+const worthKeeping = d => !!d.history.length || !!d.past || SEATS.some(s => filled(d.scores[s]) || (d.seats[s] && d.seats[s].notes.length));
+export const stillKept = (kept, now) => (kept || []).filter(k => now - k.at < KEEP_MS);
+// The copies after a change, or null when nothing has to be kept.
+export function keepEmptied(kept, before, after, now){
+  if (!seated(before) || seated(after) || !worthKeeping(before)) return null;
+  return [{at: now, data: before}, ...stillKept(kept, now)].slice(0, KEPT_MAX);
+}
+// What a phone hears about it: only while nobody sits at the table, and only what it shows.
+export function keptInfo(kept, data, now){
+  if (seated(data)) return [];
+  return stillKept(kept, now).map(({at, data: d}) => {
+    const {games, per} = computeStats(d.history, d.past);
+    return {at, until: at + KEEP_MS, names: SEATS.map(s => d.seats[s] ? nameOf(s, d) : ''), games, wins: SEATS.map(s => per[s].wins),
+      running: d.status === 'playing', notes: SEATS.some(s => d.seats[s] && d.seats[s].notes.length > 0)};
+  });
+}
+// Puts a copy back, unless someone has sat down in the meantime. Returns {table, kept} or null.
+export function restoreKept(table, kept, at, now){
+  const copy = stillKept(kept, now).find(k => k.at === at);
+  if (!copy || seated(table.data)) return null;
+  const rev = table.rev + 1;
+  return {table: {...table, rev, setRev: rev, data: {...clean(copy.data), updatedAt: new Date(now).toISOString()}}, kept: stillKept(kept, now).filter(k => k !== copy)};
 }
 
 // «Meine Tische» under a personal code: the stored list merged with the one a phone sends.

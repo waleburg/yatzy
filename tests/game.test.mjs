@@ -5,7 +5,8 @@ import {
   KEYS, score, totals, blank, clean, rollDice, toggleHeld, enterScore,
   undoAllowed, undoEntry, newRound, startedOver, noteParts, pickNote, NOTES_MAX, rematch, beginGame, loveTeam, computeStats,
   boxOptions, markBox, mergeResults, mergeRooms, normCode, takeSeat, editSeat, roomFromLink,
-  offlineGame, enterOwn, takeColumn, typeTotal, gameAt, packCode, readCode, filled, keepLast, bonusPlan
+  offlineGame, enterOwn, takeColumn, typeTotal, gameAt, packCode, readCode, filled, keepLast, bonusPlan,
+  packStats, readStats, missingGames
 } from '../game.js';
 
 // A game in progress: both seats taken, p1's turn, dice already rolled once.
@@ -389,6 +390,16 @@ test('table lists from several phones merge, newest first, without junk', () => 
   assert.equal(mergeRooms(many)[0].at, 59, 'the oldest ones drop out');
 });
 
+test('a table taken off the list stays away, until it is opened again', () => {
+  const a = 'raum-aaaaaaaa', b = 'raum-bbbbbbbb';
+  const gone = mergeRooms([{id: a, at: 20}, {id: b, at: 10}], [{id: a, at: 20, gone: true}]);
+  assert.deepEqual(gone, [{id: b, at: 10}, {id: a, at: 20, gone: true}]);
+  assert.deepEqual(mergeRooms([{id: a, at: 20}], gone), gone);                                   // another phone still had it
+  assert.deepEqual(mergeRooms(gone, [{id: a, at: 21}])[0], {id: a, at: 21});                     // «Rückgängig», or opened later
+  const many = Array.from({length: 60}, (_, i) => ({id: 'raum-weg-' + (100 + i), at: 1000 + i, gone: true}));
+  assert.ok(mergeRooms(many, [{id: a, at: 1}]).some(r => r.id === a && !r.gone));                // they never push out a real one
+});
+
 test('a personal code is cleaned up and must be long enough', () => {
   assert.equal(normCode('  Gelber Hut 31 '), 'gelber-hut-31');
   assert.equal(normCode('Müesli&Gmüeterli'), 'mueesligmueeterli');
@@ -645,4 +656,47 @@ test('starting over in the middle of a game is noticed, a Revanche or an undo is
   assert.equal(startedOver(before, missed), false, 'the phone was away while the game ended and a new one began');
   const undone = structuredClone(before); undone.scores.p1 = {}; undone.turn = 'p1';
   assert.equal(startedOver(before, undone), false);
+});
+
+// ---------- the statistics as a file ----------
+const pair = (n1, n2, history = [], past = null) => { const s = blank(); s.seats.p1 = {id: 'a', nick: n1, emoji: '', react: null, notes: ['Geheim']}; s.seats.p2 = {id: 'b', nick: n2, emoji: '', react: null, notes: []}; return clean({...s, status: 'over', history, past}); };
+const played = (i, p1, p2, n1 = 'Anna', n2 = 'Ben') => ({at: new Date(Date.UTC(2026, 10, 1, 12, i)).toISOString(), p1, p2, n1, n2, y1: 1, y2: 0});
+const asFile = st => readStats(JSON.stringify(packStats(st, '2026-12-27T10:00:00.000Z')));
+
+test('a backup holds the games and the names, and nothing private', () => {
+  const st = pair('Anna', 'Ben', [played(1, 200, 180), played(2, 150, 210)]), text = JSON.stringify(packStats(st, '2026-12-27T10:00:00.000Z'));
+  assert.doesNotMatch(text, /Geheim|raum-|"id"/);
+  const f = readStats(text);
+  assert.deepEqual([f.names, f.games, f.history], [['Anna', 'Ben'], 2, st.history]);
+  for (const bad of ['', 'x', '{}', '[]', 'null', '{"yatzy":"statistik","v":2}', '{"yatzy":"statistik","v":1,"history":[{"p1":9999,"p2":1}]}']) assert.equal(readStats(bad), null);
+});
+
+test('only the games that are missing come out of a backup', () => {
+  const file = asFile(pair('Anna', 'Ben', [played(1, 200, 180), played(2, 150, 210), played(3, 190, 170)]));
+  const m = missingGames(pair('Anna', 'Ben', [played(2, 150, 210), played(4, 100, 101)]), file);
+  assert.deepEqual([m.results.map(h => h.p1), m.count, m.match, m.past], [[200, 190], 2, true, null]);
+  assert.equal(missingGames(pair('Anna', 'Ben', file.history), file).count, 0);
+});
+
+test('a backup fits when the two sit the other way round, and says when other people sit there', () => {
+  const file = asFile(pair('Anna', 'Ben', [played(1, 200, 180)]));
+  const m = missingGames(pair('Ben', 'Anna'), file);
+  assert.equal(m.match, true);
+  assert.deepEqual([m.results[0].p1, m.results[0].n1, m.results[0].y2], [180, 'Ben', 1]);
+  assert.equal(missingGames(pair('Anna', 'Cleo'), file).match, false);
+  const alone = n => { const s = pair(n, 'x'); s.seats.p2 = null; return missingGames(s, file); };          // the other person hasn't sat down yet
+  assert.deepEqual([alone('Anna').match, alone('Anna').results[0].p1], [true, 200]);
+  assert.deepEqual([alone('Ben').match, alone('Ben').results[0].p1], [true, 180]);
+  assert.equal(alone('Dora').match, false);
+});
+
+test('the sums of older games come along, but never twice', () => {
+  const all = Array.from({length: 60}, (_, i) => played(i, 200 + i % 7, 201)), st = clean({...pair('Anna', 'Ben'), ...keepLast(all)}), file = asFile(st);
+  assert.equal(file.games, 60);
+  const empty = missingGames(pair('Anna', 'Ben'), file);
+  assert.deepEqual([empty.count, empty.past.n, empty.results.length], [60, 10, 50]);
+  assert.equal(missingGames(st, file).count, 0);
+  assert.equal(missingGames(pair('Anna', 'Ben', [all[3]]), file).past, null);                    // a single game from that time is there
+  const turned = missingGames(pair('Ben', 'Anna'), file).past;
+  assert.deepEqual([turned.p1.wins, turned.p2.wins], [st.past.p2.wins, st.past.p1.wins]);
 });

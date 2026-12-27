@@ -11,14 +11,15 @@ Yatzy für zwei Personen auf zwei Handys, mit skandinavischen Regeln. Die Seite 
 | `qr.js` | QR-Codes zeichnen und lesen, für das Spiel auf zwei Handys ohne Internet. Ohne fremde Bibliothek. |
 | `sw.js` | Speichert die Seite auf dem Handy, damit sie auch ohne Internet startet. |
 | `server/` | Der Server auf Cloudflare: ein Durable Object pro Tisch und eines pro persönlichem Code, dazu die Benachrichtigungen. |
-| `tests/` | Tests für Spielregeln, Server und Benachrichtigungen. `server-live.test.mjs` läuft nur mit `SERVER_URL`. |
+| `tests/` | Tests für Spielregeln, Server und Benachrichtigungen. `server-live.test.mjs` läuft nur mit `SERVER_URL`, `browser.test.mjs` nur mit `BROWSER`. |
+| `.github/workflows/test.yml` | Lässt bei jedem Pull Request alle Tests auf GitHub laufen. |
 | `README.md` | Diese Anleitung. |
 | `manifest.webmanifest`, `icon.svg`, `*.png` | Name und Icon für den Home-Bildschirm. |
 | `fonts/` | Die beiden Schriften (Familjen Grotesk, Kalam) mit ihren Lizenzen, damit nichts von Google Fonts geladen wird. |
 
 ## 1. Server bei Cloudflare einrichten (etwa 10 Minuten)
 
-Du brauchst ein kostenloses Konto bei <https://dash.cloudflare.com> und Node.js.
+Du brauchst ein kostenloses Konto bei <https://dash.cloudflare.com> und Node.js (Version 22.19 oder neuer).
 
 1. Öffne im Cloudflare-Dashboard einmal **Compute (Workers) › Workers & Pages**. Dabei bekommt dein Konto eine Adresse wie `<name>.workers.dev`.
 2. Melde dich im Terminal an und lade den Server hoch:
@@ -60,7 +61,7 @@ Mit einem kostenlosen GitHub-Konto muss das Repository für Pages öffentlich se
 
 **Revanche** startet das nächste Spiel sofort, abwechselnd beginnt die andere Person. Deinen Namen änderst du jederzeit, indem du oben auf ihn tippst.
 
-**Eigene Botschaften** gelten immer nur für einen Tisch: Das 💌 neben dem Tisch im Menü öffnet seine Liste, eine Botschaft pro Zeile (höchstens 60 zu 140 Zeichen). Trägt die andere Person etwas ein, erscheint manchmal eine davon. Beginnt eine Zeile mit «Yatzy:», «Gestrichen:», «Super:», «Gut:», «Mittel:», «Paar:», «Strasse:» oder «Full House:», kommt sie nur, wenn das passt; das Wort selbst wird nicht angezeigt. Die App bringt keine eigenen Sprüche mit. Kommt eine an, siehst du eine kurze Meldung; die letzten fünf stehen unter der Liste. Die Listen liegen auf dem Server beim Tisch, nicht in diesem Repository. «Plätze freigeben» löscht sie.
+**Eigene Botschaften** gelten immer nur für einen Tisch: Das 💌 neben dem Tisch im Menü öffnet seine Liste, eine Botschaft pro Zeile (höchstens 60 zu 140 Zeichen). Trägt die andere Person etwas ein, erscheint manchmal eine davon. Beginnt eine Zeile mit «Yatzy:», «Gestrichen:», «Super:», «Gut:», «Mittel:», «Paar:», «Strasse:» oder «Full House:», kommt sie nur, wenn das passt; das Wort selbst wird nicht angezeigt. Die App bringt keine eigenen Sprüche mit. Kommt eine an, siehst du eine kurze Meldung; die letzten fünf stehen unter der Liste. Die Listen liegen auf dem Server beim Tisch, nicht in diesem Repository. «Plätze freigeben» löscht sie, 30 Tage lang lassen sie sich mit allem anderen zurückholen.
 
 **Tipp:** Füge die Seite in Safari über **Teilen › Zum Home-Bildschirm** hinzu. Dann öffnet sie sich wie eine App.
 
@@ -94,12 +95,14 @@ Geht die Kamera nicht, tippe auf **Foto machen** und fotografiere den Code. Am S
 ## Gut zu wissen
 
 - **Menü:** Oben rechts öffnet «☰ Menü» alles, was du tun oder einstellen kannst. Auf der ersten Seite stehen Statistik, Neues Spiel, dein Name, die Wahl des Spielblocks, Ton und Benachrichtigungen. Einen Tipp weiter sind «Tische verwalten» (alle Tische, Neuer Tisch, Tisch per Link öffnen, persönlicher Code, Link teilen, Plätze freigeben), «Ohne Internet spielen» (ein Handy, zwei Handys, echte Würfel) und die Spielregeln. Ganz unten steht die Version. Ein roter Punkt am Menü zeigt, dass dort etwas auf dich wartet, zum Beispiel Benachrichtigungen, die noch nicht eingeschaltet sind.
-- **Zwei Spielblöcke:** Im Menü unter «Spielblock» wählst du «Klassisch» oder «Alles auf einen Blick». Das gilt nur für dieses Handy, jede Person wählt selbst, auch mitten im Spiel. Bei «Alles auf einen Blick» passen alle Felder auf einen Bildschirm, oben steht der Punktestand, unten liegen die Würfel beim Daumen. Deine Punkte sind gross, die der anderen Person klein daneben. Auf einem Handy, das ihr weitergebt, gehören die grossen Zahlen der Person, die dran ist; mit echten Würfeln sind beide gleich gross. Im oberen Teil sind Felder mit mindestens drei gleichen Würfeln kräftig golden. Daneben steht, ob du für den Bonus im Plan bist (drei gleiche pro Zahl ergeben genau 63). Ist der Bildschirm zu niedrig, scrollt der Block zwischen Punktestand und Würfeln.
+- **Zwei Spielblöcke:** Im Menü unter «Spielblock» wählst du «Klassisch» oder «Alles auf einen Blick». Das gilt nur für dieses Handy, jede Person wählt selbst, auch mitten im Spiel. Ein neues Handy beginnt mit «Alles auf einen Blick». Bei «Alles auf einen Blick» passen alle Felder auf einen Bildschirm, oben steht der Punktestand, unten liegen die Würfel beim Daumen. Deine Punkte sind gross, die der anderen Person klein daneben. Auf einem Handy, das ihr weitergebt, gehören die grossen Zahlen der Person, die dran ist; mit echten Würfeln sind beide gleich gross. Im oberen Teil sind Felder mit mindestens drei gleichen Würfeln kräftig golden. Daneben steht, ob du für den Bonus im Plan bist (drei gleiche pro Zahl ergeben genau 63). Ist der Bildschirm zu niedrig, scrollt der Block zwischen Punktestand und Würfeln.
 - **Echte Würfel:** Tippt auf ein Feld und wählt die Punkte. Angeboten werden nur Werte, die mit fünf Würfeln möglich sind. Eingetragenes kannst du antippen und ändern oder leeren, auch nach dem Spiel; der Eintrag in der Statistik wird dann ersetzt. Der Bildschirm bleibt an. Zurück an euren Online-Tisch kommst du über das Menü, mit «Zurück zum Online-Tisch».
 - **Link in der App öffnen:** Ein Link aus einer Nachricht öffnet sich auf dem iPhone immer in Safari, nicht in der App auf dem Home-Bildschirm. Kopiere ihn (in Safari zeigt die Einladung unter «Du hast Yatzy schon als App?», wie es geht) und setze ihn in der App unter «☰ Menü › Tische verwalten › Tisch per Link öffnen» ein. Die ganze Nachricht darf mit, Yatzy findet den Tisch darin.
 - **Tisch wechseln:** Kennt das Handy mehrere Tische, steht neben dem Menü ein Tisch-Knopf. Er öffnet die Liste mit dem Stand an jedem Tisch (deine Punkte zuerst). Ein goldener Punkt heisst: An einem anderen Tisch bist du dran, oder jemand will dort eine Revanche. Dafür schaut Yatzy etwa einmal pro Minute nach, solange es offen ist.
 - **Beim Öffnen:** Läuft am zuletzt benutzten Tisch ein Spiel, geht es dort weiter. Sonst fragt Yatzy bei mehreren Tischen «An welchen Tisch?», auch nach einer Pause von mehr als einer Stunde. Links und Benachrichtigungen öffnen immer direkt ihren Tisch.
 - **Meine Tische:** Im Menü unter «Tische verwalten» stehen alle Tische, die das Handy geöffnet hat, mit wer gegen wen spielt, Spielstand, Siegen und Datum. Antippen öffnet den Tisch. Mit einem persönlichen Code wird die Liste zusätzlich auf dem Server gesichert. Gibst du denselben Code auf einem anderen Handy ein, oder nachdem die App gelöscht wurde, sind alle Tische wieder da. Wer den Code kennt, sieht alle deine Tische: Am sichersten ist ein Vorschlag von Yatzy («Sicheren Code vorschlagen»). Damit niemand Codes durchprobieren kann, nimmt der Server pro Internetanschluss höchstens 10 neue oder unbekannte Codes am Tag an.
+- **Tisch entfernen:** «Bearbeiten» über der Liste zeigt neben jedem Tisch ein rotes Minus. Entfernt wird der Tisch nur aus deiner Liste (und aus der deines persönlichen Codes), am Tisch selbst ändert sich nichts. Benachrichtigungen von dort kommen nicht mehr. «Rückgängig» geht acht Sekunden lang, danach kommst du mit dem Link zurück. Den Tisch, an dem du gerade bist, kannst du nicht entfernen.
+- **Plätze freigeben:** Leert den Tisch: laufendes Spiel, Siege, Statistik und eigene Botschaften. 30 Tage lang bietet der leere Tisch «Alles zurückholen» an, danach löscht der Server die Kopie.
 - **Benachrichtigungen:** Im Menü unter «Einstellungen» schaltest du sie einmal pro Handy ein, dann gelten sie für alle Tische. «Test senden» schickt eine Probe. Du bekommst eine Nachricht, wenn du dran bist, wenn das Spiel fertig ist, wenn jemand eine Revanche will oder mitten im Spiel neu beginnt und wenn dir jemand ein Emoji oder eine kurze Antwort schickt, aber nicht, solange die App bei dir offen ist. Antippen öffnet den Tisch, zu dem sie gehört. Das iPhone sagt der App nicht immer, dass du eine angetippt hast; dann schaut Yatzy beim Öffnen selbst nach, welche nicht mehr angezeigt wird. Fehlen mehrere, fragt es, an welchen Tisch du möchtest. Auf dem iPhone geht das nur in der App auf dem Home-Bildschirm (iOS 16.4 oder neuer).
 - **Reaktionen:** Der runde 😊-Knopf neben dem Würfel-Knopf öffnet 21 Emojis (drei Reihen: lieb, Drama, frech) und die kurzen Antworten «Gib mer e Minute ⏳», «Spöter hüt 🌙», «Morn ☀️» und «Bi grad da 🎲». Darunter kannst du eine eigene kurze Nachricht schreiben (höchstens 80 Zeichen); sie erscheint bei der anderen Person als rosa Zettel. Öffnet sie Yatzy erst später, wartet der Zettel auf sie und sagt, wann du ihn geschrieben hast. Antippen schickt sofort und klappt wieder zu. Bei der anderen Person erscheint es in der App oder als Benachrichtigung.
 - **Erinnerung:** Bist du seit drei Stunden dran, kommt eine einzige Erinnerung. Nachts zwischen 22 und 8 Uhr wartet sie bis zum Morgen.
@@ -111,6 +114,7 @@ Geht die Kamera nicht, tippe auf **Foto machen** und fotografiere den Code. Am S
 - **Rückgängig:** Hast du dich vertippt, kannst du deinen letzten Eintrag zurücknehmen, solange die andere Person noch nicht gewürfelt hat. Das gilt auch für den allerletzten Eintrag eines Spiels.
 - **Offline:** Hat ein Handy keine Verbindung, erscheint oben ein rotes «Offline». Würfeln, Halten und Eintragen bleiben auf dem Handy gespeichert, auch wenn die App geschlossen wird, und werden gesendet, sobald die Verbindung zurück ist. Das Handy versucht es von selbst immer wieder, spätestens alle 30 Sekunden. Bist du nicht dran und bleibt die Verbindung weg, schlägt Yatzy ein Spiel ohne Internet vor. «Neues Spiel», Plätze und «Rückgängig» gehen erst wieder online.
 - **Statistik:** Im Menü, beim klassischen Spielblock auch unten auf der Seite, findest du Siege, höchste, tiefste und durchschnittliche Punkte, Yatzys, die längste Siegesserie, den höchsten Sieg, Siege pro Monat und die letzten Spiele. Seit dem 1.11.2026 wird zu jedem Spiel auch das ganze Spielblatt gespeichert; daraus kommen «Bonus geschafft» und «Gestrichen pro Spiel». Einzeln gespeichert bleiben die letzten 50 Spiele, die älteren zählen als Summen weiter mit. Nach jedem Spiel siehst du gleich euren Stand und wer die letzten zehn Spiele gewonnen hat.
+- **Statistik sichern:** Ganz unten bei der Statistik legst du eine Datei ab, zum Beispiel in «Dateien» oder iCloud. Darin stehen eure Namen und die Ergebnisse, aber weder der Link zum Tisch noch die Botschaften. «Sicherung einsetzen» ergänzt an einem Tisch, was dort fehlt. Es löscht nichts und zählt kein Spiel doppelt.
 - **Gleichzeitige Aktionen:** «Neues Spiel», Namen, Plätze und «Rückgängig» werden als Transaktion gespeichert, damit kein Handy die Änderung des anderen überschreibt. Würfeln, Halten und Eintragen ändern nur die Felder des aktuellen Zugs und erscheinen sofort.
 - **Ton:** Wenn du dran bist, spielt ein kurzer Gong. Auch wenn die zweite Person Platz nimmt und wenn das Spiel vorbei ist, hörst du einen Ton. Im Menü unter «Einstellungen» schaltest du ihn ein oder aus. Damit der Gong zu hören ist, bleibt der Bildschirm während des Spiels an. Ist das iPhone gesperrt oder die Seite im Hintergrund, kommt kein Ton. Beim lautlosen iPhone (Schalter auf stumm) kann der Ton auch ausbleiben.
 - **Wer den Raum-Link kennt, kann mitspielen.** Teilt ihn also nur untereinander. Einen neuen, leeren Tisch bekommst du, wenn du die Seite ohne `#raum-…` in einem privaten Safari-Fenster öffnest.
@@ -118,14 +122,23 @@ Geht die Kamera nicht, tippe auf **Foto machen** und fotografiere den Code. Am S
 
 ## Tests
 
-Spielregeln, Server und Benachrichtigungen haben eigene Tests. Sie brauchen nur Node.js (ab Version 18), sonst nichts:
+Spielregeln, Server und Benachrichtigungen haben eigene Tests. Sie brauchen nur Node.js, sonst nichts:
 
 ```bash
 node --test
 ```
 
-Die Live-Tests prüfen einen laufenden Server, zum Beispiel den lokalen aus `npm --prefix server run dev`:
+Die Live-Tests prüfen einen laufenden Server, zum Beispiel den lokalen aus `npm --prefix server run dev` (Node.js ab Version 22.19):
 
 ```bash
 SERVER_URL=http://localhost:8787 node --test tests/server-live.test.mjs
 ```
+
+Im Browser-Test spielen zwei Personen eine ganze Partie, jede auf ihrem Handy und mit ihrem Spielblock. Er braucht den lokalen Server und [Playwright](https://playwright.dev). WebKit ist der Unterbau von Safari, aber nicht das Safari des iPhones: Benachrichtigungen, Kamera und die App auf dem Home-Bildschirm muss man auf einem echten iPhone prüfen.
+
+```bash
+cd tests && npm ci && npx playwright install webkit && cd ..
+BROWSER=webkit node --test tests/browser.test.mjs
+```
+
+Auf GitHub laufen alle drei bei jedem Pull Request von selbst.

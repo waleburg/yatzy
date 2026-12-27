@@ -173,6 +173,11 @@ button{font:inherit;color:inherit}
 .join .share-row .btn{flex:1;min-width:0;padding-block:6px;line-height:1.15;overflow-wrap:anywhere}
 .join input,.setup input{flex:1;min-width:0;min-height:48px;border-radius:12px;border:1.5px solid rgba(255,255,255,.3);background:rgba(0,0,0,.18);color:var(--felt-fg);font:inherit;font-size:16px;padding:0 12px}
 .join input{flex:none;min-height:52px;border-color:rgba(255,255,255,.45);font-size:17px;padding:0 14px}
+/* what was at this table before «Plätze freigeben» */
+.kept{display:flex;flex-direction:column;gap:4px;margin-top:22px;padding:14px 16px;border-radius:14px;background:rgba(0,0,0,.22)}
+.join .kept p{font-size:14px;line-height:1.4;text-align:left;text-wrap:pretty}
+.join .kept .btn{min-height:48px;margin:8px 0 2px;font-size:16px}
+.kept small{font-size:13px;color:var(--felt-muted);text-align:center}
 .join input::placeholder,.setup input::placeholder{color:var(--felt-muted)}
 .welcome .wrap{padding-block:0}
 html.welcome{padding-bottom:0}
@@ -427,6 +432,19 @@ td.cell.tap{cursor:pointer}
 .menu-sec .tables{margin-bottom:8px}
 .tables li{display:flex;gap:8px}
 .tables .tbl{flex:1;min-width:0}
+/* «Bearbeiten»: a red minus takes a table off the list, everything else on the page steps aside */
+.list-head{display:flex;align-items:center;justify-content:space-between;margin:-8px 0 0}
+.list-head h3{margin:0;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.list-head button{min-height:44px;padding:0 4px;border:none;background:none;color:var(--ink1);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.list-head button[hidden]{display:block;visibility:hidden}
+.edit > :is(.menu-list,#secManage){display:none}
+.edit .tables li{align-items:center;gap:0}
+.edit .tables li > .gap{flex:none;width:40px}
+.tables .tbl:disabled{cursor:default}
+.minus{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:48px;margin-left:-4px;padding:0;border:none;background:none;cursor:pointer}
+.minus svg{width:26px;height:26px}
+.tables .confirm{flex:1;border-color:var(--grid-strong)}
+.confirm strong{flex:1 1 100%;font-size:16px;color:var(--fg)}
 .note-btn{flex:none;width:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:12px;border:1.5px solid var(--grid);background:var(--paper);color:var(--muted);font:inherit;font-size:20px;line-height:1.1;cursor:pointer}
 .note-btn small{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
 .menu-list{display:flex;flex-direction:column;border:1.5px solid var(--grid);border-radius:12px;overflow:hidden;background:var(--paper)}
@@ -483,6 +501,7 @@ details[open] > .mi .chev{transform:rotate(90deg)}
 .foot .row{display:flex;flex-wrap:wrap;gap:8px}
 .lnk{min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--grid-strong);background:transparent;color:var(--print);font-weight:600;cursor:pointer}
 .lnk.danger{border-color:var(--ink2);color:var(--ink2)}
+.lnk.go{border-color:var(--print);background:var(--print);color:var(--paper);font-weight:700}
 .confirm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:var(--paper);border:1.5px solid var(--grid)}
 .confirm span{flex:1 1 100%;color:var(--fg);text-wrap:pretty}
 .confirm .lnk{flex:1}
@@ -499,7 +518,8 @@ details li{margin:3px 0}
 .note-love small{display:block;margin-top:6px;font-family:var(--font-ui);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--love-muted)}
 @keyframes slip{from{opacity:0;transform:translateX(-50%) translateY(30px) rotate(4deg)}to{opacity:1;transform:translateX(-50%) rotate(-2deg)}}
 @media (prefers-reduced-motion: reduce){.note-love{animation:none}}
-.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:min(440px,calc(100% - 32px));background:var(--toast);color:var(--toast-fg);padding:10px 14px;border-radius:10px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:40}   /* above the sheets (22), so messages show while the menu is open */
+.only-heard{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.toast{position:fixed;left:50%;width:max-content;box-sizing:border-box;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:min(440px,calc(100% - 32px));background:var(--toast);color:var(--toast-fg);padding:10px 14px;border-radius:10px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:40}   /* above the sheets (22), so messages show while the menu is open */
 .share{margin-top:12px;display:flex;flex-direction:column;gap:8px}
 .share p{margin:0;font-size:14px;color:var(--felt-muted);text-align:center;text-wrap:balance}
 .share-row{display:flex;gap:8px}
@@ -650,6 +670,8 @@ html.docked{padding-bottom:0}
 .docked .over:not([hidden]) ~ .controls{margin-top:12px}
 .docked .over:not([hidden]) ~ .controls .rolls{display:none}
 /* messages appear above the dice, not on them */
+.toast.act:not([hidden]){display:flex;align-items:center;gap:6px;padding-block:3px}
+.toast button{flex:none;min-height:44px;margin-right:-8px;padding:0 10px;border:none;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .docked .toast,.docked .note-love{bottom:calc(var(--dock,230px) + 12px)}
 .docked .reaction.mine{bottom:calc(var(--dock,230px) + 20px)}
 /* the statistics are in the menu; under the new sheet they would be out of sight */
@@ -731,6 +753,7 @@ html.docked{padding-bottom:0}
     <div id="play"><!-- moves to the dock below the new score sheet while a game runs -->
     <div class="handover" id="handover" hidden></div>
     <div class="status" id="status" role="status" aria-live="polite"><strong id="statusMain">Der Tisch wird vorbereitet…</strong><span id="statusSub"></span></div>
+    <div class="only-heard" id="diceSay" role="status" aria-live="polite"></div>
     <div class="chooser" id="chooser" hidden></div>
     <div class="dice" id="dice"></div>
     <div class="over" id="overCard" hidden></div>
@@ -751,7 +774,7 @@ html.docked{padding-bottom:0}
       </form>
     </div>
     <div class="controls" id="controls">
-      <div class="rolls" id="rolls" aria-label="Verbleibende Würfe"></div>
+      <div class="rolls" id="rolls" role="img" aria-label="Verbleibende Würfe"></div>
       <button class="btn" id="primary" type="button" disabled>Würfeln</button>
       <button class="btn ghost" id="cancel" type="button" aria-label="Abbrechen" hidden>Abbrechen</button>
       <button class="btn ghost" id="undoBtn" type="button" hidden>↶ <span>Rückgängig</span></button>
@@ -794,6 +817,7 @@ html.docked{padding-bottom:0}
         <div class="pick" id="joinPick" role="group" aria-label="Dein Symbol" hidden><button type="button" class="emo" data-emo="🥦" aria-pressed="false" aria-label="Brokkoli">🥦</button><button type="button" class="emo" data-emo="💚" aria-pressed="false" aria-label="Grünes Herz">💚</button></div>
         <button class="btn" type="submit" id="joinBtn">Platz nehmen</button>
       </form>
+      <div id="kept" hidden></div>
     </div>
     <div class="join" id="reclaim" hidden>
       <h1 id="reclaimTitle"></h1>
@@ -898,9 +922,22 @@ html.docked{padding-bottom:0}
       </section>
       <p class="note" id="verNote"></p>
     </div>
-    <div data-page="stats" hidden><div id="statsPage"></div></div>
+    <div data-page="stats" hidden>
+      <div id="statsPage"></div>
+      <section class="menu-sec" id="secSafe">
+        <h3>Sicherung</h3>
+        <div class="menu-list">
+          <button class="mi" type="button" id="statsSave"><span class="ic" aria-hidden="true">↗</span><span class="grow">Statistik sichern<small>Als Datei ablegen oder verschicken</small></span></button>
+          <button class="mi" type="button" id="statsLoad"><span class="ic" aria-hidden="true">↙</span><span class="grow">Sicherung einsetzen<small>Fehlende Spiele aus einer Datei ergänzen</small></span></button>
+        </div>
+        <p class="note" id="safeNote"></p>
+        <input type="file" id="statsFile" accept=".json,.txt,application/json,text/plain" aria-label="Sicherung wählen" hidden>
+      </section>
+    </div>
     <div data-page="tables" hidden>
+      <div class="list-head"><h3>Meine Tische</h3><button type="button" id="tablesEdit">Bearbeiten</button></div>
       <ul class="tables" id="tablesList"></ul>
+      <p class="note" id="tablesNote" hidden>Den Tisch, an dem du gerade bist, kannst du nicht entfernen. Öffne zuerst einen anderen.</p>
       <div class="menu-list">
         <button class="mi" type="button" id="tablesNew"><span class="ic" aria-hidden="true">＋</span><span class="grow">Neuer Tisch</span></button>
         <details id="linkBox">
@@ -1082,15 +1119,15 @@ html.docked{padding-bottom:0}
 import {
   CATS, KEYS, SEATS, EMOJIS, REACTIONS, SAYINGS, MSG_MAX, NOTES_MAX, NOTE_LENGTH, other, score, totals, filled, blank, clean, nameOf,
   rollDice, toggleHeld, enterScore, undoAllowed, undoEntry, newRound, startedOver, rematch, beginGame, takeSeat, editSeat, loveTeam, computeStats,
-  boxOptions, markBox, mergeResults, mergeRooms, normCode, applyPatch, roomFromLink, ROOM_RE,
+  boxOptions, markBox, mergeResults, mergeRooms, normCode, applyPatch, roomFromLink, ROOM_RE, packStats, readStats, missingGames,
   offlineGame, enterOwn, takeColumn, typeTotal, gameAt, packCode, readCode, TOTAL_MAX, bonusPlan, pickNote
-} from './game.js?r=18';   // raise the number when game.js changes, so no phone mixes old and new
+} from './game.js?r=19';   // raise the number when game.js changes, so no phone mixes old and new
                           // (r, not v: service workers up to version 7 answer an unknown ?v= with an old copy)
 import { encode as qrEncode, decode as qrDecode } from './qr.js?r=1';
 // The own server on Cloudflare (server/). Without it the page runs on one phone only.
 const SERVER_URL = 'https://yatzy.marcel-waelti.workers.dev';
 // Shown at the bottom of the page. Raise it with every change, so each phone shows which one it has.
-const VERSION = '24 · 27.12.2026';
+const VERSION = '25 · 27.12.2026';
 
 (() => {
   const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
@@ -1119,7 +1156,11 @@ const VERSION = '24 · 27.12.2026';
   let hereUntil = {p1: 0, p2: 0}, hereTimer = null;   // until when each seat counts as "in the app"
   let reactOpen = false;                               // the emoji panel behind the 😊 button
   let neo = false;                                     // the new score sheet, a setting of this phone
-  try { neo = localStorage.getItem('yatzy-sheet') === 'new'; } catch(_) {}
+  try {
+    // a phone new to Yatzy starts with «Alles auf einen Blick», without the note that it is new
+    if (!localStorage.getItem('yatzy-rooms') && !localStorage.getItem('yatzy-sheet')){ localStorage.setItem('yatzy-sheet', 'new'); localStorage.setItem('yatzy-sheet-known', 'true'); }
+    neo = localStorage.getItem('yatzy-sheet') === 'new';
+  } catch(_) {}
 
   const $ = id => document.getElementById(id);
 
@@ -1972,13 +2013,13 @@ const VERSION = '24 · 27.12.2026';
     takeColumn(S, c.seat, c.scores, c.yz, off.at);
     lastRollId = lastStatus = null; asking = null; selected = null;
     setNow('two', at);
-    if (c.room && !myRooms().some(x => x.id === c.room)) saveRooms(mergeRooms(myRooms(), [{id: c.room, at: Date.now()}]));
+    if (c.room && !myRooms().some(x => x.id === c.room)) saveRooms(mergeRooms(knownRooms(), [{id: c.room, at: Date.now()}]));
     keepOffline(); render();
     chime(SOUND_JOIN);
     toast(`Los geht’s! Du spielst gegen ${seatLabel(c.seat)}.`);
   }
   let askYes = null;
-  function askFirst(text, yes, fn, title = ''){ $('askTitle').textContent = title; $('askTitle').hidden = !title; $('askText').textContent = text; $('askYes').textContent = yes; askYes = fn; $('askSheet').hidden = false; $('askYes').focus({preventScroll: true}); }
+  function askFirst(text, yes, fn, title = '', good = false){ $('askYes').className = 'lnk ' + (good ? 'go' : 'danger'); $('askTitle').textContent = title; $('askTitle').hidden = !title; $('askText').textContent = text; $('askYes').textContent = yes; askYes = fn; $('askSheet').hidden = false; $('askYes').focus({preventScroll: true}); }
   $('askNo').addEventListener('click', () => { $('askSheet').hidden = true; });
   $('askYes').addEventListener('click', () => { $('askSheet').hidden = true; askYes(); });
   addEventListener('keydown', e => {
@@ -2616,9 +2657,13 @@ const VERSION = '24 · 27.12.2026';
       el.setAttribute('aria-pressed', v && st.held[i] ? 'true' : 'false');
     });
     if (animate && st.dice) rattle();
-    if (animate && st.dice && st.dice.every(d => d === st.dice[0])){
-      const party = () => { confetti(); chime(SOUND_YATZY); };
-      if (isTumbling()) whenStill = party; else party();
+    if (animate && st.dice){
+      const five = st.dice.every(d => d === st.dice[0]);
+      const still = () => {
+        if (myTurn) $('diceSay').textContent = `Wurf ${3 - st.rollsLeft}: ${st.dice.join(', ')}`;   // for VoiceOver
+        if (five){ confetti(); chime(SOUND_YATZY); }
+      };
+      if (isTumbling()) whenStill = still; else still();
     }
     if (st && lastStatus === 'playing' && st.status === 'over'){
       setTimeout(confetti, 300);
@@ -2632,6 +2677,7 @@ const VERSION = '24 · 27.12.2026';
     const rolls = $('rolls'); rolls.textContent = '';
     const left = st ? st.rollsLeft : 3;
     for (let i = 0; i < 3; i++){ const d = document.createElement('i'); if (i < left) d.className = 'on'; rolls.appendChild(d); }
+    rolls.setAttribute('aria-label', `Verbleibende Würfe: ${left}`);
     const primary = $('primary'), cancel = $('cancel');
     cancel.hidden = !selected;
     cancel.textContent = docked ? '✕' : 'Abbrechen';
@@ -2826,6 +2872,7 @@ const VERSION = '24 · 27.12.2026';
       $('joinText').textContent = host ? 'Eine Runde Yatzy zu zweit, jede Person am eigenen Handy.' : 'Nimm Platz. Danach schickst du der zweiten Person den Link.';
       drawSeats(st);
     }
+    renderKept(guest === 'join' && !(st && SEATS.some(s => st.seats[s])) ? kept : []);
     if (guest === 'seat'){
       const lost = lostSeat(st), box = $('reclaimBtns');
       $('reclaimTitle').textContent = lost ? 'Dein Platz ist jetzt auf einem anderen Handy' : `${seatName('p1')} und ${seatName('p2')} spielen hier`;
@@ -2838,6 +2885,29 @@ const VERSION = '24 · 27.12.2026';
         return b;
       }));
     }
+  }
+  // What was here before «Plätze freigeben»: the server tells while nobody sits at the table.
+  let kept = [], keptDrawn = '[]';
+  function renderKept(list){
+    const text = JSON.stringify(list), box = $('kept');
+    if (text === keptDrawn) return;
+    keptDrawn = text; box.hidden = !list.length;
+    box.replaceChildren(...list.map(k => {
+      const card = document.createElement('div'), who = k.names.filter(Boolean), more = [k.running ? 'das angefangene Spiel' : '', k.notes ? 'eure Botschaften' : ''].filter(Boolean).join(' und ');
+      const add = (tag, text) => { const e = document.createElement(tag); e.textContent = text; card.append(e); return e; };
+      card.className = 'kept';
+      add('strong', who.length === 2 ? `Hier spielten ${who[0]} und ${who[1]}` : `Hier sass ${who[0] || 'schon jemand'}`);
+      add('p', k.games ? `${gamesText(k.games)}, Siege ${k.wins[0]} – ${k.wins[1]}${more ? `, dazu ${more}` : ''}.` : `${more[0].toUpperCase()}${more.slice(1)} ${k.running && !k.notes ? 'ist' : 'sind'} noch da.`);
+      const b = add('button', 'Alles zurückholen'); b.type = 'button'; b.className = 'btn ghost';
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        try { toast(await net.restore(room, k.at) ? 'Alles ist wieder da.' : 'Das ging nicht mehr: Inzwischen sitzt jemand am Tisch.'); }
+        catch(_) { toast('Keine Verbindung. Versuch es gleich nochmals.'); }
+        b.disabled = false;
+      });
+      add('small', 'Möglich bis ' + new Date(k.until).toLocaleDateString('de-CH', {day: 'numeric', month: 'long', year: 'numeric'}));
+      return card;
+    }));
   }
   const takeBack = seat => commit(s => { if (!s.seats[seat]) return false; s.seats[seat].id = myId; }, true);
   $('watchBtn').addEventListener('click', () => { remember('yatzy-lost'); remember('yatzy-watch', true); render(); scrollTo(0, 0); });
@@ -2915,7 +2985,8 @@ const VERSION = '24 · 27.12.2026';
     const {history: H, past} = gamesOf(st);
     box.hidden = !H.length;
     $('statsPage').textContent = '';
-    if (!H.length) return;
+    $('statsSave').hidden = !H.length;
+    if (!H.length){ const p = document.createElement('p'); p.className = 'note'; p.textContent = 'Noch kein fertiges Spiel an diesem Tisch.'; $('statsPage').append(p); return; }
     const {games, per, avg, draws, streak, months, sheets} = computeStats(H, past);
     const out = $('stats'); out.textContent = '';
     const num = x => x.toLocaleString('de-CH', {maximumFractionDigits: 1});
@@ -2979,6 +3050,46 @@ const VERSION = '24 · 27.12.2026';
     $('statsPage').append(...[...out.children].map(e => e.cloneNode(true)));   // the same in the menu
   }
 
+
+  // ---------- the statistics as a file ----------
+  const gamesText = n => `${n} ${n === 1 ? 'Spiel' : 'Spiele'}`;
+  $('statsSave').addEventListener('click', async () => {
+    const now = new Date(), pack = packStats(S, now.toISOString()), date = now.toLocaleDateString('sv-SE');
+    // the names as in an address (Jürg → juerg); normCode wants at least 8 characters
+    const name = ['yatzy', ...pack.names.map(n => (normCode(n + '--------') || '').replace(/-+$/, '')).filter(Boolean), date].join('-');
+    const file = (ext, type) => new File([JSON.stringify(pack)], `${name}.${ext}`, {type});
+    // the share sheet of the phone («In Dateien sichern», a message…); some browsers only take a .txt
+    const shared = navigator.canShare && [file('json', 'application/json'), file('txt', 'text/plain')].find(f => navigator.canShare({files: [f]}));
+    let done = false;
+    if (shared) try { await navigator.share({files: [shared]}); done = true; } catch(e){ if (e && e.name === 'AbortError') return; }
+    if (!done){
+      const a = document.createElement('a'), f = file('json', 'application/json');
+      a.href = URL.createObjectURL(f); a.download = f.name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+    saveJSON('yatzy-safe', {...loadJSON('yatzy-safe', {}), [room]: {at: Date.now(), n: pack.games}});
+    toast(`Statistik gesichert: ${gamesText(pack.games)}.`);
+    render();
+  });
+  $('statsLoad').addEventListener('click', () => $('statsFile').click());
+  $('statsFile').addEventListener('change', async () => {
+    const f = $('statsFile').files[0], text = f && f.size < 1e6 ? await f.text().catch(() => '') : '';
+    $('statsFile').value = '';
+    if (!f) return;
+    const pack = readStats(text), st = S;
+    if (!pack) return toast('Das ist keine Sicherung von Yatzy. Wähle eine Datei, die mit «yatzy-» beginnt.', 6000);
+    const {results, past, count, match} = missingGames(st, pack), from = pack.names.filter(Boolean).join(' und ');
+    if (!count) return toast(`Aus dieser Sicherung fehlt nichts: ${pack.games === 1 ? 'Das Spiel ist' : `Alle ${pack.games} Spiele sind`} schon da.`, 6000);
+    const which = `${from ? from + ', ' : ''}${gamesText(pack.games)}. ${count === pack.games ? (count === 1 ? 'Es kommt' : 'Alle kommen') : `${count} davon ${count === 1 ? 'fehlt' : 'fehlen'} an diesem Tisch und ${count === 1 ? 'kommt' : 'kommen'}`} dazu. Das laufende Spiel bleibt, und nichts wird gelöscht.`;
+    const here = SEATS.filter(x => st.seats[x]).map(x => seatName(x, st));
+    const odd = match ? '' : ` Achtung: An diesem Tisch ${here.length === 1 ? 'sitzt' : 'sitzen'} ${here.join(' und ')}. Ist es nicht dasselbe Paar, zählen die Siege für die falsche Person.`;
+    askFirst(which + odd, `${gamesText(count)} ergänzen`, async () => {
+      try {
+        const n = await net.addResults(room, results, past);
+        toast(n > 0 ? `${gamesText(n)} ergänzt.` : 'Diese Spiele sind inzwischen schon da.');
+      } catch(_) { toast('Keine Verbindung. Es ist noch nichts ergänzt, versuch es gleich nochmals.'); }
+    }, pack.at ? `Sicherung vom ${day(pack.at)}` : 'Sicherung', true);
+  });
 
   // ---------- own messages for one table (hidden; unlocked with the same three taps on the logo) ----------
   let notesAt = null;   // {id: the table, was: the text as saved}
@@ -3082,7 +3193,10 @@ const VERSION = '24 · 27.12.2026';
     const canManage = mode === 'local' ? !!st : !!me, title = kind ? 'Dieses Spiel' : 'Dieser Tisch';
     const online = canManage && mode === 'remote', full = !!st && !!st.seats.p1 && !!st.seats.p2;
     $('secTableTitle').textContent = $('secManageTitle').textContent = title;
-    $('goStats').hidden = $('statsBox').hidden;
+    $('goStats').hidden = $('statsBox').hidden && !online;   // without a game: to put a backup in
+    $('secSafe').hidden = !online;
+    const safe = loadJSON('yatzy-safe', {})[room];
+    $('safeNote').textContent = safe ? `Zuletzt gesichert am ${day(safe.at)}, ${gamesText(safe.n)}.` : '';
     $('goStatsText').textContent = $('series').textContent;
     $('menuNewGame').hidden = !canManage;
     $('menuName').hidden = !(online && !!st && !!st.seats[me]);
@@ -3119,7 +3233,7 @@ const VERSION = '24 · 27.12.2026';
   function showPage(to){
     const card = $('menuCard');
     if (page === 'main' && to !== 'main'){ mainTop = card.scrollTop; card.style.minHeight = card.offsetHeight + 'px'; }   // so the sheet doesn't jump
-    page = to; pendingConfirm = null;
+    page = to; pendingConfirm = null; editing = false; removing = '';
     for (const e of card.querySelectorAll('[data-page]')) e.hidden = e.dataset.page !== to;
     if (to === 'main') card.style.minHeight = '';
     $('menuTitle').textContent = PAGES[to];
@@ -3127,7 +3241,7 @@ const VERSION = '24 · 27.12.2026';
     card.scrollTop = to === 'main' ? mainTop : 0;
   }
   const backToMenu = () => { const from = {stats: 'goStats', tables: 'goTables', offline: 'goOff', rules: 'goRules'}[page]; showPage('main'); render(); $(from).focus({preventScroll: true}); };
-  for (const [id, to] of [['goStats', 'stats'], ['goTables', 'tables'], ['goOff', 'offline'], ['goRules', 'rules']]) $(id).addEventListener('click', () => { showPage(to); render(); $('menuBack').focus({preventScroll: true}); });
+  for (const [id, to] of [['goStats', 'stats'], ['goTables', 'tables'], ['goOff', 'offline'], ['goRules', 'rules']]) $(id).addEventListener('click', () => { showPage(to); if (to === 'tables') drawTables(myRooms(), tablesInfo); render(); $('menuBack').focus({preventScroll: true}); });
   $('menuBack').addEventListener('click', backToMenu);
   $('menuHome').addEventListener('click', () => goTo(lastTable()));
   // the whole line works like its switch
@@ -3160,7 +3274,7 @@ const VERSION = '24 · 27.12.2026';
   $('menuWays').addEventListener('click', () => openWays());
   $('codeWays').addEventListener('click', () => openWays('qr'));
   $('menuClear').addEventListener('click', e => ask(e.currentTarget, mode === 'remote'
-    ? 'Plätze freigeben? Das löscht das laufende Spiel, alle Siege und die Statistik dieses Tisches, dazu die eigenen Botschaften von euch beiden. Es lässt sich nicht zurückholen. Danach müssen sich alle neu hinsetzen.'
+    ? 'Plätze freigeben? Das leert den Tisch: laufendes Spiel, Siege, Statistik und eure eigenen Botschaften. 30 Tage lang könnt ihr alles zurückholen, danach ist es gelöscht.'
     : 'Plätze freigeben? Das löscht das laufende Spiel. Danach tragt ihr die Namen neu ein.', 'Plätze freigeben', clearSeats));
   $('confirmNo').addEventListener('click', () => { pendingConfirm = null; render(); });
   $('confirmYes').addEventListener('click', () => { const fn = pendingConfirm; pendingConfirm = null; closeMenu(); fn && fn(); render(); });
@@ -3168,8 +3282,9 @@ const VERSION = '24 · 27.12.2026';
   $('menuName').addEventListener('click', () => { const me = mySeat(); closeMenu(); if (me) openSeat(me); });
 
   let toastTimer;
-  function toast(t, ms = 4500){
-    const el = $('toast'); el.textContent = t; el.hidden = false;
+  function toast(t, ms = 4500, label = '', fn = null){
+    const el = $('toast'); el.textContent = t; el.hidden = false; el.classList.toggle('act', !!label);
+    if (label){ const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.addEventListener('click', () => { el.hidden = true; fn(); }); el.append(b); }
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, ms);
   }
 
@@ -3566,22 +3681,64 @@ const VERSION = '24 · 27.12.2026';
   }
 
   // ---------- my tables: every table this phone has opened (hidden: tap «Spielblock» three times) ----------
-  function myRooms(){ try { return mergeRooms(JSON.parse(localStorage.getItem('yatzy-rooms') || '[]')); } catch(_) { return []; } }
+  function knownRooms(){ try { return mergeRooms(JSON.parse(localStorage.getItem('yatzy-rooms') || '[]')); } catch(_) { return []; } }   // also the ones taken off the list
+  const myRooms = () => knownRooms().filter(x => !x.gone);
   function saveRooms(list){ try { localStorage.setItem('yatzy-rooms', JSON.stringify(list)); } catch(_) {} }
   function myCode(){ try { return normCode(localStorage.getItem('yatzy-key')); } catch(_) { return null; } }
   let remembered = false;
   function rememberRoom(id){
-    saveRooms(mergeRooms(myRooms(), [{id, at: Date.now()}]));
+    saveRooms(mergeRooms(knownRooms(), [{id, at: Date.now()}]));
     backupRooms().catch(() => {});
   }
   // With a personal code the list is also kept on the server, merged with what other
   // phones saved there. So a new phone, or a deleted app, gets every table back.
   async function backupRooms(code = myCode()){
     if (!code || !net) return null;
-    const rooms = await net.saveCode(code, myRooms());
+    const rooms = mergeRooms(await net.saveCode(code, knownRooms()));
     saveRooms(rooms);
-    return rooms;
+    return rooms.filter(x => !x.gone);
   }
+
+  // Taking a table off the list: it stays on the server as it is, also for the other person. This
+  // phone gets no more notifications from it, once «Rückgängig» is gone or at the next start.
+  let editing = false, removing = '', tidyTimer;
+  const openTable = () => kind ? lastTable() : room;
+  function removeTable(x){
+    const vs = whoAt(tablesInfo[x.id] || cachedTable(x.id));
+    removing = '';
+    saveRooms(mergeRooms(knownRooms(), [{id: x.id, at: x.at, gone: true}]));
+    drawTables(myRooms(), tablesInfo); renderTables();
+    $(editing ? 'tablesEdit' : 'menuBack').focus({preventScroll: true});
+    clearTimeout(tidyTimer); tidyTimer = setTimeout(tidyTables, 8000);
+    toast(vs.with ? `Tisch mit ${vs.with} entfernt.` : 'Tisch entfernt.', 7500, 'Rückgängig', () => {
+      saveRooms(mergeRooms(knownRooms(), [{id: x.id, at: x.at + 1}]));
+      drawTables(myRooms(), tablesInfo); renderTables();
+    });
+  }
+  async function tidyTables(){
+    const gone = knownRooms().filter(x => x.gone).map(x => x.id);
+    if (!gone.length) return;
+    for (const id of gone) try { localStorage.removeItem('yatzy-table:' + id); } catch(_) {}
+    if (!net || !navigator.onLine) return;
+    for (const id of gone) if (pushRooms()[id]) try {
+      await tellServer(id, SEATS[0], null);
+      const left = pushRooms(); delete left[id]; saveJSON('yatzy-push', left);
+    } catch(_) {}   // again at the next start
+    backupRooms().catch(() => {});
+  }
+  // Who plays there, seen from this phone: with is the other person, if I have a seat.
+  function whoAt(st){
+    const t = st && typeof st === 'object' ? st : null, me = t && ownSeat(t), both = bothSeated(t);
+    return {both, with: both && me ? seatName(other(me), t) : '', pair: both ? `${seatName('p1', t)} und ${seatName('p2', t)}` : '', playing: both && t.status === 'playing', empty: st === 'empty' || (!!t && !SEATS.some(s => t.seats[s])), waits: !!t && !both && SEATS.some(s => t.seats[s])};
+  }
+  function removeText(id, st){
+    const w = whoAt(st), quiet = pushRooms()[id] ? ', und du bekommst keine Benachrichtigungen mehr davon' : '';
+    const off = `Er verschwindet aus deiner Liste${myCode() ? ', auch auf deinen anderen Handys mit demselben Code' : ''}${quiet}.`;
+    if (w.with) return {title: `Tisch mit ${w.with} entfernen?`, text: `${off} Für ${w.with} bleiben Spiel und Statistik, wie sie sind.${w.playing ? ` Das Spiel läuft noch, ${w.with} kann ohne dich nicht weiterspielen.` : ''} Zurück kommst du mit dem Link, zum Beispiel von ${w.with}.`};
+    if (w.both) return {title: `Tisch von ${w.pair} entfernen?`, text: `${off} Für die beiden ändert sich nichts. Zurück kommst du nur mit dem Link.`};
+    return {title: w.empty ? 'Leeren Tisch entfernen?' : w.waits ? 'Offenen Tisch entfernen?' : 'Tisch entfernen?', text: `${off} Zurück kommst du nur mit dem Link.`};
+  }
+  $('tablesEdit').addEventListener('click', () => { editing = !editing; removing = ''; drawTables(myRooms(), tablesInfo); });
 
   let menuOpen = false;
   let tablesInfo = {};   // the tables' states as last read for the menu
@@ -3605,10 +3762,14 @@ const VERSION = '24 · 27.12.2026';
       try { const d = await net.read(x.id); info[x.id] = d ? clean(d) : 'empty'; } catch(_) {}
     }));
     tablesInfo = info;
-    if (menuOpen) drawTables(list, info);
+    if (menuOpen) drawTables(myRooms(), info);   // one may have been removed meanwhile
     renderTables();
   }
-  function closeMenu(){ menuOpen = false; showPage('main'); $('menuSheet').hidden = true; render(); }
+  function closeMenu(){
+    const inside = $('menuSheet').contains(document.activeElement);
+    menuOpen = false; showPage('main'); $('menuSheet').hidden = true; render();
+    if (inside) $('menuBtn').focus({preventScroll: true});   // VoiceOver goes on from there, not in the closed menu
+  }
   function goTo(target){
     try { localStorage.setItem('yatzy-view', VIEWS[target] ? target : 'online'); } catch(_) {}
     // from the menu: go on with a running game, otherwise ask who plays
@@ -3621,10 +3782,34 @@ const VERSION = '24 · 27.12.2026';
   }
   const day = x => { const d = new Date(typeof x === 'string' ? x.split('~')[0] : x); return isNaN(d) ? '' : d.toLocaleDateString('de-CH', {day: '2-digit', month: '2-digit', year: '2-digit'}); };
   function drawTables(list, info){
-    const ul = $('tablesList'); ul.textContent = '';
-    const row = (here, vs, meta, target, st) => {
-      const li = document.createElement('li'), seat = secret && net && ownSeat(st);
-      li.appendChild(tableButton(vs, meta, here, () => goTo(target)));
+    const ul = $('tablesList'), open = openTable(), some = list.some(x => x.id !== open); ul.textContent = '';
+    if (!some) editing = false;
+    ul.parentNode.classList.toggle('edit', editing);
+    $('tablesEdit').hidden = !some; $('tablesEdit').textContent = editing ? 'Fertig' : 'Bearbeiten';
+    $('tablesNote').hidden = !editing || !list.some(x => x.id === open);
+    const button = (cls, text, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text; b.addEventListener('click', fn); return b; };
+    // the question takes the place of the table it is about
+    const question = (x, st) => {
+      const li = document.createElement('li'), box = document.createElement('div'), title = document.createElement('strong'), text = document.createElement('span'), q = removeText(x.id, st);
+      box.className = 'confirm'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', q.title);
+      title.textContent = q.title; text.textContent = q.text;
+      box.append(title, text, button('lnk', 'Abbrechen', () => { removing = ''; drawTables(myRooms(), tablesInfo); $('tablesEdit').focus({preventScroll: true}); }), button('lnk danger', 'Entfernen', () => removeTable(x)));
+      li.appendChild(box); ul.appendChild(li);
+    };
+    const minus = (x, vs) => {
+      const b = button('minus', '', () => { removing = x.id; drawTables(myRooms(), tablesInfo); const no = ul.querySelector('.confirm .lnk'); no.focus({preventScroll: true}); no.closest('li').scrollIntoView({block: 'nearest'}); });
+      b.innerHTML = '<svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="var(--ink2)"/><path d="M7.5 13h11" stroke="var(--paper)" stroke-width="2.6" stroke-linecap="round"/></svg>';
+      b.setAttribute('aria-label', 'Tisch entfernen: ' + vs.map(e => e.textContent).join(' '));
+      return b;
+    };
+    const row = (here, vs, meta, x, st) => {
+      const li = document.createElement('li'), target = x.id, seat = secret && net && !editing && ownSeat(st), tbl = tableButton(vs, meta, here, () => goTo(target));
+      if (editing){
+        const gap = document.createElement('span'); gap.className = 'gap';
+        li.appendChild(target === open ? gap : minus(x, vs));
+        tbl.disabled = true;
+      }
+      li.appendChild(tbl);
       if (seat){
         const n = st.seats[seat].notes.length, to = other(seat), b = document.createElement('button');
         b.type = 'button'; b.className = 'note-btn';
@@ -3640,6 +3825,7 @@ const VERSION = '24 · 27.12.2026';
     for (const x of list){
       const st = info[x.id] || cachedTable(x.id);   // until the server answers: as last seen
       let vs, meta;
+      if (editing && removing === x.id && x.id !== open){ question(x, st); continue; }
       if (st && typeof st === 'object'){
         const seated = SEATS.filter(seat => st.seats[seat]);
         vs = seated.length === 2 ? vsParts(st)
@@ -3656,7 +3842,7 @@ const VERSION = '24 · 27.12.2026';
         vs = [span('', st === 'empty' ? 'Leerer Tisch' : '#' + x.id)];
         meta = 'Geöffnet am ' + day(x.at) + (st ? '' : navigator.onLine ? ' · lädt…' : ' · ohne Internet keine Details');
       }
-      row(!kind && x.id === room, vs, meta, x.id, st);
+      row(!kind && x.id === room, vs, meta, x, st);
     }
   }
   function renderKey(){
@@ -3713,7 +3899,7 @@ const VERSION = '24 · 27.12.2026';
       return;
     }
     $('linkErr').hidden = true;
-    saveRooms(mergeRooms(myRooms(), [{id, at: Date.now()}]));
+    saveRooms(mergeRooms(knownRooms(), [{id, at: Date.now()}]));
     goTo(id);
   }
   $('linkForm').addEventListener('submit', e => { e.preventDefault(); openLinkText($('linkInput').value); });
@@ -3735,7 +3921,8 @@ const VERSION = '24 · 27.12.2026';
   //   net.table(room)            the live table: {update(patch), transact(fn), onSnapshot(next)}
   //   net.read(room)             the stored state, or null when there is no such table
   //   net.change(room, fn)       changes fields of any table, open or not (the own messages)
-  //   net.addResults(room, list) finished offline games; how many changed (-1: no such table)
+  //   net.addResults(room, list, past) finished games to add; how many changed (-1: no such table)
+  //   net.restore(room, at)      what was there before «Plätze freigeben»; false when someone sits there
   //   net.saveCode(code, rooms)  «Meine Tische» under a personal code; the merged list
   const server = devServer() || SERVER_URL;
   // On this computer a local server can be tried without changing SERVER_URL:
@@ -3754,7 +3941,7 @@ const VERSION = '24 · 27.12.2026';
     const QK = 'yatzy-queue:' + room, CK = 'yatzy-table:' + room;
     const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch(_) { return d; } };
     const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(_) {} };
-    let {rev, data} = load(CK, {rev: 0, data: null});
+    let {rev, data} = load(CK, {rev: 0, data: null}), before = [];   // before: what «Plätze freigeben» took away
     let queue = load(QK, []);           // moves not confirmed yet, oldest first
     let ws = null, live = false, listener = null, retry = 0, timer = null, heard = 0, started = false, staleShown = 0, onHere = null;
     const DEAD_AFTER = 30000, PONG_MS = 1500, QUIET_MS = 3000;
@@ -3767,7 +3954,7 @@ const VERSION = '24 · 27.12.2026';
       if (!listener) return;
       let view = data && clean(data);
       for (const m of queue) if (view){ const v = structuredClone(view); if (applyPatch(v, m.patch)) view = clean(v); }
-      listener({exists: !!view, data: () => view, cached: !live && Date.now() >= quiet});
+      listener({exists: !!view, data: () => view, cached: !live && Date.now() >= quiet, kept: live ? before : []});
     }
     function showCut(){
       if (live) return;
@@ -3829,7 +4016,7 @@ const VERSION = '24 · 27.12.2026';
     }
     function received(m){
       if (m.t === 'state'){
-        rev = m.rev; data = m.data; keep(CK, {rev, data});
+        rev = m.rev; data = m.data; before = Array.isArray(m.kept) ? m.kept : []; keep(CK, {rev, data});
         if (!live){ live = true; retry = 0; for (const q of queue) send(q); if (document.visibilityState !== 'visible') ws.send('hidden'); }
         emit();
         if (!queue.length) drained();
@@ -3842,7 +4029,7 @@ const VERSION = '24 · 27.12.2026';
         waiting.delete(m.id);
         if (m.why === 'stale' && Date.now() - staleShown > 5000){
           staleShown = Date.now();
-          toast('Ein Zug ohne Verbindung passte nicht mehr zum Spielstand, weil inzwischen etwas geändert wurde. Er wurde verworfen.');
+          toast('Dein letzter Zug zählt nicht: Inzwischen hat sich der Spielstand geändert.', 6000);
         }
         if (w) w.done(m);
         if (m.t === 'nack' && i >= 0) emit();   // a refused move disappears from the screen
@@ -3954,7 +4141,8 @@ const VERSION = '24 · 27.12.2026';
       if (data && at !== room) saveJSON('yatzy-table:' + at, {rev, data});
       return data;
     },
-    addResults: async (room, results) => (await cloudCall(`/tables/${room}/results`, {results})).changed,
+    addResults: async (room, results, past) => (await cloudCall(`/tables/${room}/results`, {results, ...(past ? {past} : {})})).changed,
+    restore: async (room, at) => (await cloudCall(`/tables/${room}/restore`, {at})).ok === true,
     saveCode: async (code, rooms) => (await cloudCall('/codes/' + code, {rooms})).rooms
   };
 
@@ -4010,7 +4198,7 @@ const VERSION = '24 · 27.12.2026';
     render();
     const subscribe = () => ref.onSnapshot(
       snap => {
-        netCached = snap.cached; if (!snap.cached) hadServer = true;
+        netCached = snap.cached; kept = snap.kept; if (!snap.cached) hadServer = true;
         applyServer(snap.exists ? clean(snap.data()) : null);
         if (snap.exists && !snap.cached && !remembered){ remembered = true; rememberRoom(room); learnTables(); }
       },
@@ -4021,6 +4209,7 @@ const VERSION = '24 · 27.12.2026';
     );
     subscribe();
     syncOutbox();
+    tidyTables();
     clearNotifications();
   }
   boot();
