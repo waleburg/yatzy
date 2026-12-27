@@ -433,10 +433,9 @@ td.cell.tap{cursor:pointer}
 .tables li{display:flex;gap:8px}
 .tables .tbl{flex:1;min-width:0}
 /* «Bearbeiten»: a red minus takes a table off the list, everything else on the page steps aside */
-.list-head{display:flex;align-items:center;justify-content:space-between;margin:-8px 0 0}
+.list-head{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin:-8px 0 0}
 .list-head h3{margin:0;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .list-head button{min-height:44px;padding:0 4px;border:none;background:none;color:var(--ink1);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
-.list-head button[hidden]{display:block;visibility:hidden}
 .edit > :is(.menu-list,#secManage){display:none}
 .edit .tables li{align-items:center;gap:0}
 .edit .tables li > .gap{flex:none;width:40px}
@@ -1127,7 +1126,7 @@ import { encode as qrEncode, decode as qrDecode } from './qr.js?r=1';
 // The own server on Cloudflare (server/). Without it the page runs on one phone only.
 const SERVER_URL = 'https://yatzy.marcel-waelti.workers.dev';
 // Shown at the bottom of the page. Raise it with every change, so each phone shows which one it has.
-const VERSION = '25 · 27.12.2026';
+const VERSION = '25.1 · 27.12.2026';
 
 (() => {
   const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
