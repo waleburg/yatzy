@@ -26,6 +26,8 @@ export const REACT_SET = REACTIONS.map(r => r[0]);
 export const MSG_MAX = 80;
 export const SAYINGS = [['minute', 'Gib mer e Minute ⏳'], ['later', 'Spöter hüt 🌙'], ['tomorrow', 'Morn ☀️'], ['now', 'Bi grad da 🎲']];
 export const HISTORY_MAX = 50;
+// Own messages for the other person, kept on your seat at one table (see pickNote).
+export const NOTES_MAX = 60, NOTE_LENGTH = 140;
 export const other = s => s === 'p1' ? 'p2' : 'p1';
 
 // ---------- scoring (Scandinavian rules) ----------
@@ -95,7 +97,7 @@ export function clean(raw){
       // the love notes (c: the box) and own messages (c: 'msg') that reached this phone, newest first
       got: Array.isArray(v.got) ? v.got.filter(g => g && typeof g.t === 'string' && g.t && Number.isFinite(g.n)).slice(0, 5)
         .map(g => ({t: g.t.slice(0, 140), n: g.n, c: KEYS.includes(g.c) || g.c === 'msg' ? g.c : ''})) : [],
-      notes: Array.isArray(v.notes) ? v.notes.filter(t => typeof t === 'string' && t.trim()).slice(0,30).map(t => t.trim().slice(0,140)) : [],
+      notes: Array.isArray(v.notes) ? v.notes.filter(t => typeof t === 'string' && t.trim()).slice(0, NOTES_MAX).map(t => t.trim().slice(0, NOTE_LENGTH)) : [],
       yz: int(v.yz, 0, 15) ? v.yz : 0
     };
     const sc = raw.scores && raw.scores[seat];
@@ -206,6 +208,13 @@ export function newRound(s, onePhone){
   s.status = s.seats.p1 && s.seats.p2 ? 'playing' : onePhone ? 'setup' : 'waiting';
   resetTurn(s);
 }
+// Someone started over in the middle of a game: the other person begins now, but no game was finished
+// in between (a phone that was away sees a Revanche the same way).
+export function startedOver(prev, next){
+  const last = st => st.history.length ? st.history[st.history.length - 1].at : '';
+  return !!prev && !!next && prev.status === 'playing' && next.status === 'playing' && prev.starter !== next.starter
+    && last(prev) === last(next) && filled(prev.scores.p1) + filled(prev.scores.p2) > 0;
+}
 // «Revanche» only follows a finished game. A second tap (or the other person's) would otherwise
 // start the new game again, with the wrong person to begin. Returns false if it came too late.
 export function rematch(s, onePhone){
@@ -236,8 +245,8 @@ export function editSeat(s, seat, nick, emoji){
   setEmoji(s, seat, EMOJIS.includes(emoji) ? emoji : '');
 }
 // Each symbol once per table. Choosing yours never changes the other person's, unless they
-// had the same one: then theirs goes. Nobody gets 🥦 without choosing it (or their phone
-// remembering it), so the love notes don't reach someone else, at a table with Emma say.
+// had the same one: then theirs goes. Nobody gets one without choosing it (or their phone
+// remembering it).
 function setEmoji(s, seat, emoji){
   const v = s.seats[seat], o = s.seats[other(seat)];
   v.emoji = emoji;
@@ -430,7 +439,7 @@ export function roomFromLink(text){
   const id = ((i >= 0 ? t.slice(i + 1) : t).match(/^[a-z0-9-]+/i) || [''])[0].toLowerCase();
   return ROOM_RE.test(id) ? id : null;
 }
-// A personal code as people type it ("Brokkoli 2207") turned into a safe address (brokkoli-2207).
+// A personal code as people type it ("Gelber Hut 31") turned into a safe address (gelber-hut-31).
 export function normCode(t){
   const c = String(t || '').trim().toLowerCase()
     .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
@@ -438,8 +447,33 @@ export function normCode(t){
   return ROOM_RE.test(c) ? c : null;
 }
 
+// ---------- own messages ----------
+// A message may begin with what it is for: «Yatzy: …» only comes after a Yatzy, «Gestrichen: …»
+// only after a scratched box. Without such a word it fits every entry.
+export const NOTE_FOR = ['Gestrichen', 'Mittel', 'Gut', 'Super', 'Paar', 'Strasse', 'Full House', 'Yatzy'];
+export function noteParts(line){
+  const m = /^\s*([^:]{2,12}?)\s*:\s*(\S.*)$/s.exec(line), kind = m && NOTE_FOR.find(k => k.toLowerCase() === m[1].toLowerCase());
+  return kind ? {kind, text: m[2].trim()} : {kind: '', text: line.trim()};
+}
+// The message for an entry of `pts` points in the box `cat`, or '' (not every entry gets one).
+// `last` is the one shown before, it doesn't come twice in a row.
+export function pickNote(lines, cat, pts, last = '', random = Math.random){
+  const up = CATS.find(c => c.k === cat).up, ratio = pts / BOX_MAX[cat];
+  const luck = (up ? pts >= up * 4 : ratio >= 0.8) ? 'Super' : (up ? pts >= up * 3 : ratio >= 0.55) ? 'Gut' : 'Mittel';
+  const [kinds, chance] = !pts ? [['Gestrichen'], 0.6]
+    : cat === 'yatzy' ? [['Yatzy'], 1]
+    : cat === 'small' || cat === 'large' ? [['Strasse', 'Super'], 0.8]
+    : [[luck, ...(cat === 'house' ? ['Full House'] : cat === 'pair' || cat === 'twopair' ? ['Paar'] : [])], {Super: 0.85, Gut: 0.6, Mittel: 0.4}[luck]];
+  const all = lines.map(noteParts), meant = all.filter(n => kinds.includes(n.kind)), open = all.filter(n => !n.kind);
+  // the ones meant for this entry come first, but the others get their turn too
+  const list = meant.length && (!open.length || random() < 0.7) ? meant : open;
+  if (!list.length || random() >= (list === meant ? chance : cat === 'yatzy' && pts ? 1 : 0.5)) return '';
+  const options = list.length > 1 ? list.filter(n => n.text !== last) : list;
+  return options.length ? options[Math.floor(random() * options.length)].text : '';
+}
+
 // ---------- extras ----------
-// Love notes go from a 💚 player to a 🥦 partner (by symbol or in the name).
+// A 💚 player and a 🥦 partner (by symbol or in the name): between them a message is a love note.
 export function loveTeam(st, sender){
   const mine = st && st.seats[sender], theirs = st && st.seats[other(sender)];
   return !!mine && !!theirs && mine.emoji === '💚' && (theirs.emoji === '🥦' || (theirs.nick || '').includes('🥦'));

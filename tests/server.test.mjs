@@ -7,8 +7,8 @@ import { emptyTable, parseMessage, applyMessage, addResults, mergeCode, connecti
 // A table both phones sit at, stored once.
 function table(){
   const data = blank();
-  data.seats.p1 = {id: 'a', nick: 'Marcel', emoji: '', react: null, notes: []};
-  data.seats.p2 = {id: 'b', nick: 'Brokkoli', emoji: '', react: null, notes: []};
+  data.seats.p1 = {id: 'a', nick: 'Anna', emoji: '', react: null, notes: []};
+  data.seats.p2 = {id: 'b', nick: 'Ben', emoji: '', react: null, notes: []};
   data.status = 'playing';
   return {rev: 3, data, seen: []};
 }
@@ -28,7 +28,7 @@ test('an update changes single fields, also nested ones', () => {
   assert.deepEqual(reply, {t: 'ack', id: 'm1', rev: 4});
   assert.equal(t.data.turn, 'p2');
   assert.deepEqual(t.data.seats.p1.notes, ['Kuss']);
-  assert.equal(t.data.seats.p1.nick, 'Marcel');                           // the rest of the seat stays
+  assert.equal(t.data.seats.p1.nick, 'Anna');                           // the rest of the seat stays
 });
 
 test('stored data is cleaned like a phone would read it', () => {
@@ -74,11 +74,11 @@ test('a move sent twice counts once', () => {
 });
 
 test('paper results join the history once', () => {
-  const r = {at: '2026-10-31T20:00:00.000Z', p1: 180, p2: 210, n1: 'Brokkoli', n2: 'Marcel', y1: 0, y2: 1};
+  const r = {at: '2026-10-31T20:00:00.000Z', p1: 180, p2: 210, n1: 'Ben', n2: 'Anna', y1: 0, y2: 1};
   const {table: t, changed} = addResults(table(), [r, {bad: true}]);
   assert.equal(changed, 1);
   assert.equal(t.rev, 4);
-  assert.deepEqual(t.data.history[0], {at: r.at, p1: 210, p2: 180, n1: 'Marcel', n2: 'Brokkoli', y1: 1, y2: 0});   // seats matched by name
+  assert.deepEqual(t.data.history[0], {at: r.at, p1: 210, p2: 180, n1: 'Anna', n2: 'Ben', y1: 1, y2: 0});   // seats matched by name
   assert.equal(addResults(t, [r]).changed, 0);
   assert.equal(addResults(emptyTable(), [r]).changed, -1);
 });
@@ -103,7 +103,7 @@ test('a move made offline before a Revanche or undo is refused', () => {
 });
 
 test('a late last entry keeps games that were added meanwhile', () => {
-  const g = (at, p1) => ({at, p1, p2: 200, n1: 'Marcel', n2: 'Brokkoli', y1: 0, y2: 0});
+  const g = (at, p1) => ({at, p1, p2: 200, n1: 'Anna', n2: 'Ben', y1: 0, y2: 0});
   let t = addResults(table(), [g('2026-12-20T10:00:00.000Z', 250)]).table;
   const phone = t.data.history.slice(), base = t.rev;                    // what the phone knew when it lost the connection
   t = addResults(t, [g('2026-12-24T12:00:00.000Z', 270)]).table;         // a game without internet, counted meanwhile
@@ -117,13 +117,13 @@ test('a late last entry keeps games that were added meanwhile', () => {
 });
 
 test('taking the last entry back still removes its game', () => {
-  const g = {at: '2026-12-20T10:00:00.000Z', p1: 250, p2: 200, n1: 'Marcel', n2: 'Brokkoli', y1: 0, y2: 0};
+  const g = {at: '2026-12-20T10:00:00.000Z', p1: 250, p2: 200, n1: 'Anna', n2: 'Ben', y1: 0, y2: 0};
   const t = addResults(table(), [g]).table;
   const back = send(t, {t: 'set', id: 'm1', base: t.rev, data: {...t.data, history: []}}).table;
   assert.equal(back.data.history.length, 0);
 });
 
-const games = n => Array.from({length: n}, (_, i) => ({at: new Date(Date.UTC(2026, 0, 1 + i)).toISOString(), p1: 200 + i, p2: 100, n1: 'Marcel', n2: 'Brokkoli', y1: 0, y2: 0}));
+const games = n => Array.from({length: n}, (_, i) => ({at: new Date(Date.UTC(2026, 0, 1 + i)).toISOString(), p1: 200 + i, p2: 100, n1: 'Anna', n2: 'Ben', y1: 0, y2: 0}));
 const wins = t => (t.data.past ? t.data.past.p1.wins : 0) + t.data.history.filter(h => h.p1 > h.p2).length;
 
 test('the server keeps the sums of older games, whatever a phone sends', () => {

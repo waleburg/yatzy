@@ -50,7 +50,7 @@ async function start(data, stored = {}){
   };
 }
 const seat = (id, nick) => ({id, nick, emoji: '', react: null, notes: []});
-const game = (a, b, turn = 'p2') => ({...blank(), seats: {p1: a && seat(a, 'Marcel'), p2: b && seat(b, 'Brokkoli')}, status: a && b ? 'playing' : 'waiting', turn});
+const game = (a, b, turn = 'p2') => ({...blank(), seats: {p1: a && seat(a, 'Anna'), p2: b && seat(b, 'Ben')}, status: a && b ? 'playing' : 'waiting', turn});
 const entry = (by, cat, pts) => ({turn: by === 'p1' ? 'p2' : 'p1', last: {seat: by, cat, pts}, [`scores.${by}.${cat}`]: pts});
 
 test('whoever sat there before gets no more notifications', async () => {

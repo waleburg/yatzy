@@ -15,7 +15,7 @@ function picture(text, {k = 6, turn = 0, lean = 0, light = () => 1} = {}){
   }
   return [px, W, W];
 }
-const TEXT = 'YATZY1|raum-k3x9q2mf7a1b|tpa3f2|0|1|21|Zoë 🥦|Brokkoli|05|389G-IC-F---N--';
+const TEXT = 'YATZY1|raum-k3x9q2mf7a1b|tpa3f2|0|1|21|Zoë 🥦|Benedikt|05|389G-IC-F---N--';
 
 test('a code reads back, in every size the app draws', () => {
   for (let n = 1; n <= 340; n += 18) assert.equal(decode(...picture(TEXT.repeat(6).slice(0, n), {k: 3})), TEXT.repeat(6).slice(0, n), `${n} characters`);

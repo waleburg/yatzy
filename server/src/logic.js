@@ -2,7 +2,7 @@
 // tests/server.test.mjs can check it with `node --test`. The rules come from the same
 // game.js the page uses, and every stored state goes through clean(), like a phone reading it.
 
-import { clean, mergeResults, mergeRooms, applyPatch, totals, filled, nameOf, other, CATS, SEATS, REACTIONS, SAYINGS, FIELDS, ROOM_RE, keepLast, isPast } from '../../game.js';
+import { clean, mergeResults, mergeRooms, applyPatch, totals, filled, nameOf, other, startedOver, CATS, SEATS, REACTIONS, SAYINGS, FIELDS, ROOM_RE, keepLast, isPast } from '../../game.js';
 
 export { ROOM_RE };
 export const MAX_BYTES = 64000;
@@ -93,8 +93,8 @@ export function connectionOf(ip){
 
 // ---------- push notifications ----------
 // What to tell whom after a change: the person whose turn it now is, both when a game ends,
-// both when someone asks for a Revanche (the one who asked has the app open, and the
-// caller skips phones that are looking at the table), and the other person when someone
+// both when someone asks for a Revanche or starts over (the one who did has the app open, and
+// the caller skips phones that are looking at the table), and the other person when someone
 // sends a reaction or a quick reply.
 const label = (st, seat) => (st.seats[seat] && st.seats[seat].emoji ? st.seats[seat].emoji + ' ' : '') + nameOf(seat, st);
 export function pushMessages(prev, next, room, appUrl){
@@ -108,6 +108,9 @@ export function pushMessages(prev, next, room, appUrl){
     if (prev && prev.status === 'over' && next.status === 'playing'){
       const body = next.turn === seat ? `${label(next, o)} will eine Revanche. Du beginnst.` : `${label(next, o)} will eine Revanche und beginnt.`;
       out.push({seat, kind: 'revanche', message: {...base, title: 'Revanche! 🎲', body}});
+    } else if (startedOver(prev, next)){
+      const body = `${label(next, o)} hat neu begonnen, das angefangene Spiel zählt nicht. ${next.turn === seat ? 'Du beginnst.' : `${nameOf(o, next)} beginnt.`}`;
+      out.push({seat, kind: 'again', message: {...base, title: 'Neues Spiel 🎲', body}});
     } else if (next.status === 'playing' && next.turn === seat && !wasMine){
       const L = next.last, cat = L && CATS.find(c => c.k === L.cat);
       const body = L && L.seat === o && cat ? `${label(next, o)} hat ${L.pts} bei ${cat.n} eingetragen.`
@@ -137,7 +140,7 @@ export function pushMessages(prev, next, room, appUrl){
 export function stillDue(kind, seat, st){
   if (!st || !st.seats[seat]) return false;
   if (kind === 'turn') return st.status === 'playing' && st.turn === seat;
-  if (kind === 'revanche') return st.status === 'playing';
+  if (kind === 'revanche' || kind === 'again') return st.status === 'playing';
   if (kind === 'over') return st.status === 'over';
   return true;
 }

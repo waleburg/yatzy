@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   KEYS, score, totals, blank, clean, rollDice, toggleHeld, enterScore,
-  undoAllowed, undoEntry, newRound, rematch, beginGame, loveTeam, computeStats,
+  undoAllowed, undoEntry, newRound, startedOver, noteParts, pickNote, NOTES_MAX, rematch, beginGame, loveTeam, computeStats,
   boxOptions, markBox, mergeResults, mergeRooms, normCode, takeSeat, editSeat, roomFromLink,
   offlineGame, enterOwn, takeColumn, typeTotal, gameAt, packCode, readCode, filled, keepLast, bonusPlan
 } from '../game.js';
@@ -11,8 +11,8 @@ import {
 // A game in progress: both seats taken, p1's turn, dice already rolled once.
 function game({dice = [3, 3, 3, 5, 5], turn = 'p1', rollsLeft = 2} = {}){
   const s = blank();
-  s.seats.p1 = {id: 'a', nick: 'Marcel', emoji: '', react: null, notes: []};
-  s.seats.p2 = {id: 'b', nick: 'Brokkoli', emoji: '', react: null, notes: []};
+  s.seats.p1 = {id: 'a', nick: 'Anna', emoji: '', react: null, notes: []};
+  s.seats.p2 = {id: 'b', nick: 'Ben', emoji: '', react: null, notes: []};
   Object.assign(s, {status: 'playing', turn, dice, rollsLeft, rollId: 1});
   return s;
 }
@@ -139,7 +139,7 @@ test('the last entry of a game ends it, records history and can be undone', () =
   enterScore(s, 'p2', 'yatzy', '2026-10-30T20:00:00.000Z');
   assert.equal(s.status, 'over');
   assert.equal(s.history.length, 1);
-  assert.deepEqual(s.history[0], {at: '2026-10-30T20:00:00.000Z', p1: 15, p2: 64, n1: 'Marcel', n2: 'Brokkoli', y1: 0, y2: 1,
+  assert.deepEqual(s.history[0], {at: '2026-10-30T20:00:00.000Z', p1: 15, p2: 64, n1: 'Anna', n2: 'Ben', y1: 0, y2: 1,
     s1: Array(15).fill(1), s2: [...Array(14).fill(1), 50]}, 'with both score sheets, box by box');
 
   assert.equal(undoAllowed(s, 'p2'), true);
@@ -169,7 +169,7 @@ test('a rematch starts at once, swaps who starts and keeps players and history',
   assert.equal(s.turn, 'p2');
   assert.deepEqual(s.scores, {p1: {}, p2: {}});
   assert.equal(s.history.length, 1);
-  assert.equal(s.seats.p1.nick, 'Marcel');
+  assert.equal(s.seats.p1.nick, 'Anna');
 });
 
 test('a second «Revanche» does not restart the new game', () => {
@@ -188,7 +188,7 @@ test('one phone: the first game starts with the name form', () => {
   s.status = 'setup';
   newRound(s, true);
   assert.equal(s.status, 'setup', 'nobody named yet');
-  beginGame(s, {p1: 'Marcel', p2: 'Brokkoli'}, {p1: '💚', p2: '🥦'});
+  beginGame(s, {p1: 'Anna', p2: 'Ben'}, {p1: '💚', p2: '🥦'});
   assert.equal(s.status, 'playing');
   assert.equal(s.seats.p2.emoji, '🥦');
   assert.equal(s.seats.p1.id, 'local-p1');
@@ -196,34 +196,34 @@ test('one phone: the first game starts with the name form', () => {
 
 test('the game starts by itself when the second person sits down', () => {
   const s = blank();
-  assert.equal(takeSeat(s, 'a', 'Marcel', '💚'), 'p1');
+  assert.equal(takeSeat(s, 'a', 'Anna', '💚'), 'p1');
   assert.equal(s.status, 'waiting');
-  assert.equal(takeSeat(s, 'a', 'Marcel again'), false, 'one seat per device');
-  assert.equal(takeSeat(s, 'b', 'Brokkoli', '🥦'), 'p2');
+  assert.equal(takeSeat(s, 'a', 'Anna again'), false, 'one seat per device');
+  assert.equal(takeSeat(s, 'b', 'Ben', '🥦'), 'p2');
   assert.equal(s.status, 'playing');
   assert.equal(s.turn, 'p1', 'whoever opened the table begins');
   assert.equal(s.seats.p2.emoji, '🥦', 'the symbol her phone remembers');
   assert.equal(takeSeat(s, 'c', 'Anna'), 'full');
 
-  const emma = blank();
-  takeSeat(emma, 'e', 'Emma');
-  takeSeat(emma, 'a', 'Marcel', '💚');
-  assert.equal(emma.seats.p1.emoji, '', 'nobody gets 🥦 without choosing it');
-  assert.equal(loveTeam(emma, 'p2'), false, 'so no love notes for Emma');
+  const cleo = blank();
+  takeSeat(cleo, 'e', 'Cleo');
+  takeSeat(cleo, 'a', 'Anna', '💚');
+  assert.equal(cleo.seats.p1.emoji, '', 'nobody gets 🥦 without choosing it');
+  assert.equal(loveTeam(cleo, 'p2'), false, 'so Cleo gets a message, not a love note');
 });
 
 test('your own name and symbol can be changed at any time', () => {
   const s = game();
   s.seats.p1.emoji = '💚';
-  editSeat(s, 'p2', '  Brokkoli   Queen ', '🥦');
-  assert.equal(s.seats.p2.nick, 'Brokkoli Queen');
+  editSeat(s, 'p2', '  Ben   Otto ', '🥦');
+  assert.equal(s.seats.p2.nick, 'Ben Otto');
   assert.equal(s.seats.p2.emoji, '🥦');
   assert.equal(s.seats.p1.emoji, '💚', 'the partner keeps theirs');
   editSeat(s, 'p2', '', '');
-  assert.equal(s.seats.p2.nick, 'Brokkoli Queen', 'an empty name keeps the old one');
+  assert.equal(s.seats.p2.nick, 'Ben Otto', 'an empty name keeps the old one');
   assert.equal(s.seats.p2.emoji, '');
   assert.equal(s.seats.p1.emoji, '💚', 'removing yours leaves the partner alone');
-  editSeat(s, 'p2', 'Brokkoli', '💚');
+  editSeat(s, 'p2', 'Ben', '💚');
   assert.equal(s.seats.p1.emoji, '', 'each symbol only once per table');
   assert.equal(editSeat(blank(), 'p1', 'x', ''), false);
 });
@@ -249,7 +249,7 @@ test('clean() rejects broken or hostile data', () => {
   assert.deepEqual(clean(null), blank());
 });
 
-test('love notes only go from 💚 to a 🥦 partner', () => {
+test('a message is a love note from 💚 to a 🥦 partner', () => {
   const s = game();
   assert.equal(loveTeam(s, 'p1'), false, 'no symbols');
   s.seats.p1.emoji = '💚'; s.seats.p2.emoji = '🥦';
@@ -292,7 +292,7 @@ test('more statistics: lowest score, longest streak, biggest win, wins per month
 test('box statistics come from games that kept their score sheet', () => {
   const a = [3, 6, 9, 12, 15, 18, 12, 16, 15, 20, 15, 20, 25, 24, 0];   // upper 63: bonus, one box scratched
   const b = [2, 4, 6, 8, 10, 12, 10, 14, 12, 16, 0, 0, 19, 20, 50];     // upper 42, two scratched
-  const g = {at: '2026-11-01T18:00:00Z', p1: 260, p2: 183, n1: 'Marcel', n2: 'Brokkoli', y1: 0, y2: 1, s1: a, s2: b};
+  const g = {at: '2026-11-01T18:00:00Z', p1: 260, p2: 183, n1: 'Anna', n2: 'Ben', y1: 0, y2: 1, s1: a, s2: b};
   const old = {at: '2026-10-01T18:00:00Z', p1: 200, p2: 210, n1: '', n2: '', y1: 0, y2: 0};
   const st = computeStats([old, g]);
   assert.equal(st.sheets, 1);
@@ -303,8 +303,8 @@ test('box statistics come from games that kept their score sheet', () => {
 
   assert.deepEqual(clean({history: [g]}).history[0].s2, b, 'the sheets survive the sync');
   assert.equal(clean({history: [{...g, s1: [1, 2]}]}).history[0].s1, undefined, 'a broken sheet is dropped');
-  const room = clean({seats: {p1: {id: 'a', nick: 'Marcel'}, p2: {id: 'b', nick: 'Brokkoli'}}});
-  const merged = mergeResults(room, [{...g, n1: 'Brokkoli', n2: 'Marcel', s1: b, s2: a}]).history[0];
+  const room = clean({seats: {p1: {id: 'a', nick: 'Anna'}, p2: {id: 'b', nick: 'Ben'}}});
+  const merged = mergeResults(room, [{...g, n1: 'Ben', n2: 'Anna', s1: b, s2: a}]).history[0];
   assert.deepEqual([merged.s1, merged.s2], [a, b], 'a paper game with swapped seats swaps its sheets too');
 });
 
@@ -344,7 +344,7 @@ test('a full paper sheet ends the game, and a correction keeps its time', () => 
   fillAllBut(s.scores.p2, 'yatzy');
   markBox(s, 'p2', 'yatzy', 50, '2026-10-31T20:00:00.000Z');
   assert.equal(s.status, 'over');
-  assert.deepEqual(s.history, [{at: '2026-10-31T20:00:00.000Z', p1: 15, p2: 64, n1: 'Marcel', n2: 'Brokkoli', y1: 0, y2: 1,
+  assert.deepEqual(s.history, [{at: '2026-10-31T20:00:00.000Z', p1: 15, p2: 64, n1: 'Anna', n2: 'Ben', y1: 0, y2: 1,
     s1: Array(15).fill(1), s2: [...Array(14).fill(1), 50]}]);
 
   markBox(s, 'p1', 'chance', 20, '2026-10-31T21:00:00.000Z');
@@ -360,14 +360,14 @@ test('a full paper sheet ends the game, and a correction keeps its time', () => 
 
 test('paper results merge into the online history by name and time', () => {
   const room = blank();
-  room.seats.p1 = {id: 'a', nick: '💚 Marcel'};
-  room.seats.p2 = {id: 'b', nick: 'Brokkoli'};
-  room.history = [{at: '2026-10-30T10:00:00.000Z', p1: 200, p2: 210, n1: 'Marcel', n2: 'Brokkoli', y1: 0, y2: 0}];
-  // on the paper sheet Brokkoli sat in the first column
-  const paper = {at: '2026-10-31T20:00:00.000Z', p1: 250, p2: 190, n1: 'Brokkoli 🥦', n2: 'Marcel', y1: 1, y2: 0};
+  room.seats.p1 = {id: 'a', nick: '💚 Anna'};
+  room.seats.p2 = {id: 'b', nick: 'Ben'};
+  room.history = [{at: '2026-10-30T10:00:00.000Z', p1: 200, p2: 210, n1: 'Anna', n2: 'Ben', y1: 0, y2: 0}];
+  // on the paper sheet Ben sat in the first column
+  const paper = {at: '2026-10-31T20:00:00.000Z', p1: 250, p2: 190, n1: 'Ben 🥦', n2: 'Anna', y1: 1, y2: 0};
   const a = mergeResults(room, [paper]);
   assert.equal(a.changed, 1);
-  assert.deepEqual(a.history[1], {at: paper.at, p1: 190, p2: 250, n1: 'Marcel', n2: 'Brokkoli 🥦', y1: 0, y2: 1});
+  assert.deepEqual(a.history[1], {at: paper.at, p1: 190, p2: 250, n1: 'Anna', n2: 'Ben 🥦', y1: 0, y2: 1});
 
   room.history = a.history;
   assert.equal(mergeResults(room, [paper]).changed, 0, 'sending the same game twice adds nothing');
@@ -390,7 +390,7 @@ test('table lists from several phones merge, newest first, without junk', () => 
 });
 
 test('a personal code is cleaned up and must be long enough', () => {
-  assert.equal(normCode('  Brokkoli 2207 '), 'brokkoli-2207');
+  assert.equal(normCode('  Gelber Hut 31 '), 'gelber-hut-31');
   assert.equal(normCode('Müesli&Gmüeterli'), 'mueesligmueeterli');
   assert.equal(normCode('kurz'), null);
   assert.equal(normCode(''), null);
@@ -408,8 +408,8 @@ test('a table is found in a pasted link', () => {
 });
 
 test('an own message and the list of arrived love notes survive the sync', () => {
-  const st = clean({seats: {p1: {id: 'a', nick: 'Marcel', say: {k: 'text', t: '  Du schaffsch das! ' + 'x'.repeat(100), n: 5}},
-    p2: {id: 'b', nick: 'Brokkoli', got: [{t: 'Guet gmacht! Kuss!', n: 9, c: 'house'}, {t: 'Hi', n: 8, c: 'msg'}, {t: '', n: 7}, {t: 'x', n: 6, c: 'bad'},
+  const st = clean({seats: {p1: {id: 'a', nick: 'Anna', say: {k: 'text', t: '  Du schaffsch das! ' + 'x'.repeat(100), n: 5}},
+    p2: {id: 'b', nick: 'Ben', got: [{t: 'Guet gmacht! Kuss!', n: 9, c: 'house'}, {t: 'Hi', n: 8, c: 'msg'}, {t: '', n: 7}, {t: 'x', n: 6, c: 'bad'},
       {t: 'a', n: 5}, {t: 'b', n: 4}, {t: 'c', n: 3}]}}});
   assert.equal(st.seats.p1.say.k, 'text');
   assert.equal(st.seats.p1.say.t.length, 80, 'at most 80 characters');
@@ -428,7 +428,7 @@ const SEC = 1797000000;
 test('an offline game takes the players of the online table along, but not its score', () => {
   const s = offlineGame(TABLE());
   assert.equal(s.status, 'playing');
-  assert.deepEqual([s.seats.p1.nick, s.seats.p1.emoji, s.seats.p1.notes, s.seats.p2.nick, s.seats.p2.emoji], ['Marcel', '💚', ['Müntschi'], 'Brokkoli', '🥦']);
+  assert.deepEqual([s.seats.p1.nick, s.seats.p1.emoji, s.seats.p1.notes, s.seats.p2.nick, s.seats.p2.emoji], ['Anna', '💚', ['Müntschi'], 'Ben', '🥦']);
   assert.notEqual(s.seats.p1.id, 'a', 'the seats are not those of a phone');
   assert.deepEqual([s.dice, s.history, loveTeam(s, 'p1')], [null, [], true]);
   assert.equal(offlineGame(null).status, 'setup');
@@ -455,7 +455,7 @@ test('a code carries the game and one column, and nothing impossible gets throug
   const text = packCode(s, {room: 'raum-k3x9q2mf', sec: SEC, n: 3, seat: 'p1'});
   const c = readCode(text);
   assert.deepEqual([c.room, c.sec, c.n, c.seat, c.yz, c.known], ['raum-k3x9q2mf', SEC, 3, 'p1', 2, 2]);
-  assert.deepEqual(c.seats, {p1: {nick: 'Marcel', emoji: '💚'}, p2: {nick: 'Brokkoli', emoji: '🥦'}});
+  assert.deepEqual(c.seats, {p1: {nick: 'Anna', emoji: '💚'}, p2: {nick: 'Ben', emoji: '🥦'}});
   assert.deepEqual(c.scores, s.scores.p1);
   assert.equal(readCode(packCode(s, {room: '', sec: SEC, n: 0, seat: 'p2'})).room, '', 'without a table');
   s.seats.p1.nick = 'A|B';
@@ -540,7 +540,7 @@ test('taking back the last entry removes this game, not one played without inter
 function manyGames(n = 60){
   const sheet = i => KEYS.map((k, j) => (i + j) % 4 ? 5 : 0);
   return Array.from({length: n}, (_, i) => ({at: new Date(Date.UTC(2026, 0, 1 + i * 6, 23, 30)).toISOString(), p1: 150 + i * 7 % 90, p2: i % 11 ? 150 + i * 13 % 90 : 150 + i * 7 % 90,
-    n1: 'Marcel', n2: 'Brokkoli', y1: i % 3 ? 0 : 1, y2: 0, ...(i % 2 ? {s1: sheet(i), s2: sheet(i + 1)} : {})}));
+    n1: 'Anna', n2: 'Ben', y1: i % 3 ? 0 : 1, y2: 0, ...(i % 2 ? {s1: sheet(i), s2: sheet(i + 1)} : {})}));
 }
 
 test('games beyond the last 50 stay in every number of the statistics', () => {
@@ -568,7 +568,7 @@ test('the 51st game counts, and taking its last entry back loses nothing', () =>
 
 test('a game that is part of the sums already is not counted again', () => {
   const all = manyGames(52), {history, past} = keepLast(all);
-  const room = {...clean({seats: {p1: {id: 'a', nick: 'Marcel'}, p2: {id: 'b', nick: 'Brokkoli'}}}), history, past};
+  const room = {...clean({seats: {p1: {id: 'a', nick: 'Anna'}, p2: {id: 'b', nick: 'Ben'}}}), history, past};
   assert.equal(mergeResults(room, [all[0], all[1], all[30]]).changed, 0);
   const more = mergeResults(room, [{...all[51], at: '2027-03-01T10:00:00.000Z'}]);
   assert.equal(more.changed, 1);
@@ -598,4 +598,51 @@ test('the way to the bonus: ahead, behind, reached or out of reach', () => {
   assert.deepEqual(plan({ones: 0, twos: 0, threes: 0, fours: 8, fives: 25}), [-12, 1, false, false], '30 with sixes is just enough');
   assert.deepEqual(plan({ones: 0, twos: 0, threes: 0, fours: 4, fives: 25}), [-16, 1, false, true]);
   assert.deepEqual(plan({ones: 3, twos: 6, threes: 9, fours: 12, fives: 15, sixes: 12}), [-6, 0, false, true]);
+});
+
+test('an own message says at the start what it is for', () => {
+  assert.deepEqual(noteParts('Yatzy: Bravo!'), {kind: 'Yatzy', text: 'Bravo!'});
+  assert.deepEqual(noteParts('  full house :  Alles voll. '), {kind: 'Full House', text: 'Alles voll.'}, 'capitals and spaces don\'t matter');
+  assert.deepEqual(noteParts('Super gmacht'), {kind: '', text: 'Super gmacht'});
+  assert.deepEqual(noteParts('Achtung: Bald gewinne ich'), {kind: '', text: 'Achtung: Bald gewinne ich'}, 'another word is part of the text');
+  assert.deepEqual(noteParts('Gut:'), {kind: '', text: 'Gut:'}, 'nothing after it');
+});
+
+test('after an entry comes a message that fits it', () => {
+  const list = ['Yatzy: Y', 'Gestrichen: G', 'Super: S', 'Gut: T', 'Mittel: M', 'Paar: P', 'Strasse: L', 'Full House: F'];
+  const seen = (cat, pts, from = list) => { const all = new Set(); for (let i = 0; i < 400; i++) all.add(pickNote(from, cat, pts)); all.delete(''); return [...all].sort().join(''); };
+  assert.equal(seen('yatzy', 50), 'Y');
+  assert.equal(seen('yatzy', 0), 'G', 'a scratched Yatzy is no Yatzy');
+  assert.equal(seen('small', 15), 'LS');
+  assert.equal(seen('house', 28), 'FS');
+  assert.equal(seen('pair', 2), 'MP');
+  assert.equal(seen('ones', 3), 'T', 'three of a number are the plan');
+  assert.equal(seen('sixes', 24), 'S');
+  assert.equal(seen('sixes', 24, ['Yatzy: Y']), '', 'nothing fits, nothing comes');
+  assert.equal(seen('sixes', 24, []), '');
+  assert.equal(seen('sixes', 24, ['A', 'B', 'Yatzy: Y']), 'AB', 'without a word at the start it fits every entry');
+  assert.equal(seen('yatzy', 50, ['A', 'Yatzy: Y']), 'AY');
+  assert.equal(pickNote(list, 'yatzy', 50, '', () => 0.99), 'Y', 'after a Yatzy always');
+  assert.equal(pickNote(['A', 'B'], 'chance', 20, 'A', () => 0), 'B', 'not the same one twice in a row');
+});
+
+test('a table keeps up to 60 own messages', () => {
+  const notes = Array.from({length: 70}, (_, i) => 'Nr. ' + i);
+  assert.equal(clean({seats: {p1: {id: 'a', notes}}}).seats.p1.notes.length, NOTES_MAX);
+  assert.equal(NOTES_MAX, 60);
+});
+
+test('starting over in the middle of a game is noticed, a Revanche or an undo is not', () => {
+  const before = game(); before.scores.p1.chance = 20; before.turn = 'p2';
+  const again = structuredClone(before); newRound(again);
+  assert.equal(startedOver(before, again), true);
+  assert.equal(startedOver(null, again), false);
+  assert.equal(startedOver(game(), (() => { const s = game(); newRound(s); return s; })()), false, 'nothing was entered yet');
+  const over = structuredClone(before); over.status = 'over';
+  const next = structuredClone(over); rematch(next);
+  assert.equal(startedOver(over, next), false);
+  const missed = structuredClone(next); missed.history = [{at: '2026-12-20T10:00:00.000Z', p1: 1, p2: 2, n1: '', n2: '', y1: 0, y2: 0}];
+  assert.equal(startedOver(before, missed), false, 'the phone was away while the game ended and a new one began');
+  const undone = structuredClone(before); undone.scores.p1 = {}; undone.turn = 'p1';
+  assert.equal(startedOver(before, undone), false);
 });
