@@ -63,6 +63,9 @@ test('two people play a whole game, one on each score sheet', opts, async () => 
   await a.sit('Anna');
   await b.page.getByRole('heading', {name: 'Anna lädt dich ein'}).waitFor();
   await b.sit('Ben');
+  // still empty, and the new sheet already says whose side is whose
+  await a.page.locator('.cards .who.opp', {hasText: 'Ben'}).first().waitFor();
+  assert.deepEqual(await a.page.locator('.cards .who > span').allTextContents(), ['Anna', 'Ben', 'Anna', 'Ben']);
   for (let i = 0; i < 15; i++){ await a.turn(); await b.turn(); }
   for (const p of [a, b]) await p.page.locator('#overCard').waitFor();
   const st = await table(room);
