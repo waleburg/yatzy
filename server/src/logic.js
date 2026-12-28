@@ -123,20 +123,20 @@ export function connectionOf(ip){
 }
 
 // ---------- push notifications ----------
-// What to tell whom after a change: the person whose turn it now is, both when a game ends,
-// both when someone asks for a Revanche or starts over (the one who did has the app open, and
-// the caller skips phones that are looking at the table), and the other person when someone
-// sends a reaction or a quick reply.
+// What to tell whom after a change: the person whose turn it now is, and the other person when a
+// game ends, when someone asks for a Revanche or starts over, or sends a reaction or a quick reply.
+// Nobody hears about what they did themselves: `from` is the phone the change came from.
 const label = (st, seat) => (st.seats[seat] && st.seats[seat].emoji ? st.seats[seat].emoji + ' ' : '') + nameOf(seat, st);
-export function pushMessages(prev, next, room, appUrl){
+export function pushMessages(prev, next, room, appUrl, from){
   if (!next) return [];
   const base = {tag: 'yatzy-' + room, url: appUrl + '#' + room};
   const out = [];
   for (const seat of SEATS){
-    if (!next.seats[seat]) continue;
+    if (!next.seats[seat] || (from && next.seats[seat].id === from)) continue;
     const o = other(seat);
     const wasMine = prev && prev.status === 'playing' && prev.turn === seat;
-    if (prev && prev.status === 'over' && next.status === 'playing'){
+    // The other person begins a Revanche. The same one as before: the last entry was only taken back.
+    if (prev && prev.status === 'over' && next.status === 'playing' && prev.starter !== next.starter){
       const body = next.turn === seat ? `${label(next, o)} will eine Revanche. Du beginnst.` : `${label(next, o)} will eine Revanche und beginnt.`;
       out.push({seat, kind: 'revanche', message: {...base, title: 'Revanche! 🎲', body}});
     } else if (startedOver(prev, next)){
@@ -178,9 +178,10 @@ export function stillDue(kind, seat, st){
 
 // ---------- reminder ----------
 // A turn is known by whose it is and how much is filled in: it stays the same turn while
-// that person rolls, and changes with every entry, a Revanche or a new game.
+// that person rolls, and changes with every entry, a Revanche or a new game. Not with a game played
+// without internet that joins the statistics in the meantime.
 export const turnKey = st => st && st.status === 'playing'
-  ? `${st.turn}:${filled(st.scores.p1) + filled(st.scores.p2)}:${st.history.length}` : '';
+  ? `${st.turn}:${filled(st.scores.p1) + filled(st.scores.p2)}:${st.starter}` : '';
 // No reminders at night: a time between 22:00 and 08:00 in Switzerland moves to the morning.
 const zurichHour = t => Number(new Intl.DateTimeFormat('en-GB', {timeZone: 'Europe/Zurich', hour: 'numeric', hourCycle: 'h23'}).format(t));
 export function daytime(ms){

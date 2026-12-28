@@ -22,6 +22,8 @@ const AWAY_AFTER = 45000;
 // A notification held back because the app seemed open is checked again after this long. A phone
 // that went to the background without saying so (iOS froze it too fast) has stopped pinging by then.
 const RECHECK_AFTER = 75000;
+// An app that was still in use this long after a change has shown it, also if it was closed since.
+const SEEN_AFTER = 2000;
 // If it has been your turn this long, one gentle reminder (never at night, see daytime).
 // REMIND_MINUTES in the environment shortens it for tests.
 const remindAfter = env => Number(env.REMIND_MINUTES || 180) * 60000;
@@ -124,7 +126,8 @@ export class Table extends DurableObject {
     const m = parseMessage(typeof text === 'string' ? text : '');
     if (!m) return ws.send(JSON.stringify({t: 'nack', why: 'bad-message'}));
     const before = this.table.data;
-    const {table, reply} = applyMessage(this.table, m, (ws.deserializeAttachment() || {}).id);
+    const from = (ws.deserializeAttachment() || {}).id;
+    const {table, reply} = applyMessage(this.table, m, from);
     if (table){ await this.keepCopy(before, table.data); await this.save(table); }
     ws.send(JSON.stringify(reply));
     if (!table) return;
@@ -132,7 +135,7 @@ export class Table extends DurableObject {
     if (moved.length){ this.broadcastHere(); await this.seatsChanged(moved); }
     // The reminder first: sending takes a while, and the next move may be handled in the meantime.
     await this.planReminder(before, table.data);
-    await this.notify(before, table.data);
+    await this.notify(before, table.data, from);
   }
 
   // ---------- «Plätze freigeben» can be taken back for 30 days ----------
@@ -158,6 +161,11 @@ export class Table extends DurableObject {
   seatId(seat){ const v = this.table.data && this.table.data.seats[seat]; return v ? v.id : undefined; }
 
   // ---------- who has the app open (the green dot) ----------
+  // The last sign of life of a phone's app: a ping, or that it came to the front or went away.
+  lastSign(ws){
+    const pinged = this.ctx.getWebSocketAutoResponseTimestamp(ws);
+    return Math.max((ws.deserializeAttachment() || {}).at || 0, pinged ? pinged.getTime() : 0);
+  }
   // Per seat: how many milliseconds that stays true without news from the phone.
   hereLeft(except){
     const now = Date.now(), left = {p1: 0, p2: 0};
@@ -165,8 +173,7 @@ export class Table extends DurableObject {
       if (ws === except) continue;
       const a = ws.deserializeAttachment() || {};
       if (!a.visible) continue;
-      const pinged = this.ctx.getWebSocketAutoResponseTimestamp(ws);
-      const ms = Math.max(a.at || 0, pinged ? pinged.getTime() : 0) + AWAY_AFTER - now;
+      const ms = this.lastSign(ws) + AWAY_AFTER - now;
       for (const seat of SEATS)
         if (this.seatId(seat) && this.seatId(seat) === a.id) left[seat] = Math.max(left[seat], ms, 0);
     }
@@ -220,14 +227,16 @@ export class Table extends DurableObject {
     const now = Date.now();
     return this.ctx.getWebSockets().some(ws => {
       const a = ws.deserializeAttachment() || {};
-      const pinged = this.ctx.getWebSocketAutoResponseTimestamp(ws);
-      return a.id === id && a.visible && now - Math.max(a.at || 0, pinged ? pinged.getTime() : 0) < AWAY_AFTER;
+      return a.id === id && a.visible && now - this.lastSign(ws) < AWAY_AFTER;
     });
   }
-  async notify(before, after){
-    const at = Date.now(), all = pushMessages(before, after, this.room(), this.env.APP_URL).filter(m => this.address(m.seat));
+  async notify(before, after, from){
+    const at = Date.now(), all = pushMessages(before, after, this.room(), this.env.APP_URL, from).filter(m => this.address(m.seat));
     const later = all.filter(m => this.looking(m.seat)), now = all.filter(m => !later.includes(m));
-    if (later.length) await this.schedule(later.map(l => ({...l, at, due: at + RECHECK_AFTER})), p => later.some(l => l.seat === p.seat && l.kind === p.kind));
+    // What is still held back goes when something newer takes its place on that phone (the same tag),
+    // and when that person has just moved: then they have seen it.
+    await this.schedule(later.map(l => ({...l, at, due: at + RECHECK_AFTER})), p => !!p.message
+      && ((!!from && this.seatId(p.seat) === from) || all.some(m => m.seat === p.seat && m.message.tag === p.message.tag)));
     for (const {seat, message} of now) await this.send(seat, message);
   }
   // A new turn gets one reminder, the old turn's reminder goes.
@@ -240,7 +249,8 @@ export class Table extends DurableObject {
   }
   // Things to do later (held-back notifications, reminders), all on the table's one alarm.
   async schedule(add, drop){
-    const all = ((await this.ctx.storage.get('later')) || []).filter(p => !drop(p)).concat(add);
+    const had = (await this.ctx.storage.get('later')) || [], all = had.filter(p => !drop(p)).concat(add);
+    if (!add.length && all.length === had.length) return;
     await this.ctx.storage.put('later', all);
     if (!all.length) return;
     const next = Math.min(...all.map(due)), cur = await this.ctx.storage.getAlarm();
@@ -249,11 +259,14 @@ export class Table extends DurableObject {
   // Was this phone's app still running after `t`? Then it showed the change on screen.
   sawSince(seat, t){
     const id = this.seatId(seat);
-    return this.ctx.getWebSockets().some(ws => {
-      const a = ws.deserializeAttachment() || {};
-      const pinged = this.ctx.getWebSocketAutoResponseTimestamp(ws);
-      return a.id === id && ((pinged && pinged.getTime() > t) || (a.at || 0) > t);
-    });
+    return this.ctx.getWebSockets().some(ws => (ws.deserializeAttachment() || {}).id === id && this.lastSign(ws) > t + SEEN_AFTER);
+  }
+  // An app is closed: what it still showed must not arrive as a notification afterwards. Once the
+  // connection is gone, sawSince can't tell any more.
+  async closed(ws){
+    this.broadcastHere(ws);
+    const {id} = ws.deserializeAttachment() || {}, sign = this.lastSign(ws);
+    if (id) await this.schedule([], p => !!p.message && this.seatId(p.seat) === id && sign > p.at + SEEN_AFTER);
   }
   async alarm(){
     const now = Date.now(), done = new Set();
@@ -288,8 +301,8 @@ export class Table extends DurableObject {
     } catch (e) { console.log(`push ${this.room()} ${seat} failed: ${e}`); return null; }
   }
   room(){ return this.name; }
-  webSocketClose(ws, code){ try { ws.close(code); } catch {} this.broadcastHere(ws); }
-  webSocketError(ws){ this.broadcastHere(ws); }
+  webSocketClose(ws, code){ try { ws.close(code); } catch {} return this.closed(ws); }
+  webSocketError(ws){ return this.closed(ws); }
   stateMessage(){
     const kept = keptInfo(this.kept, this.table.data, Date.now());
     return {t: 'state', rev: this.table.rev, data: this.table.data, ...(kept.length ? {kept} : {})};
