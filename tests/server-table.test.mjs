@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
-import { blank } from '../game.js';
+import { blank, newRound } from '../game.js';
 
 registerHooks({resolve: (name, ctx, next) => name === 'cloudflare:workers'
   ? {url: 'data:text/javascript,export class DurableObject { constructor(ctx, env){ this.ctx = ctx; this.env = env; } }', shortCircuit: true} : next(name, ctx)});
@@ -34,16 +34,22 @@ async function start(data, stored = {}){
   let alarm = null, ready;
   const storage = {get: async k => structuredClone(box.get(k)), put: async (k, v) => { box.set(k, structuredClone(v)); },
     getAlarm: async () => alarm, setAlarm: async t => { alarm = t; }};
-  const ctx = {storage, blockConcurrencyWhile: f => { ready = f(); }, setWebSocketAutoResponse(){}, getWebSockets: () => [], getWebSocketAutoResponseTimestamp: () => null};
+  const open = new Set();   // the phones that have the app open
+  const ctx = {storage, blockConcurrencyWhile: f => { ready = f(); }, setWebSocketAutoResponse(){}, getWebSockets: () => [...open], getWebSocketAutoResponseTimestamp: () => null};
   const t = new Table(ctx, env);
   await ready;
   sent = []; during = null; answer = 201;
   let n = 0;
-  const ws = {send(){}, deserializeAttachment: () => ({id: 'a'})};
+  const socket = id => { let a = {id, visible: true, at: Date.now()}; return {send(){}, close(){}, deserializeAttachment: () => a, serializeAttachment: x => { a = x; }}; };
+  // a change comes from the phone of the person it belongs to
+  const phoneOf = patch => { const v = t.table.data.seats[patch.last ? patch.last.seat : Object.keys(patch)[0].split('.')[1]]; return v ? v.id : ''; };
   return {
     box, storage, alarm: () => t.alarm(),
-    update: patch => t.webSocketMessage(ws, JSON.stringify({t: 'update', id: 'u' + ++n, patch})),
-    set: d => t.webSocketMessage(ws, JSON.stringify({t: 'set', id: 's' + ++n, base: t.table.rev, data: d})),
+    update: patch => t.webSocketMessage(socket(phoneOf(patch)), JSON.stringify({t: 'update', id: 'u' + ++n, patch})),
+    set: (d, id = '') => t.webSocketMessage(socket(id), JSON.stringify({t: 'set', id: 's' + ++n, base: t.table.rev, data: d})),
+    openApp: id => { const ws = socket(id); open.add(ws); return ws; },
+    // home screen, and a moment later the iPhone cuts the connection; `asleep`: it froze the app before that could say so
+    closeApp: async (ws, asleep) => { if (!asleep) await t.webSocketMessage(ws, 'hidden'); open.delete(ws); await t.webSocketClose(ws, 1006); },
     push: (seat, id, sub, test) => t.setPush({seat, id, sub, test}),
     sentTo: async id => (await (await t.fetch(new Request(`https://x/tables/raum-test-1/push?id=${id}`))).json()).sent,
     restore: async at => (await t.fetch(new Request('https://x/tables/raum-test-1/restore', {method: 'POST', body: JSON.stringify({at})}))).json(),
@@ -151,6 +157,63 @@ test('an entry taken back at once leaves the reminder for the right person', asy
   during = () => t.set(before);                          // «Rückgängig» while the message about the entry is on its way
   await t.update(entry('p1', 'chance', 20));
   assert.deepEqual(t.box.get('later').filter(p => p.kind === 'remind').map(p => p.seat), ['p1']);
+});
+
+// ---------- what arrives after the app is closed ----------
+// Both have the app open. The clock is ours: t.after(ms) lets time pass and does what is due by then.
+async function both(run, data = game('a', 'b')){
+  const t = await start(data), real = Date.now;
+  let ms = 0;
+  Date.now = () => real() + ms;
+  t.after = async x => { ms += x; const at = await t.storage.getAlarm(); if (at && at <= Date.now()) await t.alarm(); };
+  try {
+    await t.push('p1', 'a', address('a')); await t.push('p2', 'b', address('b'));
+    await run(t, t.openApp('a'), t.openApp('b'));
+  } finally { Date.now = real; }
+}
+const rematch = t => { const s = structuredClone(t.data()); newRound(s, false); return s; };
+
+test('who asks for a Revanche and closes the app hears nothing about it', async () => {
+  for (const [starter, begins] of [['p1', 'p2'], ['p2', 'p1']]) await both(async (t, a, b) => {
+    await t.closeApp(b);
+    await t.set(rematch(t), 'a');
+    assert.equal(t.data().turn, begins);
+    assert.deepEqual(sent, ['b']);
+    await t.after(3000); await t.closeApp(a);
+    await t.after(80000);
+    assert.deepEqual(sent, ['b']);
+  }, {...game('a', 'b'), status: 'over', starter});
+});
+
+test('what the app still showed does not arrive again after closing it', async () => {
+  await both(async (t, a) => {
+    await t.update(entry('p2', 'chance', 20));
+    await t.after(5000); await t.closeApp(a);
+    await t.after(80000);
+    assert.deepEqual(sent, []);
+  });
+});
+
+test('who may have missed it still gets it: closed at that very moment, or an app that froze', async () => {
+  for (const asleep of [false, true]) await both(async (t, a) => {
+    await t.update(entry('p2', 'chance', 20));
+    await t.after(asleep ? 5000 : 500); await t.closeApp(a, asleep);
+    assert.deepEqual(sent, []);
+    await t.after(80000);
+    assert.deepEqual(sent, ['a']);
+  });
+});
+
+test('an older message held back does not replace a newer one', async () => {
+  await both(async (t, a) => {
+    await t.set(rematch(t), 'b');                        // b asks for a Revanche and begins
+    await t.after(500); await t.closeApp(a);
+    await t.after(20000);
+    await t.update(entry('p2', 'chance', 20));
+    assert.deepEqual(sent, ['a'], 'your turn');
+    await t.after(80000);
+    assert.deepEqual(sent, ['a']);
+  }, {...game('a', 'b'), status: 'over', starter: 'p1'});
 });
 
 // ---------- personal codes ----------

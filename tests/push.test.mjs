@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { blank, clean, REACTIONS, REACT_SET } from '../game.js';
+import { blank, clean, newRound, enterScore, undoEntry, KEYS, REACTIONS, REACT_SET } from '../game.js';
 import { subscription, vapidJwt, encrypt, b64u } from '../server/src/push.js';
 import { pushMessages, stillDue, turnKey, daytime, reminderMessage, forPhone, addSent, SENT_KEEP } from '../server/src/logic.js';
 
@@ -32,7 +32,7 @@ test('when the partner sits down, the starter hears it', () => {
   assert.equal(out[0].message.body, '🥦 Ben ist am Tisch. Das Spiel beginnt mit dir.');
 });
 
-test('game over goes to both and names the winner, bonus included', () => {
+test('game over names the winner, bonus included', () => {
   const next = game({status: 'over', scores: {p1: {ones: 3, twos: 6, threes: 9, fours: 12, fives: 15, sixes: 18}, p2: {chance: 30}}});
   const out = pushMessages(game(), next, 'raum-test1234', APP);
   assert.deepEqual(out.map(x => x.seat), ['p1', 'p2']);
@@ -40,22 +40,43 @@ test('game over goes to both and names the winner, bonus included', () => {
   assert.deepEqual(pushMessages(next, next, 'raum-test1234', APP), [], 'only once');
 });
 
-test('a Revanche reaches the other person, whoever begins', () => {
-  const over = game({status: 'over'});
-  const out = pushMessages(over, game({turn: 'p1', scores: {p1: {}, p2: {}}}), 'raum-test1234', APP);
-  assert.deepEqual(out.map(x => [x.seat, x.message.title, x.message.body]), [
-    ['p1', 'Revanche! 🎲', '🥦 Ben will eine Revanche. Du beginnst.'],
-    ['p2', 'Revanche! 🎲', '💚 Anna will eine Revanche und beginnt.']
-  ]);
+// What the phones hear when one of them ('a' is Anna's, 'b' is Ben's) changes the table.
+const after = (prev, change, from) => {
+  const next = structuredClone(prev);
+  assert.notEqual(change(next), false);
+  return pushMessages(prev, next, 'raum-test1234', APP, from).map(x => [x.seat, x.kind, x.message.title, x.message.body]);
+};
+const again = s => newRound(s, false);
+
+test('a Revanche reaches only the other person, whoever begins', () => {
+  const over = starter => game({status: 'over', starter});
+  assert.deepEqual(after(over('p2'), again, 'b'), [['p1', 'revanche', 'Revanche! 🎲', '🥦 Ben will eine Revanche. Du beginnst.']]);
+  assert.deepEqual(after(over('p1'), again, 'b'), [['p1', 'revanche', 'Revanche! 🎲', '🥦 Ben will eine Revanche und beginnt.']]);
+  assert.deepEqual(after(over('p2'), again, 'a'), [['p2', 'revanche', 'Revanche! 🎲', '💚 Anna will eine Revanche und beginnt.']]);
+  assert.deepEqual(after(over('p1'), again, 'a'), [['p2', 'revanche', 'Revanche! 🎲', '💚 Anna will eine Revanche. Du beginnst.']]);
+});
+
+test('nobody hears about what they did themselves', () => {
+  const full = skip => Object.fromEntries(KEYS.filter(k => k !== skip).map(k => [k, 5]));
+  const last = game({turn: 'p2', scores: {p1: full(), p2: full('chance')}, dice: [1, 2, 3, 4, 4], rollsLeft: 0});
+  const enter = s => enterScore(s, 'p2', 'chance');
+  assert.deepEqual(after(last, enter, 'b').map(x => x.slice(0, 2)), [['p1', 'over']]);
+
+  // the last entry taken back is no Revanche, and the one who did it knows whose turn it is
+  const over = structuredClone(last); enter(over);
+  assert.deepEqual(after(over, s => undoEntry(s, 'p2'), 'b'), []);
+  const mid = game({turn: 'p2', dice: [1, 2, 3, 4, 4], rollsLeft: 0}); enter(mid);
+  assert.deepEqual(after(mid, s => undoEntry(s, 'p2'), 'b'), []);
+
+  const alone = game({status: 'waiting', starter: 'p2'}), ben = alone.seats.p2;
+  alone.seats.p2 = null;
+  assert.deepEqual(after(alone, s => { s.seats.p2 = ben; s.status = 'playing'; s.turn = 'p2'; }, 'b'), []);
 });
 
 test('starting over in the middle of a game reaches the other person', () => {
-  const before = game({turn: 'p2', scores: {p1: {chance: 20}, p2: {}}});
-  const out = pushMessages(before, game({turn: 'p2', starter: 'p2', scores: {p1: {}, p2: {}}}), 'raum-test1234', APP);
-  assert.deepEqual(out.map(x => [x.seat, x.kind, x.message.title, x.message.body]), [
-    ['p1', 'again', 'Neues Spiel 🎲', '🥦 Ben hat neu begonnen, das angefangene Spiel zählt nicht. Ben beginnt.'],
-    ['p2', 'again', 'Neues Spiel 🎲', '💚 Anna hat neu begonnen, das angefangene Spiel zählt nicht. Du beginnst.']
-  ]);
+  const before = starter => game({turn: 'p2', starter, scores: {p1: {chance: 20}, p2: {}}});
+  assert.deepEqual(after(before('p1'), again, 'b'), [['p1', 'again', 'Neues Spiel 🎲', '🥦 Ben hat neu begonnen, das angefangene Spiel zählt nicht. Ben beginnt.']]);
+  assert.deepEqual(after(before('p1'), again, 'a'), [['p2', 'again', 'Neues Spiel 🎲', '💚 Anna hat neu begonnen, das angefangene Spiel zählt nicht. Du beginnst.']]);
   assert.equal(stillDue('again', 'p1', game()), true);
   assert.equal(stillDue('again', 'p1', game({status: 'over'})), false);
 });
@@ -165,6 +186,8 @@ test('a turn stays the same while rolling and changes with every entry', () => {
   const a = game({turn: 'p1'});
   assert.equal(turnKey(a), turnKey({...a, dice: [1, 2, 3, 4, 5], rollsLeft: 2}));
   assert.notEqual(turnKey(a), turnKey(game({turn: 'p2', scores: {p1: {chance: 20}, p2: {}}})));
+  assert.notEqual(turnKey(a), turnKey({...a, starter: 'p2'}));
+  assert.equal(turnKey(a), turnKey({...a, history: [{at: '2026-11-01T12:00:00.000Z', p1: 200, p2: 190}]}), 'a game without internet joins the statistics');
   assert.equal(turnKey(game({status: 'over'})), '', 'no reminder for a finished game');
 });
 
